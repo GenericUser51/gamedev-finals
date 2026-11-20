@@ -108,9 +108,12 @@ namespace ProjectAscent.Player
         float coyoteTimer;
         float jumpBufferTimer;
 
+        public event System.Action<float> Landed;
+
         public float SprintRatio => Mathf.InverseLerp(walkSpeed, sprintSpeed, horizontalVelocity.magnitude);
         public float WalkRatio => Mathf.InverseLerp(0f, walkSpeed, horizontalVelocity.magnitude);
         public bool IsGrounded => controller.isGrounded;
+        public Vector3 HorizontalVelocity => horizontalVelocity;
 
         void Awake()
         {
@@ -145,10 +148,14 @@ namespace ProjectAscent.Player
 
             bool isGrounded = controller.isGrounded;
 
-            if (isGrounded && !wasGrounded && -verticalSpeed > hardLandingSpeed)
+            if (isGrounded && !wasGrounded)
             {
-                horizontalVelocity *= hardLandingSpeedKept;
-                recoveryTimer = landingRecoveryTime;
+                Landed?.Invoke(-verticalSpeed);
+                if (-verticalSpeed > hardLandingSpeed)
+                {
+                    horizontalVelocity *= hardLandingSpeedKept;
+                    recoveryTimer = landingRecoveryTime;
+                }
             }
             wasGrounded = isGrounded;
 

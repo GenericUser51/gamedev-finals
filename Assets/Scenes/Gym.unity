@@ -3960,7 +3960,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectAscent.Player.PlayerLook
   lookAction: {fileID: -5630151704836100654, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  cameraTransform: {fileID: 744014934}
+  cameraTransform: {fileID: 985950057}
   sensitivity: 0.1
   pitchLimit: 85
   invertY: 0
@@ -3977,7 +3977,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 744014934}
+  - {fileID: 985950057}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &565131488
@@ -4004,6 +4004,9 @@ MonoBehaviour:
   jumpCutMultiplier: 0.5
   groundAcceleration: 12.4
   groundDeceleration: 30
+  sprintBuildAcceleration: 1.8
+  easeOffDeceleration: 9
+  turnMomentumLoss: 0.7
   airAcceleration: 8
   walkTurnRate: 720
   sprintTurnRate: 270
@@ -5073,11 +5076,11 @@ Transform:
   m_GameObject: {fileID: 744014931}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.65, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 565131487}
+  m_Father: {fileID: 985950057}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &744014935
 MonoBehaviour:
@@ -5101,6 +5104,14 @@ MonoBehaviour:
   sprintBobHeight: 0.06
   bobSway: 0.02
   bobBlendSpeed: 10
+  landingDipStrength: 0.35
+  landingDipMinSpeed: 3
+  dipStiffness: 150
+  dipDamping: 1
+  leanStrength: 1
+  leanPerAcceleration: 0.08
+  maxLean: 3
+  leanSmoothing: 8
 --- !u!1 &813337357
 GameObject:
   m_ObjectHideFlags: 0
@@ -6015,6 +6026,38 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &985950056
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 985950057}
+  m_Layer: 0
+  m_Name: CameraRoot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &985950057
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 985950056}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.65, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 744014934}
+  m_Father: {fileID: 565131487}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!43 &987938927
 Mesh:
   m_ObjectHideFlags: 0
