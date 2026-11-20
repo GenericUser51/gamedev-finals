@@ -3995,7 +3995,9 @@ MonoBehaviour:
   moveAction: {fileID: -1680190386980627800, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   sprintAction: {fileID: -7471211009204490832, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   jumpAction: {fileID: -2099379676528639254, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  walkAction: {fileID: 8374245644581523595, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   walkSpeed: 4.35
+  runSpeed: 7
   sprintSpeed: 12.4
   standingJumpHeight: 1.4
   sprintJumpHeight: 1.6
@@ -4995,6 +4997,7 @@ GameObject:
   - component: {fileID: 744014934}
   - component: {fileID: 744014933}
   - component: {fileID: 744014932}
+  - component: {fileID: 744014935}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -5076,6 +5079,28 @@ Transform:
   m_Children: []
   m_Father: {fileID: 565131487}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &744014935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 744014931}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3491b866f095d6042ae1107efed5d204, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectAscent.Player.PlayerCameraEffects
+  movement: {fileID: 565131488}
+  sprintFovKick: 12
+  fovSmoothing: 6
+  bobStrength: 1
+  walkStepRate: 2
+  sprintStepRate: 3.2
+  walkBobHeight: 0.03
+  sprintBobHeight: 0.06
+  bobSway: 0.02
+  bobBlendSpeed: 10
 --- !u!1 &813337357
 GameObject:
   m_ObjectHideFlags: 0

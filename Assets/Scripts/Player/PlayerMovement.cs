@@ -16,9 +16,15 @@ namespace ProjectAscent.Player
         [Tooltip("The Jump action from InputSystem_Actions (Player/Jump).")]
         [SerializeField] InputActionReference jumpAction;
 
-        [Header("Walking")]
-        [Tooltip("Walking speed in meters per second.")]
+        [Tooltip("The Walk action from InputSystem_Actions (Player/Walk).")]
+        [SerializeField] InputActionReference walkAction;
+
+        [Header("Speed")]
+        [Tooltip("Careful walking speed while holding Walk, in meters per second.")]
         [SerializeField, Min(0f)] float walkSpeed = 4.35f;
+
+        [Tooltip("Default running speed in meters per second.")]
+        [SerializeField, Min(0f)] float runSpeed = 7f;
 
         [Tooltip("Sprinting speed in meters per second. Only applies while moving forward.")]
         [SerializeField, Min(0f)] float sprintSpeed = 12.4f;
@@ -39,6 +45,15 @@ namespace ProjectAscent.Player
 
         [Tooltip("How quickly you stop on the ground when no movement key is held, in meters per second squared.")]
         [SerializeField, Min(0f)] float groundDeceleration = 30f;
+
+        [Tooltip("How quickly sprint momentum builds above running speed, in meters per second squared. Lower takes longer to reach full sprint.")]
+        [SerializeField, Min(0f)] float sprintBuildAcceleration = 1.8f;
+
+        [Tooltip("How quickly you slow to a lower speed while still moving, such as releasing Sprint, in meters per second squared.")]
+        [SerializeField, Min(0f)] float easeOffDeceleration = 9f;
+
+        [Tooltip("How much sprint momentum turning costs. At 0.7, a 90 degree turn keeps about half the speed above running.")]
+        [SerializeField, Min(0f)] float turnMomentumLoss = 0.7f;
 
         [Tooltip("How much you can steer in the air, in meters per second squared. Lower keeps more momentum.")]
         [SerializeField, Min(0f)] float airAcceleration = 8f;
@@ -93,6 +108,10 @@ namespace ProjectAscent.Player
         float coyoteTimer;
         float jumpBufferTimer;
 
+        public float SprintRatio => Mathf.InverseLerp(walkSpeed, sprintSpeed, horizontalVelocity.magnitude);
+        public float WalkRatio => Mathf.InverseLerp(0f, walkSpeed, horizontalVelocity.magnitude);
+        public bool IsGrounded => controller.isGrounded;
+
         void Awake()
         {
             controller = GetComponent<CharacterController>();
@@ -103,6 +122,7 @@ namespace ProjectAscent.Player
             moveAction.action.Enable();
             sprintAction.action.Enable();
             jumpAction.action.Enable();
+            walkAction.action.Enable();
         }
 
         void OnDisable()
@@ -110,6 +130,7 @@ namespace ProjectAscent.Player
             moveAction.action.Disable();
             sprintAction.action.Disable();
             jumpAction.action.Disable();
+            walkAction.action.Disable();
         }
 
         void Update()
@@ -139,8 +160,9 @@ namespace ProjectAscent.Player
 
             if (isGrounded)
             {
-                bool isSprinting = sprintAction.action.IsPressed() && input.y > 0f;
-                float targetSpeed = isSprinting ? sprintSpeed : walkSpeed;
+                bool isWalking = walkAction.action.IsPressed();
+                bool isSprinting = !isWalking && sprintAction.action.IsPressed() && input.y > 0f;
+                float targetSpeed = isSprinting ? sprintSpeed : isWalking ? walkSpeed : runSpeed;
                 if (isRecovering)
                 {
                     targetSpeed *= recoverySpeedMultiplier;
@@ -156,12 +178,32 @@ namespace ProjectAscent.Player
                 }
                 else
                 {
-                    float speedRatio = Mathf.InverseLerp(walkSpeed, sprintSpeed, horizontalVelocity.magnitude);
+                    float speed = horizontalVelocity.magnitude;
+                    float speedRatio = Mathf.InverseLerp(walkSpeed, sprintSpeed, speed);
                     float turnRate = Mathf.Lerp(walkTurnRate, sprintTurnRate, speedRatio) * Mathf.Deg2Rad;
-                    float speedRate = targetSpeed > horizontalVelocity.magnitude ? groundAcceleration : groundDeceleration;
+
+                    float speedRate;
+                    if (targetSpeed > speed)
+                    {
+                        speedRate = speed >= runSpeed ? sprintBuildAcceleration : groundAcceleration;
+                    }
+                    else
+                    {
+                        speedRate = easeOffDeceleration;
+                    }
+
+                    Vector3 before = horizontalVelocity;
                     horizontalVelocity = Vector3.RotateTowards(horizontalVelocity, targetVelocity, turnRate * Time.deltaTime, speedRate * Time.deltaTime);
+
+                    float newSpeed = horizontalVelocity.magnitude;
+                    if (newSpeed > runSpeed)
+                    {
+                        float turned = Vector3.Angle(before, horizontalVelocity);
+                        float momentum = (newSpeed - runSpeed) * Mathf.Exp(-turnMomentumLoss * turned / 90f);
+                        horizontalVelocity = horizontalVelocity.normalized * (runSpeed + momentum);
+                    }
                 }
-                airSpeedLimit = Mathf.Max(walkSpeed, horizontalVelocity.magnitude);
+                airSpeedLimit = Mathf.Max(runSpeed, horizontalVelocity.magnitude);
             }
             else if (direction != Vector3.zero)
             {
