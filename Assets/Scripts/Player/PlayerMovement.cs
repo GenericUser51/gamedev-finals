@@ -26,8 +26,11 @@ namespace ProjectAscent.Player
         [Tooltip("Default running speed in meters per second.")]
         [SerializeField, Min(0f)] float runSpeed = 7f;
 
-        [Tooltip("Sprinting speed in meters per second. Only applies while moving forward.")]
+        [Tooltip("Sprinting speed in meters per second. Not available while moving backward.")]
         [SerializeField, Min(0f)] float sprintSpeed = 12.4f;
+
+        [Tooltip("Sprint speed multiplier when moving straight sideways. Forward and diagonal get full sprint.")]
+        [SerializeField, Range(0f, 1f)] float sidewaysSprintMultiplier = 0.75f;
 
         [Header("Jumping")]
         [Tooltip("How high a jump reaches when standing or walking, in meters.")]
@@ -39,7 +42,7 @@ namespace ProjectAscent.Player
         [Tooltip("Upward speed is multiplied by this when Jump is released early. Lower makes short hops shorter.")]
         [SerializeField, Range(0f, 1f)] float jumpCutMultiplier = 0.5f;
 
-        [Tooltip("Extra forward speed added when jumping, as a fraction of your current speed. Makes running jumps long and flat.")]
+        [Tooltip("Extra forward speed added when jumping, as a fraction of your speed tier. Never boosts past your tier's speed plus this fraction.")]
         [SerializeField, Range(0f, 1f)] float jumpForwardBoost = 0.2f;
 
         [Header("Acceleration")]
@@ -72,8 +75,8 @@ namespace ProjectAscent.Player
         [SerializeField, Range(90f, 180f)] float reverseAngle = 120f;
 
         [Header("Landing")]
-        [Tooltip("Falling speed in meters per second above which a landing counts as hard.")]
-        [SerializeField, Min(0f)] float hardLandingSpeed = 14f;
+        [Tooltip("Landing this far below where you left the ground counts as a hard landing, in meters.")]
+        [SerializeField, Min(0f)] float hardLandingDrop = 2.4f;
 
         [Tooltip("Fraction of horizontal speed kept after a hard landing.")]
         [SerializeField, Range(0f, 1f)] float hardLandingSpeedKept = 0.5f;
@@ -83,6 +86,15 @@ namespace ProjectAscent.Player
 
         [Tooltip("Movement speed multiplier during landing recovery.")]
         [SerializeField, Range(0f, 1f)] float recoverySpeedMultiplier = 0.5f;
+
+        [Tooltip("Fraction of horizontal speed lost on every landing, even on flat ground.")]
+        [SerializeField, Range(0f, 1f)] float landingSpeedLoss = 0.1f;
+
+        [Tooltip("Extra fraction of horizontal speed lost per meter dropped below where you left the ground.")]
+        [SerializeField, Range(0f, 1f)] float dropSpeedLossPerMeter = 0.05f;
+
+        [Tooltip("Falling speed in meters per second below which landings cost no speed, so small step-downs are free.")]
+        [SerializeField, Min(0f)] float landingLossMinFallSpeed = 4f;
 
         [Header("Assists")]
         [Tooltip("Seconds after leaving the ground during which you can still jump.")]
@@ -110,6 +122,8 @@ namespace ProjectAscent.Player
         float recoveryTimer;
         float coyoteTimer;
         float jumpBufferTimer;
+        float lastGroundY;
+        float tierSpeed;
 
         public event System.Action<float> Landed;
 
@@ -121,6 +135,7 @@ namespace ProjectAscent.Player
         void Awake()
         {
             controller = GetComponent<CharacterController>();
+            lastGroundY = transform.position.y;
         }
 
         void OnEnable()
@@ -154,11 +169,21 @@ namespace ProjectAscent.Player
             if (isGrounded && !wasGrounded)
             {
                 Landed?.Invoke(-verticalSpeed);
-                if (-verticalSpeed > hardLandingSpeed)
+                float drop = lastGroundY - transform.position.y;
+                if (drop > hardLandingDrop)
                 {
                     horizontalVelocity *= hardLandingSpeedKept;
                     recoveryTimer = landingRecoveryTime;
                 }
+                else if (-verticalSpeed > landingLossMinFallSpeed)
+                {
+                    float kept = 1f - landingSpeedLoss - Mathf.Max(0f, drop) * dropSpeedLossPerMeter;
+                    horizontalVelocity *= Mathf.Clamp01(kept);
+                }
+            }
+            if (isGrounded)
+            {
+                lastGroundY = transform.position.y;
             }
             wasGrounded = isGrounded;
 
@@ -171,12 +196,15 @@ namespace ProjectAscent.Player
             if (isGrounded)
             {
                 bool isWalking = walkAction.action.IsPressed();
-                bool isSprinting = !isWalking && sprintAction.action.IsPressed() && input.y > 0f;
-                float targetSpeed = isSprinting ? sprintSpeed : isWalking ? walkSpeed : runSpeed;
+                bool isSprinting = !isWalking && sprintAction.action.IsPressed() && input.y >= 0f && input.sqrMagnitude > 0.01f;
+                float forwardness = Mathf.Clamp01(input.normalized.y / 0.707f);
+                float sprintTarget = sprintSpeed * Mathf.Lerp(sidewaysSprintMultiplier, 1f, forwardness);
+                float targetSpeed = isSprinting ? sprintTarget : isWalking ? walkSpeed : runSpeed;
                 if (isRecovering)
                 {
                     targetSpeed *= recoverySpeedMultiplier;
                 }
+                tierSpeed = targetSpeed;
                 Vector3 targetVelocity = direction * targetSpeed;
                 if (direction == Vector3.zero || Vector3.Angle(horizontalVelocity, targetVelocity) > reverseAngle)
                 {
@@ -249,8 +277,14 @@ namespace ProjectAscent.Player
                 float runUp = Mathf.InverseLerp(walkSpeed, sprintSpeed, horizontalVelocity.magnitude);
                 float height = Mathf.Lerp(standingJumpHeight, sprintJumpHeight, runUp);
                 verticalSpeed = Mathf.Sqrt(2f * height * -gravity);
-                horizontalVelocity *= 1f + jumpForwardBoost;
-                airSpeedLimit = Mathf.Max(airSpeedLimit, horizontalVelocity.magnitude);
+                float speed = horizontalVelocity.magnitude;
+                float boostCap = tierSpeed * (1f + jumpForwardBoost);
+                float boostedSpeed = Mathf.Max(speed, Mathf.Min(speed * (1f + jumpForwardBoost), boostCap));
+                if (speed > 0.01f)
+                {
+                    horizontalVelocity *= boostedSpeed / speed;
+                }
+                airSpeedLimit = Mathf.Max(airSpeedLimit, boostedSpeed);
                 isJumpHeld = true;
                 jumpBufferTimer = 0f;
                 coyoteTimer = 0f;
