@@ -39,6 +39,9 @@ namespace ProjectAscent.Player
         [Tooltip("Upward speed is multiplied by this when Jump is released early. Lower makes short hops shorter.")]
         [SerializeField, Range(0f, 1f)] float jumpCutMultiplier = 0.5f;
 
+        [Tooltip("Extra forward speed added when jumping, as a fraction of your current speed. Makes running jumps long and flat.")]
+        [SerializeField, Range(0f, 1f)] float jumpForwardBoost = 0.2f;
+
         [Header("Acceleration")]
         [Tooltip("How quickly you reach walking or sprinting speed on the ground, in meters per second squared.")]
         [SerializeField, Min(0f)] float groundAcceleration = 12.4f;
@@ -70,7 +73,7 @@ namespace ProjectAscent.Player
 
         [Header("Landing")]
         [Tooltip("Falling speed in meters per second above which a landing counts as hard.")]
-        [SerializeField, Min(0f)] float hardLandingSpeed = 12f;
+        [SerializeField, Min(0f)] float hardLandingSpeed = 14f;
 
         [Tooltip("Fraction of horizontal speed kept after a hard landing.")]
         [SerializeField, Range(0f, 1f)] float hardLandingSpeedKept = 0.5f;
@@ -90,7 +93,7 @@ namespace ProjectAscent.Player
 
         [Header("Gravity")]
         [Tooltip("Downward acceleration in meters per second squared. Real-world gravity is -9.81.")]
-        [SerializeField] float gravity = -20f;
+        [SerializeField] float gravity = -28f;
 
         [Tooltip("Gravity is multiplied by this while falling. Higher makes falls quicker and jumps less floaty.")]
         [SerializeField, Min(1f)] float fallGravityMultiplier = 1.5f;
@@ -246,6 +249,8 @@ namespace ProjectAscent.Player
                 float runUp = Mathf.InverseLerp(walkSpeed, sprintSpeed, horizontalVelocity.magnitude);
                 float height = Mathf.Lerp(standingJumpHeight, sprintJumpHeight, runUp);
                 verticalSpeed = Mathf.Sqrt(2f * height * -gravity);
+                horizontalVelocity *= 1f + jumpForwardBoost;
+                airSpeedLimit = Mathf.Max(airSpeedLimit, horizontalVelocity.magnitude);
                 isJumpHeld = true;
                 jumpBufferTimer = 0f;
                 coyoteTimer = 0f;

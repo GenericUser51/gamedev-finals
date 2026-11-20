@@ -4002,6 +4002,7 @@ MonoBehaviour:
   standingJumpHeight: 1.4
   sprintJumpHeight: 1.6
   jumpCutMultiplier: 0.5
+  jumpForwardBoost: 0.2
   groundAcceleration: 12.4
   groundDeceleration: 30
   sprintBuildAcceleration: 1.8
@@ -4011,13 +4012,13 @@ MonoBehaviour:
   walkTurnRate: 720
   sprintTurnRate: 270
   reverseAngle: 120
-  hardLandingSpeed: 12
+  hardLandingSpeed: 14
   hardLandingSpeedKept: 0.5
   landingRecoveryTime: 0.3
   recoverySpeedMultiplier: 0.5
   coyoteTime: 0.1
   jumpBufferTime: 0.1
-  gravity: -20
+  gravity: -28
   fallGravityMultiplier: 1.5
   groundedVerticalSpeed: -2
 --- !u!143 &565131489
