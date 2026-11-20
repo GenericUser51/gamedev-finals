@@ -15,9 +15,13 @@ Nothing goes beyond about 1.5×. Anything with feet is limited by traction: it c
 
 | Ability | Human reference | Factor | Robot value | Justification |
 |---|---|---|---|---|
-| Walk | 4.35 m/s (20 km race walk record pace) | 1.0× | 4.35 m/s | A record pace as its casual stride |
+| Walk (hold Ctrl) | 4.35 m/s (20 km race walk record pace) | 1.0× | 4.35 m/s | Careful pace for precise moves. Still a record walking pace |
+| Run (default) | ~5.9 m/s (marathon record pace) | 1.2× | 7 m/s | Normal pace: quick but controllable |
 | Sprint | 12.4 m/s (Bolt's peak, held ~2 s) | 1.0×, sustained | 12.4 m/s | Motors don't tire |
-| Acceleration | Bolt: ~6 s to top speed, limited by muscle power | traction limit | 12.4 m/s² (~1.0 s to full sprint) | Motors keep pushing at the grip limit the whole way |
+| Acceleration to run | Sprinters gain most speed in the first strides | traction limit | 12.4 m/s² (~0.6 s to run speed) | Starting to move feels instant |
+| Sprint build-up | Bolt claws out his last few m/s over several seconds | momentum | 1.8 m/s² above run speed (~3 s from run to full sprint) | Top speed is earned by holding a clean line |
+| Ease-off | Runners coast down over a few strides | within traction | 9 m/s² when slowing to a lower speed while still moving | Releasing Sprint winds down instead of snapping |
+| Turn momentum loss | Sharp turns at speed cost runners speed | momentum | 0.7: a 90° turn keeps about half the speed above run | Rewards smooth lines. Turning at run speed is free |
 | Standing jump | 1.17 m (46 in, NFL Combine record, 2005) | 1.2× | 1.4 m | Hydraulic legs beat any athlete from rest |
 | Sprint jump | ~1.3 m (standing record plus ~10–15% from a run-up) | 1.2× | 1.6 m | A run-up adds spring. Scales smoothly from walk to sprint speed |
 | Deceleration | traction limit ~8–10 m/s² | game-feel exception | 30 m/s² (sprint stop in ~0.4 s over ~2.6 m) | Precise stopping matters more than strict realism. Still carries a sprint a few meters |
@@ -34,7 +38,8 @@ Nothing goes beyond about 1.5×. Anything with feet is limited by traction: it c
 | Ledge reach, sprinting | ~1.9 m | 1.6 m jump + 0.3 m step offset |
 | Sprint jump distance | ~9.0 m (center to center) | 12.4 m/s × 0.73 s airtime |
 | Longest gap, edge to edge | ~9.6 m | Jump distance + 0.6 m body width |
-| Run-up to full sprint | ~6.2 m | 12.4² ÷ (2 × 12.4) |
+| Run-up to full sprint | ~31 m | ~2 m to run speed, then ~29 m building momentum |
+| Longest gap from a 12 m takeoff (standing start) | ~7 m | Reaches ~9.2 m/s at the edge |
 
 These values depend on each other. Changing sprint speed, jump height or gravity changes the distances.
 
