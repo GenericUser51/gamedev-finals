@@ -42,6 +42,9 @@ namespace ProjectAscent.Player
         [Tooltip("How strongly landings push the camera down, scaled by falling speed. 0 turns it off.")]
         [SerializeField, Min(0f)] float landingDipStrength = 0.35f;
 
+        [Tooltip("How much forward speed adds to the landing dip, compared to falling speed. 0 ignores forward speed.")]
+        [SerializeField, Min(0f)] float landingDipSpeedInfluence = 0.25f;
+
         [Tooltip("Falling speed in meters per second below which landings don't dip.")]
         [SerializeField, Min(0f)] float landingDipMinSpeed = 3f;
 
@@ -98,7 +101,8 @@ namespace ProjectAscent.Player
             {
                 return;
             }
-            dipVelocity -= fallSpeed * landingDipStrength;
+            float impact = fallSpeed + movement.HorizontalVelocity.magnitude * landingDipSpeedInfluence;
+            dipVelocity -= impact * landingDipStrength;
         }
 
         void LateUpdate()
