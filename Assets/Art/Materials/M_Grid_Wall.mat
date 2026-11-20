@@ -43,7 +43,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 452730c2436604d438234da0700a1e90, type: 3}
+        m_Texture: {fileID: 2800000, guid: 2b0f9128d02d16848a0ce49f66e2b7ab, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
