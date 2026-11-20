@@ -24,21 +24,34 @@ namespace ProjectAscent.Player
         [SerializeField, Min(0f)] float sprintSpeed = 12.4f;
 
         [Header("Jumping")]
-        [Tooltip("How high a jump reaches, in meters.")]
-        [SerializeField, Min(0f)] float jumpHeight = 1.3f;
+        [Tooltip("How high a jump reaches when standing or walking, in meters.")]
+        [SerializeField, Min(0f)] float standingJumpHeight = 1.4f;
+
+        [Tooltip("How high a jump reaches at full sprint speed, in meters.")]
+        [SerializeField, Min(0f)] float sprintJumpHeight = 1.6f;
 
         [Tooltip("Upward speed is multiplied by this when Jump is released early. Lower makes short hops shorter.")]
         [SerializeField, Range(0f, 1f)] float jumpCutMultiplier = 0.5f;
 
         [Header("Acceleration")]
         [Tooltip("How quickly you reach walking or sprinting speed on the ground, in meters per second squared.")]
-        [SerializeField, Min(0f)] float groundAcceleration = 30f;
+        [SerializeField, Min(0f)] float groundAcceleration = 12.4f;
 
         [Tooltip("How quickly you stop on the ground when no movement key is held, in meters per second squared.")]
-        [SerializeField, Min(0f)] float groundDeceleration = 40f;
+        [SerializeField, Min(0f)] float groundDeceleration = 30f;
 
         [Tooltip("How much you can steer in the air, in meters per second squared. Lower keeps more momentum.")]
         [SerializeField, Min(0f)] float airAcceleration = 8f;
+
+        [Header("Turning")]
+        [Tooltip("How fast your movement direction follows your steering at walking speed, in degrees per second.")]
+        [SerializeField, Min(0f)] float walkTurnRate = 720f;
+
+        [Tooltip("How fast your movement direction follows your steering at full sprint, in degrees per second. Lower makes wider arcs.")]
+        [SerializeField, Min(0f)] float sprintTurnRate = 270f;
+
+        [Tooltip("Steering further than this from your current direction, in degrees, brakes to a stop before moving the new way.")]
+        [SerializeField, Range(90f, 180f)] float reverseAngle = 120f;
 
         [Header("Landing")]
         [Tooltip("Falling speed in meters per second above which a landing counts as hard.")]
@@ -63,6 +76,9 @@ namespace ProjectAscent.Player
         [Header("Gravity")]
         [Tooltip("Downward acceleration in meters per second squared. Real-world gravity is -9.81.")]
         [SerializeField] float gravity = -20f;
+
+        [Tooltip("Gravity is multiplied by this while falling. Higher makes falls quicker and jumps less floaty.")]
+        [SerializeField, Min(1f)] float fallGravityMultiplier = 1.5f;
 
         [Tooltip("Small downward speed applied while grounded, so the player stays on the ground.")]
         [SerializeField] float groundedVerticalSpeed = -2f;
@@ -130,8 +146,21 @@ namespace ProjectAscent.Player
                     targetSpeed *= recoverySpeedMultiplier;
                 }
                 Vector3 targetVelocity = direction * targetSpeed;
-                float rate = direction == Vector3.zero ? groundDeceleration : groundAcceleration;
-                horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, rate * Time.deltaTime);
+                if (direction == Vector3.zero || Vector3.Angle(horizontalVelocity, targetVelocity) > reverseAngle)
+                {
+                    horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, Vector3.zero, groundDeceleration * Time.deltaTime);
+                }
+                else if (horizontalVelocity.sqrMagnitude < 0.01f)
+                {
+                    horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, groundAcceleration * Time.deltaTime);
+                }
+                else
+                {
+                    float speedRatio = Mathf.InverseLerp(walkSpeed, sprintSpeed, horizontalVelocity.magnitude);
+                    float turnRate = Mathf.Lerp(walkTurnRate, sprintTurnRate, speedRatio) * Mathf.Deg2Rad;
+                    float speedRate = targetSpeed > horizontalVelocity.magnitude ? groundAcceleration : groundDeceleration;
+                    horizontalVelocity = Vector3.RotateTowards(horizontalVelocity, targetVelocity, turnRate * Time.deltaTime, speedRate * Time.deltaTime);
+                }
                 airSpeedLimit = Mathf.Max(walkSpeed, horizontalVelocity.magnitude);
             }
             else if (direction != Vector3.zero)
@@ -165,7 +194,9 @@ namespace ProjectAscent.Player
 
             if (jumpBufferTimer > 0f && coyoteTimer > 0f && !isRecovering)
             {
-                verticalSpeed = Mathf.Sqrt(2f * jumpHeight * -gravity);
+                float runUp = Mathf.InverseLerp(walkSpeed, sprintSpeed, horizontalVelocity.magnitude);
+                float height = Mathf.Lerp(standingJumpHeight, sprintJumpHeight, runUp);
+                verticalSpeed = Mathf.Sqrt(2f * height * -gravity);
                 isJumpHeld = true;
                 jumpBufferTimer = 0f;
                 coyoteTimer = 0f;
@@ -183,7 +214,8 @@ namespace ProjectAscent.Player
             float startVerticalSpeed = verticalSpeed;
             if (!isGrounded || verticalSpeed > 0f)
             {
-                verticalSpeed += gravity * Time.deltaTime;
+                float appliedGravity = verticalSpeed > 0f ? gravity : gravity * fallGravityMultiplier;
+                verticalSpeed += appliedGravity * Time.deltaTime;
             }
             float averageVerticalSpeed = (startVerticalSpeed + verticalSpeed) * 0.5f;
 
