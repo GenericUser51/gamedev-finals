@@ -1,0 +1,62 @@
+# Robot Spec Sheet
+
+The player is a heavy bipedal robot. Its movement is beyond human, but grounded in physics.
+
+## Guiding rule
+
+Start from the human world record, then the robot either:
+
+- **Matches it every time, without tiring**: motors don't get exhausted.
+- **Beats it by 1.2×**: hydraulic legs, still heavy and bound by physics.
+
+Nothing goes beyond about 1.5×. Anything with feet is limited by traction: it can only push as hard as its feet grip the ground (about 8–10 m/s² for humans, about 12 m/s² for the robot's grippier feet).
+
+## Current mechanics
+
+| Ability | Human reference | Factor | Robot value | Justification |
+|---|---|---|---|---|
+| Walk | 4.35 m/s (20 km race walk record pace) | 1.0× | 4.35 m/s | A record pace as its casual stride |
+| Sprint | 12.4 m/s (Bolt's peak, held ~2 s) | 1.0×, sustained | 12.4 m/s | Motors don't tire |
+| Acceleration | Bolt: ~6 s to top speed, limited by muscle power | traction limit | 12.4 m/s² (~1.0 s to full sprint) | Motors keep pushing at the grip limit the whole way |
+| Standing jump | 1.17 m (46 in, NFL Combine record, 2005) | 1.2× | 1.4 m | Hydraulic legs beat any athlete from rest |
+| Sprint jump | ~1.3 m (standing record plus ~10–15% from a run-up) | 1.2× | 1.6 m | A run-up adds spring. Scales smoothly from walk to sprint speed |
+| Deceleration | traction limit ~8–10 m/s² | game-feel exception | 30 m/s² (sprint stop in ~0.4 s over ~2.6 m) | Precise stopping matters more than strict realism. Still carries a sprint a few meters |
+| Turning | grip allows only ~45°/s at full sprint | game-feel exception | 720°/s walking, 270°/s sprinting; steering more than 120° away brakes first | Direction and speed change together, so there's no sideways sliding. Wider arcs at speed |
+| Hard-landing drop | ~2 m (comfortable without a roll) | 1.2× | ~2.4 m (lands faster than 12 m/s) | A heavy frame lands bigger drops, but feels it |
+| Gravity | 9.81 m/s² | ~2× rising, ~3× falling | -20 rising, -30 falling (1.5× fall multiplier) | Heavy metal body: firm rise, fast fall |
+| Air steering | none | game-feel exception | 8 m/s² | No real-world basis. Zero air control feels bad |
+
+## Derived limits (for level design)
+
+| Limit | Value | How |
+|---|---|---|
+| Ledge reach, standing | ~1.7 m | 1.4 m jump + 0.3 m step offset |
+| Ledge reach, sprinting | ~1.9 m | 1.6 m jump + 0.3 m step offset |
+| Sprint jump distance | ~9.0 m (center to center) | 12.4 m/s × 0.73 s airtime |
+| Longest gap, edge to edge | ~9.6 m | Jump distance + 0.6 m body width |
+| Run-up to full sprint | ~6.2 m | 12.4² ÷ (2 × 12.4) |
+
+These values depend on each other. Changing sprint speed, jump height or gravity changes the distances.
+
+## Future mechanics (targets)
+
+| Ability | Human reference | Robot target | Justification |
+|---|---|---|---|
+| Mantle | ~2.4 m standing reach; ~3 m with a jump | Up to 3.0 m | Strong arms pull its full weight up quickly |
+| Wall run-up (vertical) | ~3.5–4 m walls (top traceurs) | ~4.5 m | 1.2× the best humans |
+| Wall-run (horizontal) | 2–4 steps | ~1 s, about 12 m at sprint | Grip and balance a human can't hold |
+| Slide | ~1–2 m on a smooth floor | ~1 s, losing little speed | Low-friction plating |
+| Roll | lets humans survive ~4–5 m drops | Cancels hard landings up to ~6 m | Reward for good timing |
+
+## Open questions
+
+- **Camera feel:** speed and weight need camera feedback (sprint FOV kick, head bob, landing dip, turn lean). Re-tune acceleration and turning after adding it.
+- **Robot factor:** 1.2× for now. Revisit after play-testing.
+- **Camera FOV:** 75 vertical (~107° horizontal at 16:9). It affects how fast movement feels.
+
+## Sources
+
+- Long jump 8.95 m: Mike Powell, 1991.
+- High jump 2.45 m: Javier Sotomayor, 1993.
+- Standing vertical 46 in (1.17 m): Gerald Sensabaugh, 2005 NFL Combine.
+- Sprint 12.4 m/s: Usain Bolt's peak speed in his 9.58 s 100 m (2009).
