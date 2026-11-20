@@ -17,7 +17,7 @@ Nothing goes beyond about 1.5×. Anything with feet is limited by traction: it c
 |---|---|---|---|---|
 | Walk (hold Ctrl) | 4.35 m/s (20 km race walk record pace) | 1.0× | 4.35 m/s | Careful pace for precise moves. Still a record walking pace |
 | Run (default) | ~5.9 m/s (marathon record pace) | 1.2× | 7 m/s | Normal pace: quick but controllable |
-| Sprint | 12.4 m/s (Bolt's peak, held ~2 s) | 1.0×, sustained | 12.4 m/s | Motors don't tire |
+| Sprint | 12.4 m/s (Bolt's peak, held ~2 s) | 1.0×, sustained | 12.4 m/s forward and diagonal; 75% (~9.3 m/s) straight sideways; none backward | Motors don't tire. Legs drive hardest straight ahead |
 | Acceleration to run | Sprinters gain most speed in the first strides | traction limit | 12.4 m/s² (~0.6 s to run speed) | Starting to move feels instant |
 | Sprint build-up | Bolt claws out his last few m/s over several seconds | momentum | 1.8 m/s² above run speed (~3 s from run to full sprint) | Top speed is earned by holding a clean line |
 | Ease-off | Runners coast down over a few strides | within traction | 9 m/s² when slowing to a lower speed while still moving | Releasing Sprint winds down instead of snapping |
@@ -26,8 +26,9 @@ Nothing goes beyond about 1.5×. Anything with feet is limited by traction: it c
 | Sprint jump | ~1.3 m (standing record plus ~10–15% from a run-up) | 1.2× | 1.6 m | A run-up adds spring. Scales smoothly from walk to sprint speed |
 | Deceleration | traction limit ~8–10 m/s² | game-feel exception | 30 m/s² (sprint stop in ~0.4 s over ~2.6 m) | Precise stopping matters more than strict realism. Still carries a sprint a few meters |
 | Turning | grip allows only ~45°/s at full sprint | game-feel exception | 720°/s walking, 270°/s sprinting; steering more than 120° away brakes first | Direction and speed change together, so there's no sideways sliding. Wider arcs at speed |
-| Jump forward boost | Long jumpers lose some forward speed at takeoff | beyond human | +20% of current speed on takeoff | Legs drive forward: the robot flies faster than it runs |
-| Hard-landing drop | ~2 m (comfortable without a roll) | 1.2× | ~2.3 m (lands faster than 14 m/s) | A heavy frame lands bigger drops, but feels it |
+| Jump forward boost | Long jumpers lose some forward speed at takeoff | beyond human | +20% on takeoff, capped at the speed tier + 20% | Legs drive forward: the robot flies faster than it runs. The cap stops chained jumps from building speed |
+| Landing speed loss | Legs absorb landings, braking forward motion | realistic | −10% on every landing, plus −5% per meter dropped below takeoff | Landings cost a little speed. Tiny step-downs (falling under 4 m/s) are free |
+| Hard-landing drop | ~2 m (comfortable without a roll) | 1.2× | Landing more than 2.4 m below where it left the ground | A heavy frame lands bigger drops, but feels it. A jump's own height doesn't count |
 | Gravity | 9.81 m/s² | ~3× rising, ~4× falling | -28 rising, -42 falling (1.5× fall multiplier) | Heavy metal body: quick rise, fast fall, no floating. Jump heights are unaffected |
 | Air steering | none | game-feel exception | 8 m/s² | No real-world basis. Zero air control feels bad |
 
