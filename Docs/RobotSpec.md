@@ -26,8 +26,9 @@ Nothing goes beyond about 1.5×. Anything with feet is limited by traction: it c
 | Sprint jump | ~1.3 m (standing record plus ~10–15% from a run-up) | 1.2× | 1.6 m | A run-up adds spring. Scales smoothly from walk to sprint speed |
 | Deceleration | traction limit ~8–10 m/s² | game-feel exception | 30 m/s² (sprint stop in ~0.4 s over ~2.6 m) | Precise stopping matters more than strict realism. Still carries a sprint a few meters |
 | Turning | grip allows only ~45°/s at full sprint | game-feel exception | 720°/s walking, 270°/s sprinting; steering more than 120° away brakes first | Direction and speed change together, so there's no sideways sliding. Wider arcs at speed |
-| Hard-landing drop | ~2 m (comfortable without a roll) | 1.2× | ~2.4 m (lands faster than 12 m/s) | A heavy frame lands bigger drops, but feels it |
-| Gravity | 9.81 m/s² | ~2× rising, ~3× falling | -20 rising, -30 falling (1.5× fall multiplier) | Heavy metal body: firm rise, fast fall |
+| Jump forward boost | Long jumpers lose some forward speed at takeoff | beyond human | +20% of current speed on takeoff | Legs drive forward: the robot flies faster than it runs |
+| Hard-landing drop | ~2 m (comfortable without a roll) | 1.2× | ~2.3 m (lands faster than 14 m/s) | A heavy frame lands bigger drops, but feels it |
+| Gravity | 9.81 m/s² | ~3× rising, ~4× falling | -28 rising, -42 falling (1.5× fall multiplier) | Heavy metal body: quick rise, fast fall, no floating. Jump heights are unaffected |
 | Air steering | none | game-feel exception | 8 m/s² | No real-world basis. Zero air control feels bad |
 
 ## Derived limits (for level design)
@@ -36,10 +37,11 @@ Nothing goes beyond about 1.5×. Anything with feet is limited by traction: it c
 |---|---|---|
 | Ledge reach, standing | ~1.7 m | 1.4 m jump + 0.3 m step offset |
 | Ledge reach, sprinting | ~1.9 m | 1.6 m jump + 0.3 m step offset |
-| Sprint jump distance | ~9.0 m (center to center) | 12.4 m/s × 0.73 s airtime |
-| Longest gap, edge to edge | ~9.6 m | Jump distance + 0.6 m body width |
+| Sprint jump distance | ~9.1 m (center to center) | 14.9 m/s (boosted) × 0.61 s airtime |
+| Run jump distance | ~4.9 m (measured) | 8.4 m/s (boosted) × 0.58 s airtime |
+| Longest gap, edge to edge | ~9.7 m | Jump distance + 0.6 m body width |
 | Run-up to full sprint | ~31 m | ~2 m to run speed, then ~29 m building momentum |
-| Longest gap from a 12 m takeoff (standing start) | ~7 m | Reaches ~9.2 m/s at the edge |
+| Longest gap from a 12 m takeoff (standing start) | ~7.2 m | Reaches ~9.2 m/s at the edge |
 
 These values depend on each other. Changing sprint speed, jump height or gravity changes the distances.
 
