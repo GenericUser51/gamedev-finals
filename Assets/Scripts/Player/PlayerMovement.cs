@@ -18,14 +18,47 @@ namespace ProjectAscent.Player
 
         [Header("Walking")]
         [Tooltip("Walking speed in meters per second.")]
-        [SerializeField, Min(0f)] float walkSpeed = 4f;
+        [SerializeField, Min(0f)] float walkSpeed = 4.35f;
 
         [Tooltip("Sprinting speed in meters per second. Only applies while moving forward.")]
-        [SerializeField, Min(0f)] float sprintSpeed = 7f;
+        [SerializeField, Min(0f)] float sprintSpeed = 12.4f;
 
         [Header("Jumping")]
         [Tooltip("How high a jump reaches, in meters.")]
-        [SerializeField, Min(0f)] float jumpHeight = 1.2f;
+        [SerializeField, Min(0f)] float jumpHeight = 1.3f;
+
+        [Tooltip("Upward speed is multiplied by this when Jump is released early. Lower makes short hops shorter.")]
+        [SerializeField, Range(0f, 1f)] float jumpCutMultiplier = 0.5f;
+
+        [Header("Acceleration")]
+        [Tooltip("How quickly you reach walking or sprinting speed on the ground, in meters per second squared.")]
+        [SerializeField, Min(0f)] float groundAcceleration = 30f;
+
+        [Tooltip("How quickly you stop on the ground when no movement key is held, in meters per second squared.")]
+        [SerializeField, Min(0f)] float groundDeceleration = 40f;
+
+        [Tooltip("How much you can steer in the air, in meters per second squared. Lower keeps more momentum.")]
+        [SerializeField, Min(0f)] float airAcceleration = 8f;
+
+        [Header("Landing")]
+        [Tooltip("Falling speed in meters per second above which a landing counts as hard.")]
+        [SerializeField, Min(0f)] float hardLandingSpeed = 12f;
+
+        [Tooltip("Fraction of horizontal speed kept after a hard landing.")]
+        [SerializeField, Range(0f, 1f)] float hardLandingSpeedKept = 0.5f;
+
+        [Tooltip("Seconds after a hard landing during which you move slower and cannot jump.")]
+        [SerializeField, Min(0f)] float landingRecoveryTime = 0.3f;
+
+        [Tooltip("Movement speed multiplier during landing recovery.")]
+        [SerializeField, Range(0f, 1f)] float recoverySpeedMultiplier = 0.5f;
+
+        [Header("Assists")]
+        [Tooltip("Seconds after leaving the ground during which you can still jump.")]
+        [SerializeField, Min(0f)] float coyoteTime = 0.1f;
+
+        [Tooltip("Seconds before landing during which a jump press is remembered.")]
+        [SerializeField, Min(0f)] float jumpBufferTime = 0.1f;
 
         [Header("Gravity")]
         [Tooltip("Downward acceleration in meters per second squared. Real-world gravity is -9.81.")]
@@ -36,6 +69,13 @@ namespace ProjectAscent.Player
 
         CharacterController controller;
         float verticalSpeed;
+        Vector3 horizontalVelocity;
+        float airSpeedLimit;
+        bool isJumpHeld;
+        bool wasGrounded;
+        float recoveryTimer;
+        float coyoteTimer;
+        float jumpBufferTimer;
 
         void Awake()
         {
@@ -66,20 +106,78 @@ namespace ProjectAscent.Player
                 direction.Normalize();
             }
 
-            bool isSprinting = sprintAction.action.IsPressed() && input.y > 0f;
-            float speed = isSprinting ? sprintSpeed : walkSpeed;
-            Vector3 horizontalVelocity = direction * speed;
-
             bool isGrounded = controller.isGrounded;
+
+            if (isGrounded && !wasGrounded && -verticalSpeed > hardLandingSpeed)
+            {
+                horizontalVelocity *= hardLandingSpeedKept;
+                recoveryTimer = landingRecoveryTime;
+            }
+            wasGrounded = isGrounded;
+
+            if (recoveryTimer > 0f)
+            {
+                recoveryTimer -= Time.deltaTime;
+            }
+            bool isRecovering = recoveryTimer > 0f;
+
+            if (isGrounded)
+            {
+                bool isSprinting = sprintAction.action.IsPressed() && input.y > 0f;
+                float targetSpeed = isSprinting ? sprintSpeed : walkSpeed;
+                if (isRecovering)
+                {
+                    targetSpeed *= recoverySpeedMultiplier;
+                }
+                Vector3 targetVelocity = direction * targetSpeed;
+                float rate = direction == Vector3.zero ? groundDeceleration : groundAcceleration;
+                horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, rate * Time.deltaTime);
+                airSpeedLimit = Mathf.Max(walkSpeed, horizontalVelocity.magnitude);
+            }
+            else if (direction != Vector3.zero)
+            {
+                Vector3 targetVelocity = direction * airSpeedLimit;
+                horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, airAcceleration * Time.deltaTime);
+            }
 
             if (isGrounded && verticalSpeed < 0f)
             {
                 verticalSpeed = groundedVerticalSpeed;
             }
 
-            if (isGrounded && jumpAction.action.WasPressedThisFrame())
+            if (isGrounded)
+            {
+                coyoteTimer = coyoteTime;
+            }
+            else if (coyoteTimer > 0f)
+            {
+                coyoteTimer -= Time.deltaTime;
+            }
+
+            if (jumpAction.action.WasPressedThisFrame())
+            {
+                jumpBufferTimer = jumpBufferTime;
+            }
+            else if (jumpBufferTimer > 0f)
+            {
+                jumpBufferTimer -= Time.deltaTime;
+            }
+
+            if (jumpBufferTimer > 0f && coyoteTimer > 0f && !isRecovering)
             {
                 verticalSpeed = Mathf.Sqrt(2f * jumpHeight * -gravity);
+                isJumpHeld = true;
+                jumpBufferTimer = 0f;
+                coyoteTimer = 0f;
+            }
+
+            if (isJumpHeld && (!jumpAction.action.IsPressed() || verticalSpeed <= 0f))
+            {
+                if (verticalSpeed > 0f)
+                {
+                    verticalSpeed *= jumpCutMultiplier;
+                }
+                isJumpHeld = false;
             }
 
             float startVerticalSpeed = verticalSpeed;
@@ -94,6 +192,11 @@ namespace ProjectAscent.Player
             if ((flags & CollisionFlags.Above) != 0 && verticalSpeed > 0f)
             {
                 verticalSpeed = 0f;
+            }
+            if ((flags & CollisionFlags.Sides) != 0)
+            {
+                Vector3 actual = controller.velocity;
+                horizontalVelocity = new Vector3(actual.x, 0f, actual.z);
             }
         }
     }
