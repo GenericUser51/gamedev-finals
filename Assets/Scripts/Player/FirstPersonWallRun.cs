@@ -5,7 +5,8 @@ using UnityEngine;
 /// <summary>
 /// Wall running for the Starter Assets FirstPersonController. Put it on PlayerCapsule.
 ///
-/// Start: in the air, moving fast (Min Speed) mostly along a wall on your left or right, holding forward.
+/// Start: in the air for a moment (Min Air Time), sprinting (Min Start Speed) and holding forward, right beside a wall
+///        on your left or right (Wall Grab Distance), moving and looking along it rather than at it.
 /// Run:   you keep your speed along the wall, with a small upward boost and light gravity.
 /// End:   after Max Duration, or when you let go of forward, run off the end of the wall, or touch the ground.
 /// Jump:  Space during a wall run kicks you up and away from the wall with a small speed boost.
@@ -18,12 +19,23 @@ using UnityEngine;
 public class FirstPersonWallRun : MonoBehaviour
 {
     [Header("Starting")]
-    [Tooltip("Horizontal speed needed to start a wall run (m/s). Walk is 6, sprint 9.")]
-    [SerializeField] float minSpeed = 6f;
+    [Tooltip("Horizontal speed needed to start a wall run (m/s). Walk is 6, sprint 9: 8 means you have to be sprinting.")]
+    [SerializeField] float minStartSpeed = 8f;
     [Tooltip("You must be at least this high above the ground to start (so you don't wall run from a standstill).")]
-    [SerializeField] float minHeightAboveGround = 0.8f;
-    [Tooltip("How far beyond the capsule a wall can be to grab it.")]
-    [SerializeField] float wallCheckDistance = 0.6f;
+    [SerializeField] float minStartHeight = 1.2f;
+    [Tooltip("How long you must have been in the air before a wall run can start (sec), so jumping right beside a " +
+             "wall doesn't grab it straight away.")]
+    [SerializeField] float minAirTime = 0.15f;
+    [Tooltip("How far beyond the capsule a wall can be to start a wall run on it.")]
+    [SerializeField] float wallGrabDistance = 0.35f;
+    [Tooltip("How far beyond the capsule the wall can drift while you're already running on it.")]
+    [SerializeField] float wallStayDistance = 0.6f;
+    [Tooltip("You must be moving within this angle of the wall's direction to start (degrees). Smaller = only runs " +
+             "you line up along the wall, not ones where you jump at it.")]
+    [SerializeField] float maxMoveAngleToWall = 35f;
+    [Tooltip("You must be looking within this angle of the wall's direction to start (degrees), so strafing into a " +
+             "wall or glancing at it doesn't start a run.")]
+    [SerializeField] float maxLookAngleToWall = 45f;
     [Tooltip("Walls leaning more than this from vertical (degrees) can't be run on.")]
     [SerializeField] float maxWallLean = 15f;
     [Tooltip("Layers that can be wall run on. Defaults to everything.")]
@@ -40,6 +52,9 @@ public class FirstPersonWallRun : MonoBehaviour
     [SerializeField] float maxSlideDownSpeed = 3f;
     [Tooltip("Small push into the wall so you follow it around gentle curves (m/s).")]
     [SerializeField] float stickForce = 1f;
+    [Tooltip("Smoothing when a wall run starts (sec): your direction eases from how you jumped onto the wall's line, " +
+             "and the upward boost ramps in, instead of both snapping. 0 = no smoothing.")]
+    [SerializeField] float entrySmoothing = 0.12f;
 
     [Header("Wall Jump")]
     [Tooltip("Height of a jump off the wall (m).")]
@@ -71,12 +86,17 @@ public class FirstPersonWallRun : MonoBehaviour
     float speed;           // horizontal speed along the wall
     float verticalSpeed;
     float runTime;
+    Vector3 runHorizontal; // actual horizontal velocity: eases from the entry velocity onto the wall's line
+    Vector3 runHorizontalRate;
+    float boostTarget;     // vertical speed the entry is easing towards (the boost, less gravity since the start)
+    float verticalRate;
 
     bool resumeNextFrame;  // after a wall jump, hand control back one frame later (see WallJump)
     float resumeVerticalSpeed;
 
     Vector3 lastWallNormal;
     float lastWallTime = -999f;
+    float airTime;         // how long since we were last on the ground
 
     void Awake()
     {
@@ -100,6 +120,8 @@ public class FirstPersonWallRun : MonoBehaviour
     {
         float dt = Time.deltaTime;
         if (dt <= 0f) return; // paused
+
+        airTime = fpc.Grounded ? 0f : airTime + dt;
 
         if (resumeNextFrame)
         {
@@ -125,33 +147,39 @@ public class FirstPersonWallRun : MonoBehaviour
     {
         if (fpc.Grounded || fpc.MovementSuspended || input == null) return;
         if (input.move.y < 0.5f) return; // must be holding forward
+        if (airTime < minAirTime) return;
 
         Vector3 horizontal = fpc.LastMoveVelocity;
         horizontal.y = 0f;
-        if (horizontal.magnitude < minSpeed) return;
+        if (horizontal.magnitude < minStartSpeed) return;
         if (!HighEnoughAboveGround()) return;
 
+        Vector3 look = transform.forward;
+        look.y = 0f;
+        look.Normalize();
         for (int s = 1; s >= -1; s -= 2) // check right, then left
         {
             Vector3 direction = transform.right * s;
-            if (!FindWall(direction, out RaycastHit hit)) continue;
+            if (!FindWall(direction, wallGrabDistance, out RaycastHit hit)) continue;
 
             Vector3 along = Vector3.Cross(hit.normal, Vector3.up).normalized;
             if (Vector3.Dot(along, horizontal) < 0f) along = -along;
-            if (Vector3.Dot(along, horizontal.normalized) < 0.5f) continue; // heading into or away from it
+            // Moving and looking along the wall, not into or away from it.
+            if (Vector3.Angle(along, horizontal) > maxMoveAngleToWall) continue;
+            if (Vector3.Angle(along, look) > maxLookAngleToWall) continue;
 
             // Don't immediately re-grab the wall we just left.
             bool sameWall = Vector3.Angle(hit.normal, lastWallNormal) < 20f;
             if (sameWall && Time.time - lastWallTime < sameWallCooldown) continue;
 
-            Begin(hit.normal, along, s, horizontal.magnitude, fpc.LastMoveVelocity.y);
+            Begin(hit.normal, along, s, horizontal, fpc.LastMoveVelocity.y);
             return;
         }
     }
 
-    bool FindWall(Vector3 direction, out RaycastHit hit)
+    bool FindWall(Vector3 direction, float reach, out RaycastHit hit)
     {
-        float distance = controller.radius + wallCheckDistance;
+        float distance = controller.radius + reach;
         if (!Physics.Raycast(Chest, direction, out hit, distance, wallLayers, QueryTriggerInteraction.Ignore))
             return false;
         if (hit.collider == controller || hit.collider.transform.IsChildOf(transform)) return false;
@@ -161,19 +189,24 @@ public class FirstPersonWallRun : MonoBehaviour
     bool HighEnoughAboveGround()
     {
         Vector3 feet = transform.position + Vector3.up * (controller.center.y - controller.height * 0.5f + 0.05f);
-        return !Physics.Raycast(feet, Vector3.down, minHeightAboveGround, fpc.GroundLayers,
+        return !Physics.Raycast(feet, Vector3.down, minStartHeight, fpc.GroundLayers,
                                 QueryTriggerInteraction.Ignore);
     }
 
-    void Begin(Vector3 normal, Vector3 along, int wallSide, float entrySpeed, float entryVertical)
+    void Begin(Vector3 normal, Vector3 along, int wallSide, Vector3 entryHorizontal, float entryVertical)
     {
         running = true;
         runTime = 0f;
         side = wallSide;
         wallNormal = normal;
         wallForward = along;
-        speed = entrySpeed;
-        verticalSpeed = Mathf.Max(entryVertical, upwardBoost);
+        speed = entryHorizontal.magnitude;
+        // Start from how we arrived and ease onto the wall (see UpdateRun).
+        runHorizontal = entryHorizontal;
+        runHorizontalRate = Vector3.zero;
+        verticalSpeed = entryVertical;
+        boostTarget = Mathf.Max(entryVertical, upwardBoost);
+        verticalRate = 0f;
         fpc.MovementSuspended = true; // we move the player ourselves while on the wall
         WallRunStarted?.Invoke();
     }
@@ -192,7 +225,7 @@ public class FirstPersonWallRun : MonoBehaviour
 
         // Still a wall beside us?
         bool holdingForward = input != null && input.move.y > 0.3f;
-        if (!holdingForward || runTime > maxDuration || !FindWall(-wallNormal, out RaycastHit hit))
+        if (!holdingForward || runTime > maxDuration || !FindWall(-wallNormal, wallStayDistance, out RaycastHit hit))
         {
             End();
             return;
@@ -203,9 +236,21 @@ public class FirstPersonWallRun : MonoBehaviour
         Vector3 along = Vector3.Cross(wallNormal, Vector3.up).normalized;
         wallForward = Vector3.Dot(along, wallForward) >= 0f ? along : -along;
 
-        verticalSpeed = Mathf.Max(verticalSpeed - wallGravity * dt, -maxSlideDownSpeed);
+        // Vertical: the upward boost ramps in over the entry smoothing (with gravity still pulling on it, so the run's
+        // arc matches), then the light wall gravity takes over.
+        boostTarget = Mathf.Max(boostTarget - wallGravity * dt, -maxSlideDownSpeed);
+        if (entrySmoothing > 0f && runTime < entrySmoothing * 2f)
+            verticalSpeed = Mathf.SmoothDamp(verticalSpeed, boostTarget, ref verticalRate, entrySmoothing, Mathf.Infinity, dt);
+        else
+            verticalSpeed = Mathf.Max(verticalSpeed - wallGravity * dt, -maxSlideDownSpeed);
 
-        Vector3 motion = wallForward * speed + Vector3.up * verticalSpeed - wallNormal * stickForce;
+        // Horizontal: ease from the entry velocity onto the wall's line at full speed.
+        Vector3 runTarget = wallForward * speed;
+        runHorizontal = entrySmoothing > 0f
+            ? Vector3.SmoothDamp(runHorizontal, runTarget, ref runHorizontalRate, entrySmoothing, Mathf.Infinity, dt)
+            : runTarget;
+
+        Vector3 motion = runHorizontal + Vector3.up * verticalSpeed - wallNormal * stickForce;
         CollisionFlags flags = controller.Move(motion * dt);
 
         if ((flags & CollisionFlags.Above) != 0 && verticalSpeed > 0f) verticalSpeed = 0f;

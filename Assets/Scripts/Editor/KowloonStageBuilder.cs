@@ -263,10 +263,12 @@ public static class KowloonStageBuilder
     static void MovePlayerToStart(Transform spawn)
     {
         CharacterController player = Object.FindAnyObjectByType<CharacterController>();
+        if (player == null) player = AddPlayerRig();
         if (player == null)
         {
-            Debug.LogWarning("Kowloon Stage: no CharacterController player in the scene; move your player to the " +
-                             "stage's PlayerSpawn yourself.");
+            Debug.LogWarning("Kowloon Stage: no player in the scene and the Starter Assets first-person rig " +
+                             $"('{KowloonSpawn.PlayerRigName}' prefab) wasn't found; add a player and use " +
+                             "Tools > Kowloon Stage > Move Player To Stage Start.");
             return;
         }
         Undo.RecordObject(player.transform, "Move Player To Stage");
@@ -288,6 +290,30 @@ public static class KowloonStageBuilder
     static void AddIfMissing<T>(GameObject target) where T : Component
     {
         if (target.GetComponent<T>() == null) Undo.AddComponent<T>(target);
+    }
+
+    /// <summary>
+    /// The scene has no player: add the Starter Assets first-person rig (player capsule, cameras, event system) as a
+    /// prefab instance, and switch off any other main camera so the rig's camera is the one you see through.
+    /// </summary>
+    static CharacterController AddPlayerRig()
+    {
+        string path = KowloonSpawn.FindPlayerRigPath();
+        if (path == null) return null;
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        var rig = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        rig.name = "Player";
+        Undo.RegisterCreatedObjectUndo(rig, "Add Player");
+
+        foreach (Camera cam in Camera.allCameras)
+            if (cam.CompareTag("MainCamera") && !cam.transform.IsChildOf(rig.transform))
+            {
+                Undo.RecordObject(cam.gameObject, "Add Player");
+                cam.gameObject.SetActive(false);
+            }
+
+        Debug.Log($"Kowloon Stage: the scene had no player, so added the Starter Assets first-person rig ({path}).", rig);
+        return rig.GetComponentInChildren<CharacterController>();
     }
 
     // ------------------------------------------------------------------ building blocks

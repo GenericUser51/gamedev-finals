@@ -304,7 +304,8 @@ public static class BuildingKitBuilder
         // wall-run (or balance on a pipe) to BLD_12, slide down its ramp, jump to BLD_13's ledge and edge round it,
         // then split again (wall-run straight to BLD_15, or drop to BLD_14 and climb its scaffold).
         // Movement numbers this is sized from: sprint 11 m/s, jump 1.2 m, falls at 2x gravity (flat jump limit about
-        // 7 m), mantle up to about 3.4 m, crouch 1.1 m, wall-run from 6 m/s within about 1.1 m of the wall.
+        // 7 m), mantle up to about 3.4 m, crouch 1.1 m, wall-run from 8 m/s (a sprint), within about 0.85 m of the
+        // wall, after 0.15 s in the air, moving and looking within about 35-45 degrees of the wall's direction.
 
         // BLD_07: building under construction, scaffolding up its south face. Open decks on poles, stepping up to the
         // east like stairs: jump 4 m up 1 m from BLD_06 onto the first deck, jump and catch the bar under the next
@@ -493,6 +494,59 @@ public static class BuildingKitBuilder
             },
             TestPosition = new Vector3(78f, 0f, 164f),   // x 78 -> 96, z 164 -> 180
         },
+
+        // BLD_16: a 70 m skyscraper east of BLD_15, and only two of its floors can be reached. Sprint east off
+        // BLD_15's roof (23 m), jump the 4 m gap and drop 1 m through the blown-out window into the lobby (22 m). The
+        // lobby is 4.5 m tall so your head clears the window top even at the peak of the jump. Walk up the ramp
+        // along the south wall through the big gap in the floor above to the upper floor (27 m), which has a window
+        // out of its east side for the route onward. Everything above is solid.
+        //   Built like the others: the body is the solid base up to the lobby floor (Height), and the rest of the
+        //   tower is blocks on that "roof": walls round both floors with the openings, the upper floor's slab with the
+        //   stairwell gap, and the solid tower above.
+        new BuildingSpec
+        {
+            Name = "BLD_16_Skyscraper",
+            Footprint = Rect(14f, 16f),
+            Height = 22f,   // the lobby floor
+            Blocks =
+            {
+                // Walls round both floors (lobby 22 -> 26.5 m, slab 26.5 -> 27, upper floor 27 -> 30.5), 0.5 m thick.
+                // West: the blown-out lobby window (z 5 -> 11, full lobby height), wall above it.
+                new Block { Name = "Wall_W_S", Material = "KIT_Facade", X0 = 0f, Z0 = 0f, X1 = 0.5f, Z1 = 5f, Height = 8.5f, Decor = true },
+                new Block { Name = "Wall_W_N", Material = "KIT_Facade", X0 = 0f, Z0 = 11f, X1 = 0.5f, Z1 = 16f, Height = 8.5f, Decor = true },
+                new Block { Name = "Wall_W_AboveWindow", Material = "KIT_Facade", X0 = 0f, Z0 = 5f, X1 = 0.5f, Z1 = 11f, Height = 4f, BaseY = 4.5f, Decor = true },
+                // East: the upper floor's window (z 6 -> 10, full upper-floor height), wall below it.
+                new Block { Name = "Wall_E_S", Material = "KIT_Facade", X0 = 13.5f, Z0 = 0f, X1 = 14f, Z1 = 6f, Height = 8.5f, Decor = true },
+                new Block { Name = "Wall_E_N", Material = "KIT_Facade", X0 = 13.5f, Z0 = 10f, X1 = 14f, Z1 = 16f, Height = 8.5f, Decor = true },
+                new Block { Name = "Wall_E_BelowWindow", Material = "KIT_Facade", X0 = 13.5f, Z0 = 6f, X1 = 14f, Z1 = 10f, Height = 5f, Decor = true },
+                // North and south: solid.
+                new Block { Name = "Wall_S", Material = "KIT_Facade", X0 = 0.5f, Z0 = 0f, X1 = 13.5f, Z1 = 0.5f, Height = 8.5f, Decor = true },
+                new Block { Name = "Wall_N", Material = "KIT_Facade", X0 = 0.5f, Z0 = 15.5f, X1 = 13.5f, Z1 = 16f, Height = 8.5f, Decor = true },
+
+                // The upper floor's slab (26.5 -> 27 m), with a big stairwell gap over the ramp (x 3.5 -> 10,
+                // z 0.5 -> 4.5): open over all but the first metre of the ramp, and a metre wider than it, so the
+                // slab is never close above your head on the way up (at least 3.8 m clear).
+                new Block { Name = "UpperFloor_W", Material = "KIT_Roof", X0 = 0.5f, Z0 = 0.5f, X1 = 3.5f, Z1 = 15.5f, Height = 0.5f, BaseY = 4.5f },
+                new Block { Name = "UpperFloor_Mid", Material = "KIT_Roof", X0 = 3.5f, Z0 = 4.5f, X1 = 10f, Z1 = 15.5f, Height = 0.5f, BaseY = 4.5f },
+                new Block { Name = "UpperFloor_E", Material = "KIT_Roof", X0 = 10f, Z0 = 0.5f, X1 = 13.5f, Z1 = 15.5f, Height = 0.5f, BaseY = 4.5f },
+
+                // Lobby: two columns, and a crate by the entry to land beside. Upper floor: a desk by the window.
+                new Block { Name = "Column_1", Material = "KIT_Post", X0 = 5f, Z0 = 9f, X1 = 5.6f, Z1 = 9.6f, Height = 4.5f, Decor = true },
+                new Block { Name = "Column_2", Material = "KIT_Post", X0 = 9.5f, Z0 = 9f, X1 = 10.1f, Z1 = 9.6f, Height = 4.5f, Decor = true },
+                new Block { Name = "Crate", Material = "KIT_Storage", X0 = 1.5f, Z0 = 12.5f, X1 = 2.7f, Z1 = 13.7f, Height = 1f },
+                new Block { Name = "Desk", Material = "KIT_Prop", X0 = 10f, Z0 = 11.5f, X1 = 12.5f, Z1 = 12.5f, Height = 0.8f, BaseY = 5f },
+
+                // The solid tower above the upper floor (30.5 -> 70 m), with a mast on top as a landmark.
+                new Block { Name = "Tower", Material = "KIT_Facade", X0 = 0f, Z0 = 0f, X1 = 14f, Z1 = 16f, Height = 39.5f, BaseY = 8.5f, Decor = true },
+                new Block { Name = "Mast", Material = "KIT_Post", X0 = 6.8f, Z0 = 7.8f, X1 = 7.2f, Z1 = 8.2f, Height = 12f, BaseY = 48f, Decor = true },
+            },
+            Planks =
+            {
+                // Ramp up the south wall from the lobby (22 m) to the upper floor (27 m): 5 m up over 7.5 m, 34 degrees.
+                new Plank { Name = "Stair", From = new Vector3(2.5f, 22f, 2f), To = new Vector3(10f, 27f, 2f), Width = 2f },
+            },
+            TestPosition = new Vector3(100f, 0f, 164f),   // x 100 -> 114, z 164 -> 180; lobby window z 169 -> 175
+        },
     };
 
     // Billboards to wall-run along (world space). Teal = wall-run surface.
@@ -514,6 +568,8 @@ public static class BuildingKitBuilder
         new CheckpointSpec { Name = "CP_BLD_10", Feet = new Vector3(44f, 23.5f, 116f), Size = new Vector3(12f, 3f, 8f) },
         new CheckpointSpec { Name = "CP_BLD_12", Feet = new Vector3(78f, 20.4f, 124f), Size = new Vector3(8f, 3f, 8f) },
         new CheckpointSpec { Name = "CP_BLD_15", Feet = new Vector3(87f, 23f, 168f), Size = new Vector3(18f, 3f, 6f) },
+        // Inside BLD_16's lobby, just past the window, facing in (east).
+        new CheckpointSpec { Name = "CP_BLD_16", Feet = new Vector3(103f, 22f, 172f), Size = new Vector3(5f, 3f, 6f), Yaw = 90f },
     };
 
     static Vector2[] Rect(float width, float depth) =>
@@ -916,6 +972,11 @@ public static class BuildingKitBuilder
         Shot(folder, "07_scaffold_bridge_11", new Vector3(42f, 25.1f, 119f), new Vector3(60f, 22f, 125f), 80f);
         Shot(folder, "08_ledge_BLD_13", new Vector3(80f, 18.6f, 132f), new Vector3(84f, 19f, 142f), 80f);
         Shot(folder, "09_final_split_from_BLD_13", new Vector3(82f, 24.1f, 141f), new Vector3(84f, 23f, 168f), 80f);
+        Shot(folder, "10_skyscraper_window_from_BLD_15", new Vector3(91f, 24.6f, 172f), new Vector3(104f, 24f, 172f), 80f);
+        Shot(folder, "11_BLD_15_from_BLD_14_deck", new Vector3(95f, 26.1f, 158.5f), new Vector3(92f, 23.5f, 170f), 80f);
+        Shot(folder, "12_BLD_15_from_billboard_start", new Vector3(81.5f, 24.1f, 150f), new Vector3(82f, 23f, 168f), 80f);
+        Shot(folder, "13_BLD_15_and_skyscraper_from_above", new Vector3(110f, 48f, 138f), new Vector3(94f, 23f, 172f), 60f);
+        Shot(folder, "14_skyscraper_ramp_from_lobby", new Vector3(101.5f, 23.6f, 175f), new Vector3(107f, 26f, 166f), 80f);
     }
 
     static void Shot(string folder, string name, Vector3 from, Vector3 at, float fov, float ortho = 0f)
@@ -975,6 +1036,9 @@ public static class BuildingKitBuilder
             case "KIT_Billboard": return Mat(name, new Color(0.25f, 0.7f, 0.68f)); // wall-run surfaces are teal
             case "KIT_Raised": return Mat(name, new Color(0.62f, 0.66f, 0.74f));   // upper levels, terraces, penthouses
             case "KIT_CityBlock": return Mat(name, new Color(0.5f, 0.52f, 0.56f)); // walls too tall to climb
+            // Same colours as the building bodies use, so blocks made of them match the body.
+            case "KIT_Facade": return Mat(name, new Color(0.46f, 0.48f, 0.52f));
+            case "KIT_Roof": return Mat(name, new Color(0.72f, 0.74f, 0.78f));
             default: return Mat(name, new Color(0.6f, 0.6f, 0.6f));
         }
     }

@@ -28,10 +28,13 @@ public class FirstPersonMantle : MonoBehaviour
     [Header("Motion")]
     [Tooltip("How long you hang still after grabbing the ledge, before pulling up (sec). 0 = no pause.")]
     [SerializeField] float grabPause = 0.15f;
-    [Tooltip("Speed of the upward pull (m/s).")]
+    [Tooltip("Average speed of the upward pull (m/s). Sets how long the climb takes, with Forward Speed.")]
     [SerializeField] float climbSpeed = 6f;
-    [Tooltip("Speed of the move forward onto the ledge (m/s).")]
+    [Tooltip("Average speed of the move forward onto the ledge (m/s).")]
     [SerializeField] float forwardSpeed = 5f;
+    [Tooltip("When in the climb the move forward over the ledge starts (0 = with the pull-up, 1 = after it). It overlaps " +
+             "the end of the pull-up so the path curves over the edge instead of going up then across.")]
+    [Range(0f, 0.9f)] [SerializeField] float forwardStart = 0.5f;
     [Tooltip("Give up if the mantle hasn't finished in this long (sec), e.g. if something blocks it.")]
     [SerializeField] float maxDuration = 1f;
     [Tooltip("Delay after a mantle before another can start (sec).")]
@@ -43,7 +46,7 @@ public class FirstPersonMantle : MonoBehaviour
     public event Action MantleStarted;
     public event Action MantleEnded;
 
-    enum Phase { None, Grab, Up, Forward }
+    enum Phase { None, Grab, Climb }
 
     FirstPersonController fpc;
     CharacterController controller;
@@ -51,6 +54,8 @@ public class FirstPersonMantle : MonoBehaviour
 
     Phase phase;
     Vector3 targetFeet;        // where the feet end up on top of the ledge
+    Vector3 climbStart;        // where the feet were when the pull-up started
+    float climbDuration, climbTime;
     float elapsed;
     float cooldownTimer;
     float feetOffset;
@@ -149,47 +154,62 @@ public class FirstPersonMantle : MonoBehaviour
     void StartMantle(Vector3 feetOnLedge)
     {
         targetFeet = feetOnLedge;
-        phase = grabPause > 0f ? Phase.Grab : Phase.Up;
         elapsed = 0f;
         fpc.MovementSuspended = true;
+        if (grabPause > 0f) phase = Phase.Grab;
+        else BeginClimb();
         MantleStarted?.Invoke();
+    }
+
+    void BeginClimb()
+    {
+        phase = Phase.Climb;
+        climbStart = Feet;
+        climbTime = 0f;
+        // As long as the old straight up-then-forward moves took at these speeds, but along one eased curve.
+        float rise = Mathf.Max(0f, targetFeet.y - climbStart.y);
+        float across = new Vector2(targetFeet.x - climbStart.x, targetFeet.z - climbStart.z).magnitude;
+        climbDuration = Mathf.Max(0.2f, rise / Mathf.Max(climbSpeed, 0.1f) + across / Mathf.Max(forwardSpeed, 0.1f));
     }
 
     void UpdateMantle(float dt)
     {
         elapsed += dt;
-        Vector3 feet = Feet;
 
         // Hang on the ledge for a moment before pulling up.
         if (phase == Phase.Grab)
         {
-            if (elapsed >= grabPause) phase = Phase.Up;
+            if (elapsed >= grabPause) BeginClimb();
             return;
         }
 
-        if (phase == Phase.Up)
-        {
-            float remaining = targetFeet.y - feet.y;
-            if (remaining <= 0.01f) phase = Phase.Forward;
-            else controller.Move(Vector3.up * Mathf.Min(climbSpeed * dt, remaining));
-        }
+        // One smooth path over the edge: the pull-up eases in and out over the first part of the climb, and the move
+        // forward eases in partway through (once you're mostly up) and eases to a stop on the ledge. The capsule is
+        // moved to where the path says it should be each frame, so if the edge holds it back for a moment it catches
+        // up rather than drifting off the path.
+        climbTime += dt;
+        float t = Mathf.Clamp01(climbTime / climbDuration);
+        float riseEnd = Mathf.Max(forwardStart + 0.2f, 0.7f);
+        float up = SmootherStep(t / riseEnd);
+        float forward = SmootherStep((t - forwardStart) / (1f - forwardStart));
+        Vector3 wanted = new Vector3(
+            Mathf.Lerp(climbStart.x, targetFeet.x, forward),
+            Mathf.Lerp(climbStart.y, targetFeet.y, up),
+            Mathf.Lerp(climbStart.z, targetFeet.z, forward));
+        controller.Move(wanted - Feet);
 
-        if (phase == Phase.Forward)
+        if (t >= 1f || elapsed > maxDuration + grabPause)
         {
-            Vector3 toTarget = targetFeet - Feet;
-            toTarget.y = 0f;
-            float distance = toTarget.magnitude;
-            if (distance <= 0.02f)
-            {
-                EndMantle();
-                return;
-            }
-            // Small downward push keeps the capsule settled on the ledge as it moves on.
-            Vector3 step = toTarget / distance * Mathf.Min(forwardSpeed * dt, distance) + Vector3.down * 0.01f;
-            controller.Move(step);
+            controller.Move(Vector3.down * 0.01f);   // settle onto the ledge
+            EndMantle();
         }
+    }
 
-        if (elapsed > maxDuration + grabPause) EndMantle();
+    /// <summary>0 -> 1 with zero speed and acceleration at both ends (clamped): smooth starts and stops.</summary>
+    static float SmootherStep(float x)
+    {
+        x = Mathf.Clamp01(x);
+        return x * x * x * (x * (6f * x - 15f) + 10f);
     }
 
     void EndMantle()

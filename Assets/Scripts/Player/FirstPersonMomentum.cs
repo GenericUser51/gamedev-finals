@@ -21,15 +21,29 @@ public class FirstPersonMomentum : MonoBehaviour
     [Header("Ground")]
     [Tooltip("How fast you reach walk/sprint speed (m/s²).")]
     [SerializeField] float groundAcceleration = 40f;
-    [Tooltip("How fast you stop when letting go of the movement keys (m/s²).")]
-    [SerializeField] float groundDeceleration = 30f;
-    [Tooltip("How fast speed above your normal top speed is scrubbed off on the ground once the bunnyhop window " +
-             "has passed (m/s²). High = momentum only survives by bunnyhopping. Downhill is exempt.")]
-    [SerializeField] float groundOverspeedFriction = 25f;
+    [Tooltip("Friction when you let go of the movement keys: how fast you stop (m/s²). Higher = less sliding to a halt. " +
+             "90 stops a sprint in about 0.1 s.")]
+    [SerializeField] float brakeFriction = 90f;
+    [Tooltip("Grip when changing direction: how fast velocity that isn't the way you're pressing (sideways drift when " +
+             "turning, or backwards when reversing) is scrubbed off (m/s²). Higher = crisper turns, less ice-like.")]
+    [SerializeField] float turnTraction = 120f;
+    [Tooltip("Friction on extra speed (from slides, slopes, slide-jumps) once you're on the ground and the bunnyhop " +
+             "window has passed (m/s²). High = momentum only survives by bunnyhopping. Downhill is exempt.")]
+    [SerializeField] float overspeedFriction = 40f;
+    [Tooltip("Landing after a wall run (or wall jump): how fast you slow down (m/s²), with no bunnyhop grace. Applies to " +
+             "the extra speed and sideways drift when you're holding keys, and all the way to a stop when you're not. " +
+             "30 = a short, smooth run-out (about half a second from wall-run speed). Jump on landing to keep the speed.")]
+    [SerializeField] float wallRunLandingFriction = 30f;
     [Tooltip("How fast you can steer while moving faster than normal top speed on the ground (degrees/sec).")]
     [SerializeField] float groundOverspeedTurnRate = 240f;
 
+    [Tooltip("Smoothing on the ground (sec): starts, stops, strafing and sprint changes ease in and out over roughly " +
+             "this long instead of changing at a constant rate. 0 = no smoothing (the old feel).")]
+    [SerializeField] float groundSmoothing = 0.1f;
+
     [Header("Air")]
+    [Tooltip("Smoothing on air steering (sec), like Ground Smoothing. 0 = no smoothing.")]
+    [SerializeField] float airSmoothing = 0.15f;
     [Tooltip("Steering strength in the air below normal top speed (m/s²). Lower = more committed jumps.")]
     [SerializeField] float airAcceleration = 12f;
     [Tooltip("How fast you can turn while carrying extra speed in the air (degrees/sec).")]
@@ -62,8 +76,12 @@ public class FirstPersonMomentum : MonoBehaviour
     CharacterController controller;
     StarterAssetsInputs input;
     FirstPersonCrouchSlide crouchSlide;   // optional
+    FirstPersonWallRun wallRun;           // optional
 
     Vector3 velocity;
+    bool gripAfterWallRun; // the next landing is from a wall run: grip instead of sliding on
+    Vector3 easeRate;      // how fast velocity is changing along the smoothing curve (see Ease)
+    bool easedThisFrame;
     float timeSinceJump = 999f;
     float timeSinceLanding = 999f;
     bool wasGrounded = true;
@@ -76,13 +94,19 @@ public class FirstPersonMomentum : MonoBehaviour
         controller = GetComponent<CharacterController>();
         input = GetComponent<StarterAssetsInputs>();
         crouchSlide = GetComponent<FirstPersonCrouchSlide>();
+        wallRun = GetComponent<FirstPersonWallRun>();
     }
 
-    void OnEnable() => fpc.Jumped += OnJumped;
+    void OnEnable()
+    {
+        fpc.Jumped += OnJumped;
+        if (wallRun != null) wallRun.WallRunEnded += OnWallRunEnded;
+    }
 
     void OnDisable()
     {
         fpc.Jumped -= OnJumped;
+        if (wallRun != null) wallRun.WallRunEnded -= OnWallRunEnded;
         // Hand movement back unless another add-on is using it.
         if (crouchSlide == null || !crouchSlide.IsDrivingMovement) fpc.HorizontalControlOverridden = false;
     }
@@ -91,6 +115,17 @@ public class FirstPersonMomentum : MonoBehaviour
     {
         timeSinceJump = 0f;
         snapAfterMove = false; // don't pull a jump back down
+        gripAfterWallRun = false; // jumping again on landing keeps the speed, as a bunnyhop
+    }
+
+    void OnWallRunEnded() => gripAfterWallRun = true;
+
+    // Wall running may be added after this component (e.g. when a player is put together at runtime): look again.
+    void Start()
+    {
+        if (wallRun != null) return;
+        wallRun = GetComponent<FirstPersonWallRun>();
+        if (wallRun != null && isActiveAndEnabled) wallRun.WallRunEnded += OnWallRunEnded;
     }
 
     void Update()
@@ -115,7 +150,11 @@ public class FirstPersonMomentum : MonoBehaviour
 
         // A slide, slide-jump or mantle is in charge right now: just keep tracking.
         if (fpc.MovementSuspended || (crouchSlide != null && crouchSlide.isActiveAndEnabled && crouchSlide.IsDrivingMovement))
+        {
+            easeRate = Vector3.zero;   // ease back in afresh when we take over again
             return;
+        }
+        easedThisFrame = false;
 
         Vector2 move = input != null ? input.move : Vector2.zero;
         bool hasInput = move.sqrMagnitude > 0.0001f;
@@ -131,6 +170,9 @@ public class FirstPersonMomentum : MonoBehaviour
             ? GroundMove(velocity, wishDir, hasInput, wishSpeed, dt)
             : AirMove(velocity, wishDir, hasInput, wishSpeed, dt);
         velocity = Vector3.ClampMagnitude(velocity, maxSpeed);
+        if (!easedThisFrame) easeRate = Vector3.zero;   // extra-speed movement doesn't use the smoothing curve
+        // The wall run's landing is over once you're back to running speed (or stopped, with no keys held).
+        if (grounded && velocity.magnitude <= (hasInput ? wishSpeed + 0.1f : 0.1f)) gripAfterWallRun = false;
 
         fpc.HorizontalControlOverridden = true;
         fpc.OverrideHorizontalVelocity = velocity;
@@ -166,14 +208,31 @@ public class FirstPersonMomentum : MonoBehaviour
             // No keys held: come to a halt. Extra speed brakes harder still, so landing from a slide-jump
             // stops you within a couple of metres. (A buffered jump fires on the landing frame itself,
             // so bunnyhops don't need any grace time here.)
-            float brake = speed > wishSpeed ? groundDeceleration + groundOverspeedFriction : groundDeceleration;
-            return Vector3.MoveTowards(v, Vector3.zero, brake * dt);
+            // Landing from a wall run with no keys held: a smooth run-out to a stop instead.
+            float brake = gripAfterWallRun ? wallRunLandingFriction
+                : speed > wishSpeed ? brakeFriction + overspeedFriction : brakeFriction;
+            return Ease(v, Vector3.zero, brake, groundSmoothing, dt);
         }
 
         Vector3 result;
-        if (speed <= wishSpeed + 0.01f)
+        if (gripAfterWallRun && speed > wishSpeed + 0.01f && !goingDownhill)
         {
-            result = Vector3.MoveTowards(v, wishDir * wishSpeed, groundAcceleration * dt);
+            // Landing from a wall run: slow down smoothly to your running speed instead of sliding on at full speed.
+            // Sideways drift and extra speed both go at Wall Run Landing Friction, with no bunnyhop grace
+            // (jumping again on landing still keeps the speed: see OnJumped).
+            float along = Mathf.Max(0f, Vector3.Dot(v, wishDir));
+            Vector3 drift = Vector3.MoveTowards(v - wishDir * along, Vector3.zero, wallRunLandingFriction * dt);
+            along = Mathf.MoveTowards(along, wishSpeed, wallRunLandingFriction * dt);
+            result = wishDir * along + drift;
+        }
+        else if (speed <= wishSpeed + 0.01f)
+        {
+            // Ease towards the velocity you're asking for (walking, sprinting, strafing). How fast it may change:
+            // groundAcceleration when you're already heading that way, up to turnTraction when changing direction
+            // (sideways or reversing), so turns still bite but every change eases in and out.
+            float heading = speed > 0.1f ? Mathf.Clamp01(Vector3.Dot(v / speed, wishDir)) : 1f;
+            float maxChange = Mathf.Lerp(turnTraction, groundAcceleration, heading);
+            result = Ease(v, wishDir * wishSpeed, maxChange, groundSmoothing, dt);
         }
         else
         {
@@ -182,7 +241,7 @@ public class FirstPersonMomentum : MonoBehaviour
             Vector3 direction = Vector3.RotateTowards(v / speed, wishDir, groundOverspeedTurnRate * Mathf.Deg2Rad * dt, 0f);
             float newSpeed = inLandingGrace || goingDownhill
                 ? speed
-                : Mathf.MoveTowards(speed, wishSpeed, groundOverspeedFriction * dt);
+                : Mathf.MoveTowards(speed, wishSpeed, overspeedFriction * dt);
             result = direction * newSpeed;
         }
 
@@ -232,6 +291,17 @@ public class FirstPersonMomentum : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Moves velocity v towards target along a smooth curve (critically damped: eases in and out, never overshoots),
+    /// changing by at most maxChange m/s². Used for normal walking, sprinting, strafing, stopping and air steering.
+    /// </summary>
+    Vector3 Ease(Vector3 v, Vector3 target, float maxChange, float smoothTime, float dt)
+    {
+        easedThisFrame = true;
+        if (smoothTime <= 0f) { easeRate = Vector3.zero; return Vector3.MoveTowards(v, target, maxChange * dt); }
+        return Vector3.SmoothDamp(v, target, ref easeRate, smoothTime, maxChange, dt);
+    }
+
     Vector3 AirMove(Vector3 v, Vector3 wishDir, bool hasInput, float wishSpeed, float dt)
     {
         float speed = v.magnitude;
@@ -239,7 +309,7 @@ public class FirstPersonMomentum : MonoBehaviour
         if (!hasInput) return Vector3.MoveTowards(v, Vector3.zero, airDrag * dt);
 
         if (speed <= wishSpeed + 0.01f)
-            return Vector3.MoveTowards(v, wishDir * wishSpeed, airAcceleration * dt);
+            return Ease(v, wishDir * wishSpeed, airAcceleration, airSmoothing, dt);
 
         Vector3 direction = Vector3.RotateTowards(v / speed, wishDir, airTurnRate * Mathf.Deg2Rad * dt, 0f);
         return direction * Mathf.MoveTowards(speed, wishSpeed, airOverspeedDecay * dt);
