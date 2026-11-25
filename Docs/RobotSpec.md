@@ -20,7 +20,7 @@ You play as a 1.8 m tall heavy bipedal parkour robot (eye height ~1.65 m, body w
 | Air control | 10 m/s^2 | Light mid-air steering for landing adjustments. |
 | Normal landing | -5% speed (+5% per meter dropped) | Only applies above 4.5 m/s fall speed. Small step-downs are free. |
 | Hard landing | Drops >2.6 m below takeoff | Keeps 50% speed and triggers 0.25 s recovery (50% speed, no jumping). |
-| Two-Tier Mantle | Quick mantle: 1.5-2.2 m walls (0.26 s). Tall-wall hang: 2.3 m+ walls (0.34 s climb) | Medium ledges vault smoothly without stopping; tall walls hang below the lip until you press Space to climb or C/S to drop. |
+| Two-Tier Mantle | Quick mantle: 1.5-2.2 m walls (0.22 s). Tall mantle: 2.3 m+ walls (0.30 s) | Hold Space + W mid-air to climb straight over any ledge (1.0 m reach). Hold Space without W on tall walls (2.3 m+) to hang below the lip, then press W/Space to climb or C/S to drop. |
 
 ## Level Design Limits
 
