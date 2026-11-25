@@ -21,6 +21,9 @@ namespace ProjectAscent.Player
         [SerializeField, Min(0f)] float slideFovKick = 5f;
         [SerializeField, Min(0f)] float slideTiltAngle = 4f;
         [SerializeField, Min(0f)] float slideTiltSmoothing = 10f;
+        [SerializeField, Min(0f)] float slideEntryDip = 3.2f;
+        [SerializeField, Min(0f)] float slidePitchAngle = 3f;
+        [SerializeField, Min(0f)] float slideRumbleIntensity = 0.006f;
 
         [SerializeField, Min(0f)] float fallFovMinSpeed = 12f;
         [SerializeField, Min(0f)] float fallFovMaxSpeed = 24f;
@@ -81,6 +84,8 @@ namespace ProjectAscent.Player
         float currentFallFov;
         float currentSprintDrop;
         float currentSlideTilt;
+        float currentSlidePitch;
+        float slideRumbleTime;
         float bobPhase;
         float bobWeight;
         float bobRoll;
@@ -122,6 +127,7 @@ namespace ProjectAscent.Player
                 movement.Jumped += OnJumped;
                 movement.LedgeGrabbed += OnLedgeGrabbed;
                 movement.Mantled += OnMantled;
+                movement.SlideStarted += OnSlideStarted;
             }
         }
 
@@ -134,6 +140,7 @@ namespace ProjectAscent.Player
                 movement.Jumped -= OnJumped;
                 movement.LedgeGrabbed -= OnLedgeGrabbed;
                 movement.Mantled -= OnMantled;
+                movement.SlideStarted -= OnSlideStarted;
             }
         }
 
@@ -187,6 +194,12 @@ namespace ProjectAscent.Player
             dipVelocity -= 1.5f;
         }
 
+        void OnSlideStarted()
+        {
+            dipVelocity -= slideEntryDip;
+            slideRumbleTime = 0f;
+        }
+
         void LateUpdate()
         {
             float dt = Time.deltaTime;
@@ -203,16 +216,18 @@ namespace ProjectAscent.Player
             Vector3 bobOffset = UpdateHeadBob(dt);
             float dip = UpdateLandingDip(dt);
             Vector3 shakeOffset = UpdateHardLandingShake(dt);
+            Vector3 slideRumble = UpdateSlideRumble(dt);
             float jumpKick = UpdateJumpKick(dt);
             UpdateMantleCamera(dt);
             float turnLean = UpdateTurnLean(dt);
             float strafeTilt = UpdateStrafeTilt(dt);
             float slideTilt = UpdateSlideTilt(dt);
+            float slidePitch = UpdateSlidePitch(dt);
             UpdateVignetteAndDot(dt);
 
             cam.fieldOfView = baseFov + sprintFov + slideFov + fallFov;
 
-            Vector3 totalPosition = bobOffset + shakeOffset + Vector3.up * (dip + sprintDrop + crouchDrop);
+            Vector3 totalPosition = bobOffset + shakeOffset + slideRumble + Vector3.up * (dip + sprintDrop + crouchDrop);
             Vector3 localOffset = totalPosition;
             if (transform.parent != null)
             {
@@ -220,7 +235,7 @@ namespace ProjectAscent.Player
             }
             transform.localPosition = basePosition + localOffset;
 
-            float totalPitch = -dip * landingPitchPerMeter + jumpKick + currentMantlePitch;
+            float totalPitch = -dip * landingPitchPerMeter + jumpKick + currentMantlePitch + slidePitch;
             float totalRoll = turnLean + strafeTilt + slideTilt + bobRoll + currentMantleRoll;
             transform.localRotation = Quaternion.Euler(totalPitch, 0f, totalRoll);
         }
@@ -404,6 +419,32 @@ namespace ProjectAscent.Player
             }
             currentSlideTilt = Mathf.Lerp(currentSlideTilt, target, 1f - Mathf.Exp(-slideTiltSmoothing * dt));
             return currentSlideTilt;
+        }
+
+        float UpdateSlidePitch(float dt)
+        {
+            float target = 0f;
+            if (movement.IsSliding)
+            {
+                target = -slidePitchAngle;
+            }
+            currentSlidePitch = Mathf.Lerp(currentSlidePitch, target, 1f - Mathf.Exp(-slideTiltSmoothing * dt));
+            return currentSlidePitch;
+        }
+
+        Vector3 UpdateSlideRumble(float dt)
+        {
+            if (!movement.IsSliding || slideRumbleIntensity <= 0f)
+            {
+                return Vector3.zero;
+            }
+
+            slideRumbleTime += dt;
+            float speedScale = Mathf.Clamp01(movement.Speed / 9f);
+            float amplitude = slideRumbleIntensity * speedScale;
+            float x = Mathf.Sin(slideRumbleTime * 70f) * amplitude;
+            float y = Mathf.Cos(slideRumbleTime * 95f) * amplitude;
+            return new Vector3(x, y, 0f);
         }
 
         void UpdateVignetteAndDot(float dt)

@@ -40,9 +40,10 @@ namespace ProjectAscent.Player
 
         [SerializeField, Min(0f)] float groundAcceleration = 24f;
         [SerializeField, Min(0f)] float groundDeceleration = 30f;
-        [SerializeField, Min(0f)] float sprintBuildAcceleration = 3.5f;
+        [SerializeField, Min(0f)] float sprintBuildAcceleration = 4.5f;
         [SerializeField, Min(0f)] float easeOffDeceleration = 10f;
-        [SerializeField, Min(0f)] float turnMomentumLoss = 0.35f;
+        [SerializeField, Min(0f)] float turnMomentumLoss = 0.25f;
+        [SerializeField, Min(0f)] float freeTurnRate = 90f;
         [SerializeField, Min(0f)] float airAcceleration = 10f;
 
         [SerializeField, Min(0f)] float walkTurnRate = 720f;
@@ -53,7 +54,7 @@ namespace ProjectAscent.Player
         [SerializeField, Range(0f, 1f)] float hardLandingSpeedKept = 0.5f;
         [SerializeField, Min(0f)] float landingRecoveryTime = 0.25f;
         [SerializeField, Range(0f, 1f)] float recoverySpeedMultiplier = 0.5f;
-        [SerializeField, Range(0f, 1f)] float landingSpeedLoss = 0.05f;
+        [SerializeField, Range(0f, 1f)] float landingSpeedLoss = 0f;
         [SerializeField, Range(0f, 1f)] float dropSpeedLossPerMeter = 0.05f;
         [SerializeField, Min(0f)] float landingLossMinFallSpeed = 4.5f;
 
@@ -383,8 +384,12 @@ namespace ProjectAscent.Player
                 if (newSpeed > runSpeed)
                 {
                     float turned = Vector3.Angle(before, horizontalVelocity);
-                    float momentum = (newSpeed - runSpeed) * Mathf.Exp(-turnMomentumLoss * turned / 90f);
-                    horizontalVelocity = horizontalVelocity.normalized * (runSpeed + momentum);
+                    float excessTurn = turned - freeTurnRate * dt;
+                    if (excessTurn > 0f)
+                    {
+                        float momentum = (newSpeed - runSpeed) * Mathf.Exp(-turnMomentumLoss * excessTurn / 90f);
+                        horizontalVelocity = horizontalVelocity.normalized * (runSpeed + momentum);
+                    }
                 }
             }
 
@@ -480,11 +485,47 @@ namespace ProjectAscent.Player
             {
                 verticalSpeed = 0f;
             }
+        }
 
-            if ((flags & CollisionFlags.Sides) != 0)
+        void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (isMantling || isLedgeHanging)
             {
-                Vector3 actual = controller.velocity;
-                horizontalVelocity = new Vector3(actual.x, 0f, actual.z);
+                return;
+            }
+
+            if (Mathf.Abs(hit.normal.y) >= 0.3f)
+            {
+                return;
+            }
+
+            float speed = horizontalVelocity.magnitude;
+            if (speed < 0.01f)
+            {
+                return;
+            }
+
+            Vector3 wallNormal = new Vector3(hit.normal.x, 0f, hit.normal.z);
+            if (wallNormal.sqrMagnitude < 0.01f)
+            {
+                return;
+            }
+            wallNormal.Normalize();
+
+            float intoWall = Vector3.Dot(horizontalVelocity / speed, -wallNormal);
+            if (intoWall <= 0f)
+            {
+                return;
+            }
+
+            Vector3 alongWall = Vector3.ProjectOnPlane(horizontalVelocity, wallNormal);
+            if (intoWall < 0.5f && alongWall.sqrMagnitude > 0.01f)
+            {
+                horizontalVelocity = alongWall.normalized * speed;
+            }
+            else
+            {
+                horizontalVelocity = alongWall;
             }
         }
     }

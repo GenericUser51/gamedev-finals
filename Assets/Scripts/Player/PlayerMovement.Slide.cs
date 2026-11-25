@@ -19,6 +19,8 @@ namespace ProjectAscent.Player
         bool isCrouching;
         bool isSliding;
 
+        public event System.Action SlideStarted;
+
         public bool IsCrouching => isCrouching;
         public bool IsSliding => isSliding;
 
@@ -72,6 +74,7 @@ namespace ProjectAscent.Player
                 {
                     horizontalVelocity *= boosted / speed;
                 }
+                SlideStarted?.Invoke();
                 return;
             }
 

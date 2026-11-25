@@ -4,7 +4,7 @@ namespace ProjectAscent.Player
 {
     public partial class PlayerMovement
     {
-        [SerializeField, Min(0.2f)] float mantleReach = 0.75f;
+        [SerializeField, Min(0.2f)] float mantleReach = 1f;
         [SerializeField, Min(0.3f)] float mantleMinClimbHeight = 0.55f;
         [SerializeField, Min(1f)] float mantleMaxClimbHeight = 2.1f;
         [SerializeField, Min(1f)] float quickMantleMinWallHeight = 1.5f;
@@ -12,8 +12,8 @@ namespace ProjectAscent.Player
         [SerializeField, Min(1f)] float ledgeHangDrop = 1.80f;
         [SerializeField, Min(0.2f)] float ledgeHangWallOffset = 0.40f;
         [SerializeField, Min(0f)] float ledgeGrabCooldown = 0.35f;
-        [SerializeField, Min(0.1f)] float quickMantleDuration = 0.26f;
-        [SerializeField, Min(0.1f)] float tallMantleDuration = 0.34f;
+        [SerializeField, Min(0.1f)] float quickMantleDuration = 0.22f;
+        [SerializeField, Min(0.1f)] float tallMantleDuration = 0.30f;
         [SerializeField, Min(0f)] float mantleExitSpeed = 4f;
         [SerializeField, Min(0f)] float mantleForwardOffset = 0.35f;
 
@@ -47,18 +47,20 @@ namespace ProjectAscent.Player
 
         bool TryDetectLedge(Vector2 input, bool isGrounded, bool isRecovering)
         {
-            if (isGrounded || isRecovering || ledgeCooldownTimer > 0f || verticalSpeed > 2f || input.y <= 0.1f)
+            if (isGrounded || isRecovering || ledgeCooldownTimer > 0f || verticalSpeed > 2f || !jumpAction.action.IsPressed())
             {
                 return false;
             }
 
+            Vector3 headOrigin = transform.position + Vector3.up * 1.65f;
             Vector3 chestOrigin = transform.position + Vector3.up * 1.1f;
             RaycastHit wallHit;
-            if (!Physics.Raycast(chestOrigin, transform.forward, out wallHit, mantleReach, ~0, QueryTriggerInteraction.Ignore))
+            bool hitWall = Physics.Raycast(headOrigin, transform.forward, out wallHit, mantleReach, ~0, QueryTriggerInteraction.Ignore);
+            if (!hitWall)
             {
-                return false;
+                hitWall = Physics.Raycast(chestOrigin, transform.forward, out wallHit, mantleReach, ~0, QueryTriggerInteraction.Ignore);
             }
-            if (wallHit.normal.y >= 0.3f)
+            if (!hitWall || wallHit.normal.y >= 0.3f)
             {
                 return false;
             }
@@ -103,6 +105,12 @@ namespace ProjectAscent.Player
                 return false;
             }
 
+            bool pushingForward = input.y > 0.1f;
+            if (wallHeight < hangMinWallHeight && !pushingForward)
+            {
+                return false;
+            }
+
             isSliding = false;
             isJumpHeld = false;
             verticalSpeed = 0f;
@@ -112,7 +120,7 @@ namespace ProjectAscent.Player
             mantleForward = intoWall;
             controller.enabled = false;
 
-            if (wallHeight >= hangMinWallHeight)
+            if (wallHeight >= hangMinWallHeight && !pushingForward)
             {
                 isLedgeHanging = true;
                 isCrouching = false;
@@ -120,6 +128,11 @@ namespace ProjectAscent.Player
                 ledgeHangPosition = new Vector3(wallHit.point.x, topHit.point.y - ledgeHangDrop, wallHit.point.z) - intoWall * ledgeHangWallOffset;
                 CurrentState = MovementState.LedgeHanging;
                 LedgeGrabbed?.Invoke();
+            }
+            else if (wallHeight >= hangMinWallHeight)
+            {
+                StartMantleClimb(tallMantleDuration);
+                CurrentState = MovementState.Mantling;
             }
             else
             {
@@ -174,7 +187,7 @@ namespace ProjectAscent.Player
                 return;
             }
 
-            if (jumpAction.action.WasPressedThisFrame())
+            if (input.y > 0.1f || jumpAction.action.WasPressedThisFrame())
             {
                 StartMantleClimb(tallMantleDuration);
             }
