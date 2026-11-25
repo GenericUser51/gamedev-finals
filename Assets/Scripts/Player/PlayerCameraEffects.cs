@@ -17,6 +17,11 @@ namespace ProjectAscent.Player
         [SerializeField, Min(0f)] float sprintHeadDrop = 0.08f;
         [SerializeField, Min(0f)] float sprintDropSmoothing = 8f;
 
+        [SerializeField, Min(0f)] float crouchCameraDrop = 0.75f;
+        [SerializeField, Min(0f)] float slideFovKick = 5f;
+        [SerializeField, Min(0f)] float slideTiltAngle = 4f;
+        [SerializeField, Min(0f)] float slideTiltSmoothing = 10f;
+
         [SerializeField, Min(0f)] float fallFovMinSpeed = 12f;
         [SerializeField, Min(0f)] float fallFovMaxSpeed = 24f;
         [SerializeField, Min(0f)] float maxFallFovKick = 4f;
@@ -68,8 +73,10 @@ namespace ProjectAscent.Player
         Vector3 basePosition;
 
         float currentFovKick;
+        float currentSlideFov;
         float currentFallFov;
         float currentSprintDrop;
+        float currentSlideTilt;
         float bobPhase;
         float bobWeight;
         float bobRoll;
@@ -167,19 +174,22 @@ namespace ProjectAscent.Player
             }
 
             float sprintFov = UpdateSprintFov(dt);
+            float slideFov = UpdateSlideFov(dt);
             float fallFov = UpdateFallFov(dt);
             float sprintDrop = UpdateSprintHeadDrop(dt);
+            float crouchDrop = -(1f - movement.HeightRatio) * crouchCameraDrop;
             Vector3 bobOffset = UpdateHeadBob(dt);
             float dip = UpdateLandingDip(dt);
             Vector3 shakeOffset = UpdateHardLandingShake(dt);
             float jumpKick = UpdateJumpKick(dt);
             float turnLean = UpdateTurnLean(dt);
             float strafeTilt = UpdateStrafeTilt(dt);
+            float slideTilt = UpdateSlideTilt(dt);
             UpdateVignetteAndDot(dt);
 
-            cam.fieldOfView = baseFov + sprintFov + fallFov;
+            cam.fieldOfView = baseFov + sprintFov + slideFov + fallFov;
 
-            Vector3 totalPosition = bobOffset + shakeOffset + Vector3.up * (dip + sprintDrop);
+            Vector3 totalPosition = bobOffset + shakeOffset + Vector3.up * (dip + sprintDrop + crouchDrop);
             Vector3 localOffset = totalPosition;
             if (transform.parent != null)
             {
@@ -188,7 +198,7 @@ namespace ProjectAscent.Player
             transform.localPosition = basePosition + localOffset;
 
             float totalPitch = -dip * landingPitchPerMeter + jumpKick;
-            float totalRoll = turnLean + strafeTilt + bobRoll;
+            float totalRoll = turnLean + strafeTilt + slideTilt + bobRoll;
             transform.localRotation = Quaternion.Euler(totalPitch, 0f, totalRoll);
         }
 
@@ -197,6 +207,17 @@ namespace ProjectAscent.Player
             float target = movement.SprintRatio * sprintFovKick;
             currentFovKick = Mathf.Lerp(currentFovKick, target, 1f - Mathf.Exp(-fovSmoothing * dt));
             return currentFovKick;
+        }
+
+        float UpdateSlideFov(float dt)
+        {
+            float target = 0f;
+            if (movement.IsSliding)
+            {
+                target = slideFovKick;
+            }
+            currentSlideFov = Mathf.Lerp(currentSlideFov, target, 1f - Mathf.Exp(-fovSmoothing * dt));
+            return currentSlideFov;
         }
 
         float UpdateFallFov(float dt)
@@ -215,7 +236,7 @@ namespace ProjectAscent.Player
         float UpdateSprintHeadDrop(float dt)
         {
             float target = 0f;
-            if (movement.IsGrounded)
+            if (movement.IsGrounded && !movement.IsCrouching && !movement.IsSliding)
             {
                 target = -sprintHeadDrop * movement.SprintRatio;
             }
@@ -234,13 +255,13 @@ namespace ProjectAscent.Player
 
             float sprint = movement.SprintRatio;
             float targetWeight = 0f;
-            if (movement.IsGrounded)
+            if (movement.IsGrounded && !movement.IsSliding)
             {
                 targetWeight = movement.RunRatio;
             }
             bobWeight = Mathf.Lerp(bobWeight, targetWeight, 1f - Mathf.Exp(-bobBlendSpeed * dt));
 
-            if (movement.IsGrounded && movement.Speed > 0.05f)
+            if (movement.IsGrounded && !movement.IsSliding && movement.Speed > 0.05f)
             {
                 float stepRate = Mathf.Lerp(walkStepRate, sprintStepRate, sprint);
                 bobPhase = (bobPhase + stepRate * Mathf.PI * dt) % (Mathf.PI * 2f);
@@ -313,7 +334,7 @@ namespace ProjectAscent.Player
         float UpdateStrafeTilt(float dt)
         {
             float normalizedStrafe = 0f;
-            if (movement.RunSpeed > 0f)
+            if (movement.RunSpeed > 0f && !movement.IsSliding)
             {
                 float strafeSpeed = Vector3.Dot(movement.HorizontalVelocity, movement.transform.right);
                 normalizedStrafe = Mathf.Clamp(strafeSpeed / movement.RunSpeed, -1f, 1f);
@@ -324,9 +345,24 @@ namespace ProjectAscent.Player
             return currentStrafeTilt;
         }
 
+        float UpdateSlideTilt(float dt)
+        {
+            float target = 0f;
+            if (movement.IsSliding)
+            {
+                target = slideTiltAngle * leanStrength;
+            }
+            currentSlideTilt = Mathf.Lerp(currentSlideTilt, target, 1f - Mathf.Exp(-slideTiltSmoothing * dt));
+            return currentSlideTilt;
+        }
+
         void UpdateVignetteAndDot(float dt)
         {
             float targetVignette = movement.SprintRatio * sprintVignetteIntensity;
+            if (movement.IsSliding)
+            {
+                targetVignette = sprintVignetteIntensity;
+            }
             currentVignette = Mathf.Lerp(currentVignette, targetVignette, 1f - Mathf.Exp(-fovSmoothing * dt));
             if (vignette != null)
             {

@@ -7,7 +7,9 @@ namespace ProjectAscent.Player
     {
         Grounded,
         Airborne,
-        Recovering
+        Recovering,
+        Crouching,
+        Sliding
     }
 
     [RequireComponent(typeof(CharacterController))]
@@ -19,11 +21,23 @@ namespace ProjectAscent.Player
         [SerializeField] InputActionReference sprintAction;
         [SerializeField] InputActionReference jumpAction;
         [SerializeField] InputActionReference walkAction;
+        [SerializeField] InputActionReference crouchAction;
 
         [SerializeField, Min(0f)] float walkSpeed = 3f;
         [SerializeField, Min(0f)] float runSpeed = 6f;
         [SerializeField, Min(0f)] float sprintSpeed = 9f;
         [SerializeField, Range(0f, 1f)] float sidewaysSprintMultiplier = 0.75f;
+        [SerializeField, Min(0f)] float crouchSpeed = 2.8f;
+
+        [SerializeField, Min(0.5f)] float standingHeight = 1.8f;
+        [SerializeField, Min(0.5f)] float crouchHeight = 1f;
+        [SerializeField, Min(1f)] float heightTransitionSpeed = 12f;
+
+        [SerializeField, Min(0f)] float slideMinSpeed = 6.5f;
+        [SerializeField, Min(0f)] float slideStopSpeed = 3.5f;
+        [SerializeField, Min(0f)] float slideBoost = 2f;
+        [SerializeField, Min(0f)] float slideFriction = 5.5f;
+        [SerializeField, Min(0f)] float slideCooldown = 0.35f;
 
         [SerializeField, Min(0.1f)] float standingJumpHeight = 1.4f;
         [SerializeField, Min(0.1f)] float sprintJumpHeight = 1.6f;
@@ -64,8 +78,11 @@ namespace ProjectAscent.Player
         float recoveryTimer;
         float coyoteTimer;
         float jumpBufferTimer;
+        float slideCooldownTimer;
         bool isJumpHeld;
         bool wasGrounded;
+        bool isCrouching;
+        bool isSliding;
 
         public event System.Action<float> Landed;
         public event System.Action<float> HardLanded;
@@ -75,6 +92,21 @@ namespace ProjectAscent.Player
         public float Speed => horizontalVelocity.magnitude;
         public float RunSpeed => runSpeed;
         public float VerticalSpeed => verticalSpeed;
+        public bool IsCrouching => isCrouching;
+        public bool IsSliding => isSliding;
+
+        public float HeightRatio
+        {
+            get
+            {
+                if (controller == null)
+                {
+                    return 1f;
+                }
+                return Mathf.InverseLerp(crouchHeight, standingHeight, controller.height);
+            }
+        }
+
         public float WalkRatio
         {
             get
@@ -86,6 +118,7 @@ namespace ProjectAscent.Player
                 return Mathf.InverseLerp(0f, walkSpeed, Speed);
             }
         }
+
         public float RunRatio
         {
             get
@@ -97,6 +130,7 @@ namespace ProjectAscent.Player
                 return Mathf.InverseLerp(0f, runSpeed, Speed);
             }
         }
+
         public float RunAboveWalkRatio => Mathf.InverseLerp(walkSpeed, runSpeed, Speed);
         public float SprintRatio => Mathf.InverseLerp(runSpeed, sprintSpeed, Speed);
         public bool IsGrounded => controller != null && controller.isGrounded;
@@ -115,6 +149,10 @@ namespace ProjectAscent.Player
             sprintAction.action.Enable();
             jumpAction.action.Enable();
             walkAction.action.Enable();
+            if (crouchAction != null)
+            {
+                crouchAction.action.Enable();
+            }
         }
 
         void OnDisable()
@@ -123,6 +161,10 @@ namespace ProjectAscent.Player
             sprintAction.action.Disable();
             jumpAction.action.Disable();
             walkAction.action.Disable();
+            if (crouchAction != null)
+            {
+                crouchAction.action.Disable();
+            }
         }
 
         void Update()
@@ -141,22 +183,20 @@ namespace ProjectAscent.Player
             UpdateTimers(isGrounded, dt);
 
             bool isRecovering = recoveryTimer > 0f;
-            if (!isGrounded)
-            {
-                CurrentState = MovementState.Airborne;
-            }
-            else if (isRecovering)
-            {
-                CurrentState = MovementState.Recovering;
-            }
-            else
-            {
-                CurrentState = MovementState.Grounded;
-            }
+            UpdateCrouchAndSlide(isGrounded, isRecovering, dt);
+            UpdateCapsuleHeight(dt);
+            UpdateCurrentState(isGrounded, isRecovering);
 
             if (isGrounded)
             {
-                UpdateGroundMovement(input, direction, isRecovering, dt);
+                if (isSliding)
+                {
+                    UpdateSlideMovement(dt);
+                }
+                else
+                {
+                    UpdateGroundMovement(input, direction, isRecovering, dt);
+                }
             }
             else
             {
@@ -171,6 +211,30 @@ namespace ProjectAscent.Player
             TryJump(isRecovering, landedThisFrame);
             UpdateJumpCut();
             ApplyGravityAndMove(isGrounded, dt);
+        }
+
+        void UpdateCurrentState(bool isGrounded, bool isRecovering)
+        {
+            if (!isGrounded)
+            {
+                CurrentState = MovementState.Airborne;
+            }
+            else if (isRecovering)
+            {
+                CurrentState = MovementState.Recovering;
+            }
+            else if (isSliding)
+            {
+                CurrentState = MovementState.Sliding;
+            }
+            else if (isCrouching)
+            {
+                CurrentState = MovementState.Crouching;
+            }
+            else
+            {
+                CurrentState = MovementState.Grounded;
+            }
         }
 
         Vector3 ReadMoveDirection(Vector2 input)
@@ -220,6 +284,11 @@ namespace ProjectAscent.Player
                 recoveryTimer -= dt;
             }
 
+            if (slideCooldownTimer > 0f)
+            {
+                slideCooldownTimer -= dt;
+            }
+
             if (isGrounded)
             {
                 coyoteTimer = coyoteTime;
@@ -239,15 +308,103 @@ namespace ProjectAscent.Player
             }
         }
 
+        void UpdateCrouchAndSlide(bool isGrounded, bool isRecovering, float dt)
+        {
+            bool crouchPressed = false;
+            if (crouchAction != null)
+            {
+                crouchPressed = crouchAction.action.IsPressed();
+            }
+
+            if (isSliding)
+            {
+                if (!isGrounded || isRecovering || !crouchPressed || horizontalVelocity.magnitude <= slideStopSpeed)
+                {
+                    isSliding = false;
+                    slideCooldownTimer = slideCooldown;
+                    if (isGrounded && (crouchPressed || !CanStandUp()))
+                    {
+                        isCrouching = true;
+                    }
+                    else if (CanStandUp())
+                    {
+                        isCrouching = false;
+                    }
+                }
+                return;
+            }
+
+            if (isGrounded && !isRecovering && !isCrouching && crouchPressed && slideCooldownTimer <= 0f && horizontalVelocity.magnitude >= slideMinSpeed)
+            {
+                isSliding = true;
+                isCrouching = true;
+
+                float speed = horizontalVelocity.magnitude;
+                float maxSlideSpeed = sprintSpeed + slideBoost;
+                float boosted = Mathf.Min(speed + slideBoost, maxSlideSpeed);
+                if (speed > 0.01f)
+                {
+                    horizontalVelocity *= boosted / speed;
+                }
+                return;
+            }
+
+            if (crouchPressed && isGrounded)
+            {
+                isCrouching = true;
+            }
+            else if (isCrouching && CanStandUp())
+            {
+                isCrouching = false;
+            }
+        }
+
+        void UpdateCapsuleHeight(float dt)
+        {
+            float targetHeight = standingHeight;
+            if (isCrouching || isSliding)
+            {
+                targetHeight = crouchHeight;
+            }
+
+            controller.height = Mathf.Lerp(controller.height, targetHeight, 1f - Mathf.Exp(-heightTransitionSpeed * dt));
+            controller.center = new Vector3(0f, controller.height * 0.5f + controller.skinWidth, 0f);
+        }
+
+        bool CanStandUp()
+        {
+            float needed = standingHeight - controller.height;
+            if (needed <= 0.01f)
+            {
+                return true;
+            }
+
+            float radius = controller.radius * 0.95f;
+            Vector3 origin = transform.position + Vector3.up * (controller.height - radius + controller.skinWidth);
+            return !Physics.SphereCast(origin, radius, Vector3.up, out _, needed, ~0, QueryTriggerInteraction.Ignore);
+        }
+
+        void UpdateSlideMovement(float dt)
+        {
+            horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, Vector3.zero, slideFriction * dt);
+            tierSpeed = sprintSpeed;
+            airSpeedLimit = Mathf.Max(runSpeed, horizontalVelocity.magnitude);
+        }
+
         void UpdateGroundMovement(Vector2 input, Vector3 direction, bool isRecovering, float dt)
         {
             bool isWalking = walkAction.action.IsPressed();
-            bool isSprinting = !isWalking && sprintAction.action.IsPressed() && input.y >= 0f && input.sqrMagnitude > 0.01f;
+            bool isSprinting = !isCrouching && !isWalking && sprintAction.action.IsPressed() && input.y >= 0f && input.sqrMagnitude > 0.01f;
 
             float forwardness = Mathf.Clamp01(input.normalized.y / DiagonalThreshold);
             float sprintTarget = sprintSpeed * Mathf.Lerp(sidewaysSprintMultiplier, 1f, forwardness);
+
             float targetSpeed;
-            if (isSprinting)
+            if (isCrouching)
+            {
+                targetSpeed = crouchSpeed;
+            }
+            else if (isSprinting)
             {
                 targetSpeed = sprintTarget;
             }
@@ -259,6 +416,7 @@ namespace ProjectAscent.Player
             {
                 targetSpeed = runSpeed;
             }
+
             if (isRecovering)
             {
                 targetSpeed *= recoverySpeedMultiplier;
@@ -332,13 +490,26 @@ namespace ProjectAscent.Player
                 return;
             }
 
+            if (isCrouching && !CanStandUp())
+            {
+                return;
+            }
+
+            bool wasSliding = isSliding;
+            if (isSliding)
+            {
+                isSliding = false;
+                slideCooldownTimer = slideCooldown;
+            }
+            isCrouching = false;
+
             float speed = horizontalVelocity.magnitude;
             float runUp = Mathf.InverseLerp(runSpeed, sprintSpeed, speed);
             float height = Mathf.Lerp(standingJumpHeight, sprintJumpHeight, runUp);
             verticalSpeed = Mathf.Sqrt(2f * height * -Gravity);
 
             float finalSpeed = speed;
-            if (!landedThisFrame && speed > 0.01f)
+            if (!landedThisFrame && !wasSliding && speed > 0.01f)
             {
                 float boostCap = tierSpeed * (1f + jumpForwardBoost);
                 finalSpeed = Mathf.Max(speed, Mathf.Min(speed * (1f + jumpForwardBoost), boostCap));

@@ -3996,10 +3996,21 @@ MonoBehaviour:
   sprintAction: {fileID: -7471211009204490832, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   jumpAction: {fileID: -2099379676528639254, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   walkAction: {fileID: 8374245644581523595, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  crouchAction: {fileID: 7040659881675835329, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   walkSpeed: 3
   runSpeed: 6
   sprintSpeed: 9
   sidewaysSprintMultiplier: 0.75
+  crouchSpeed: 2.8
+  standingHeight: 1.8
+  crouchHeight: 1
+  heightTransitionSpeed: 12
+  slideMinSpeed: 6.5
+  slideStopSpeed: 3.5
+  slideBoost: 2
+  slideFriction: 5.5
+  slideTurnRate: 60
+  slideCooldown: 0.35
   standingJumpHeight: 1.4
   sprintJumpHeight: 1.6
   jumpApexTime: 0.3
@@ -5102,6 +5113,16 @@ MonoBehaviour:
   movement: {fileID: 565131488}
   sprintFovKick: 8
   fovSmoothing: 6
+  sprintHeadDrop: 0.08
+  sprintDropSmoothing: 8
+  crouchCameraDrop: 0.75
+  slideFovKick: 5
+  slideTiltAngle: 4
+  slideTiltSmoothing: 10
+  fallFovMinSpeed: 12
+  fallFovMaxSpeed: 24
+  maxFallFovKick: 4
+  fallFovSmoothing: 5
   bobStrength: 1
   walkStepRate: 2
   sprintStepRate: 3
@@ -5116,14 +5137,22 @@ MonoBehaviour:
   dipStiffness: 180
   dipDamping: 1
   landingPitchPerMeter: 25
+  hardLandingShakeIntensity: 0.03
+  hardLandingShakeDuration: 0.16
   jumpPitchKick: 2.5
   jumpKickRecovery: 10
   leanStrength: 1
   leanPerAcceleration: 0.05
   maxLean: 2
   leanSmoothing: 10
+  strafeTiltAngle: 1.2
+  strafeTiltSmoothing: 10
+  sprintVignetteIntensity: 0.25
+  vignetteSmoothness: 0.45
   showCenterDot: 1
   centerDotSize: 4
+  dotLandingPulse: 3
+  dotPulseRecovery: 10
 --- !u!1 &813337357
 GameObject:
   m_ObjectHideFlags: 0
