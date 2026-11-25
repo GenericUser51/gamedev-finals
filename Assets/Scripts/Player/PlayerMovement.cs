@@ -68,9 +68,13 @@ namespace ProjectAscent.Player
         bool wasGrounded;
 
         public event System.Action<float> Landed;
+        public event System.Action<float> HardLanded;
+        public event System.Action Jumped;
 
         public MovementState CurrentState { get; private set; }
         public float Speed => horizontalVelocity.magnitude;
+        public float RunSpeed => runSpeed;
+        public float VerticalSpeed => verticalSpeed;
         public float WalkRatio
         {
             get
@@ -82,6 +86,18 @@ namespace ProjectAscent.Player
                 return Mathf.InverseLerp(0f, walkSpeed, Speed);
             }
         }
+        public float RunRatio
+        {
+            get
+            {
+                if (runSpeed <= 0f)
+                {
+                    return 0f;
+                }
+                return Mathf.InverseLerp(0f, runSpeed, Speed);
+            }
+        }
+        public float RunAboveWalkRatio => Mathf.InverseLerp(walkSpeed, runSpeed, Speed);
         public float SprintRatio => Mathf.InverseLerp(runSpeed, sprintSpeed, Speed);
         public bool IsGrounded => controller != null && controller.isGrounded;
         public Vector3 HorizontalVelocity => horizontalVelocity;
@@ -180,6 +196,7 @@ namespace ProjectAscent.Player
                 {
                     horizontalVelocity *= hardLandingSpeedKept;
                     recoveryTimer = landingRecoveryTime;
+                    HardLanded?.Invoke(fallSpeed);
                 }
                 else if (fallSpeed > landingLossMinFallSpeed)
                 {
@@ -332,6 +349,7 @@ namespace ProjectAscent.Player
             isJumpHeld = true;
             jumpBufferTimer = 0f;
             coyoteTimer = 0f;
+            Jumped?.Invoke();
         }
 
         void UpdateJumpCut()
