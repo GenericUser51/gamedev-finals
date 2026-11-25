@@ -3992,6 +3992,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59d3583c7f522564d9eb3c8fa3fd865d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectAscent.Player.PlayerMovement
+  mantleReach: 1
+  mantleMinClimbHeight: 0.55
+  mantleMaxClimbHeight: 2.1
+  quickMantleMinWallHeight: 1.5
+  hangMinWallHeight: 2.3
+  ledgeHangDrop: 1.8
+  ledgeHangWallOffset: 0.4
+  ledgeGrabCooldown: 0.35
+  quickMantleDuration: 0.22
+  tallMantleDuration: 0.3
+  mantleExitSpeed: 4
+  mantleForwardOffset: 0.35
+  crouchSpeed: 2.8
+  standingHeight: 1.8
+  crouchHeight: 1
+  heightTransitionSpeed: 12
+  slideMinSpeed: 6.5
+  slideStopSpeed: 3.5
+  slideBoost: 2
+  slideFriction: 5.5
+  slideCooldown: 0.35
   moveAction: {fileID: -1680190386980627800, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   sprintAction: {fileID: -7471211009204490832, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   jumpAction: {fileID: -2099379676528639254, guid: 052faaac586de48259a63d0c4782560b, type: 3}
@@ -4001,16 +4022,6 @@ MonoBehaviour:
   runSpeed: 6
   sprintSpeed: 9
   sidewaysSprintMultiplier: 0.75
-  crouchSpeed: 2.8
-  standingHeight: 1.8
-  crouchHeight: 1
-  heightTransitionSpeed: 12
-  slideMinSpeed: 6.5
-  slideStopSpeed: 3.5
-  slideBoost: 2
-  slideFriction: 5.5
-  slideTurnRate: 60
-  slideCooldown: 0.35
   standingJumpHeight: 1.4
   sprintJumpHeight: 1.6
   jumpApexTime: 0.3
@@ -4020,9 +4031,10 @@ MonoBehaviour:
   groundedVerticalSpeed: -4
   groundAcceleration: 24
   groundDeceleration: 30
-  sprintBuildAcceleration: 3.5
+  sprintBuildAcceleration: 4.5
   easeOffDeceleration: 10
-  turnMomentumLoss: 0.35
+  turnMomentumLoss: 0.25
+  freeTurnRate: 90
   airAcceleration: 10
   walkTurnRate: 720
   sprintTurnRate: 360
@@ -4031,7 +4043,7 @@ MonoBehaviour:
   hardLandingSpeedKept: 0.5
   landingRecoveryTime: 0.25
   recoverySpeedMultiplier: 0.5
-  landingSpeedLoss: 0.05
+  landingSpeedLoss: 0
   dropSpeedLossPerMeter: 0.05
   landingLossMinFallSpeed: 4.5
   coyoteTime: 0.1
@@ -5119,6 +5131,9 @@ MonoBehaviour:
   slideFovKick: 5
   slideTiltAngle: 4
   slideTiltSmoothing: 10
+  slideEntryDip: 3.2
+  slidePitchAngle: 3
+  slideRumbleIntensity: 0.006
   fallFovMinSpeed: 12
   fallFovMaxSpeed: 24
   maxFallFovKick: 4
@@ -5141,6 +5156,10 @@ MonoBehaviour:
   hardLandingShakeDuration: 0.16
   jumpPitchKick: 2.5
   jumpKickRecovery: 10
+  mantlePullPitch: 7
+  mantleLiftPitch: 2.5
+  mantleRollAngle: 3
+  mantleSmoothing: 14
   leanStrength: 1
   leanPerAcceleration: 0.05
   maxLean: 2
