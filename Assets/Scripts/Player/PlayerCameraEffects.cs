@@ -48,6 +48,10 @@ namespace ProjectAscent.Player
 
         [SerializeField, Min(0f)] float jumpPitchKick = 2.5f;
         [SerializeField, Min(0f)] float jumpKickRecovery = 10f;
+        [SerializeField, Min(0f)] float mantlePullPitch = 7f;
+        [SerializeField, Min(0f)] float mantleLiftPitch = 2.5f;
+        [SerializeField, Min(0f)] float mantleRollAngle = 3f;
+        [SerializeField, Min(0f)] float mantleSmoothing = 14f;
 
         [SerializeField, Range(0f, 1f)] float leanStrength = 1f;
         [SerializeField, Min(0f)] float leanPerAcceleration = 0.05f;
@@ -84,6 +88,9 @@ namespace ProjectAscent.Player
         float dipVelocity;
         float shakeTimer;
         float currentJumpKick;
+        float currentMantlePitch;
+        float currentMantleRoll;
+        float mantleRollSide = 1f;
         Vector3 lastVelocity;
         float currentLean;
         float currentStrafeTilt;
@@ -113,6 +120,8 @@ namespace ProjectAscent.Player
                 movement.Landed += OnLanded;
                 movement.HardLanded += OnHardLanded;
                 movement.Jumped += OnJumped;
+                movement.LedgeGrabbed += OnLedgeGrabbed;
+                movement.Mantled += OnMantled;
             }
         }
 
@@ -123,6 +132,8 @@ namespace ProjectAscent.Player
                 movement.Landed -= OnLanded;
                 movement.HardLanded -= OnHardLanded;
                 movement.Jumped -= OnJumped;
+                movement.LedgeGrabbed -= OnLedgeGrabbed;
+                movement.Mantled -= OnMantled;
             }
         }
 
@@ -165,6 +176,17 @@ namespace ProjectAscent.Player
             currentJumpKick = -jumpPitchKick;
         }
 
+        void OnLedgeGrabbed()
+        {
+            dipVelocity -= 3.5f;
+        }
+
+        void OnMantled()
+        {
+            mantleRollSide = -mantleRollSide;
+            dipVelocity -= 1.5f;
+        }
+
         void LateUpdate()
         {
             float dt = Time.deltaTime;
@@ -182,6 +204,7 @@ namespace ProjectAscent.Player
             float dip = UpdateLandingDip(dt);
             Vector3 shakeOffset = UpdateHardLandingShake(dt);
             float jumpKick = UpdateJumpKick(dt);
+            UpdateMantleCamera(dt);
             float turnLean = UpdateTurnLean(dt);
             float strafeTilt = UpdateStrafeTilt(dt);
             float slideTilt = UpdateSlideTilt(dt);
@@ -197,8 +220,8 @@ namespace ProjectAscent.Player
             }
             transform.localPosition = basePosition + localOffset;
 
-            float totalPitch = -dip * landingPitchPerMeter + jumpKick;
-            float totalRoll = turnLean + strafeTilt + slideTilt + bobRoll;
+            float totalPitch = -dip * landingPitchPerMeter + jumpKick + currentMantlePitch;
+            float totalRoll = turnLean + strafeTilt + slideTilt + bobRoll + currentMantleRoll;
             transform.localRotation = Quaternion.Euler(totalPitch, 0f, totalRoll);
         }
 
@@ -223,7 +246,7 @@ namespace ProjectAscent.Player
         float UpdateFallFov(float dt)
         {
             float target = 0f;
-            if (!movement.IsGrounded && movement.VerticalSpeed < -fallFovMinSpeed)
+            if (!movement.IsGrounded && !movement.IsLedgeHanging && !movement.IsMantling && movement.VerticalSpeed < -fallFovMinSpeed)
             {
                 float fallRatio = Mathf.InverseLerp(fallFovMinSpeed, fallFovMaxSpeed, -movement.VerticalSpeed);
                 target = fallRatio * maxFallFovKick;
@@ -255,13 +278,13 @@ namespace ProjectAscent.Player
 
             float sprint = movement.SprintRatio;
             float targetWeight = 0f;
-            if (movement.IsGrounded && !movement.IsSliding)
+            if (movement.IsGrounded && !movement.IsSliding && !movement.IsLedgeHanging && !movement.IsMantling)
             {
                 targetWeight = movement.RunRatio;
             }
             bobWeight = Mathf.Lerp(bobWeight, targetWeight, 1f - Mathf.Exp(-bobBlendSpeed * dt));
 
-            if (movement.IsGrounded && !movement.IsSliding && movement.Speed > 0.05f)
+            if (movement.IsGrounded && !movement.IsSliding && !movement.IsLedgeHanging && !movement.IsMantling && movement.Speed > 0.05f)
             {
                 float stepRate = Mathf.Lerp(walkStepRate, sprintStepRate, sprint);
                 bobPhase = (bobPhase + stepRate * Mathf.PI * dt) % (Mathf.PI * 2f);
@@ -314,11 +337,38 @@ namespace ProjectAscent.Player
             return currentJumpKick;
         }
 
+        void UpdateMantleCamera(float dt)
+        {
+            float targetPitch = 0f;
+            float targetRoll = 0f;
+
+            if (movement.IsMantling)
+            {
+                float t = movement.MantleProgress;
+                if (t < 0.6f)
+                {
+                    float u = t / 0.6f;
+                    float wave = Mathf.Sin(u * Mathf.PI);
+                    targetPitch = wave * mantlePullPitch;
+                    targetRoll = wave * mantleRollAngle * mantleRollSide;
+                }
+                else
+                {
+                    float u = (t - 0.6f) / 0.4f;
+                    targetPitch = -Mathf.Sin(u * Mathf.PI) * mantleLiftPitch;
+                }
+            }
+
+            float blend = 1f - Mathf.Exp(-mantleSmoothing * dt);
+            currentMantlePitch = Mathf.Lerp(currentMantlePitch, targetPitch, blend);
+            currentMantleRoll = Mathf.Lerp(currentMantleRoll, targetRoll, blend);
+        }
+
         float UpdateTurnLean(float dt)
         {
             Vector3 velocity = movement.HorizontalVelocity;
             float turnRate = 0f;
-            if (velocity.sqrMagnitude > 0.01f && lastVelocity.sqrMagnitude > 0.01f)
+            if (!movement.IsLedgeHanging && !movement.IsMantling && velocity.sqrMagnitude > 0.01f && lastVelocity.sqrMagnitude > 0.01f)
             {
                 turnRate = Vector3.SignedAngle(lastVelocity, velocity, Vector3.up) * Mathf.Deg2Rad / dt;
             }
@@ -334,7 +384,7 @@ namespace ProjectAscent.Player
         float UpdateStrafeTilt(float dt)
         {
             float normalizedStrafe = 0f;
-            if (movement.RunSpeed > 0f && !movement.IsSliding)
+            if (movement.RunSpeed > 0f && !movement.IsSliding && !movement.IsLedgeHanging && !movement.IsMantling)
             {
                 float strafeSpeed = Vector3.Dot(movement.HorizontalVelocity, movement.transform.right);
                 normalizedStrafe = Mathf.Clamp(strafeSpeed / movement.RunSpeed, -1f, 1f);
