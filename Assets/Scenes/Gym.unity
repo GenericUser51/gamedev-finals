@@ -3996,31 +3996,35 @@ MonoBehaviour:
   sprintAction: {fileID: -7471211009204490832, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   jumpAction: {fileID: -2099379676528639254, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   walkAction: {fileID: 8374245644581523595, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  walkSpeed: 4.35
-  runSpeed: 7
-  sprintSpeed: 12.4
+  walkSpeed: 3
+  runSpeed: 6
+  sprintSpeed: 9
+  sidewaysSprintMultiplier: 0.75
   standingJumpHeight: 1.4
   sprintJumpHeight: 1.6
+  jumpApexTime: 0.3
+  fallGravityMultiplier: 1.5
   jumpCutMultiplier: 0.5
-  jumpForwardBoost: 0.2
-  groundAcceleration: 12.4
+  jumpForwardBoost: 0.15
+  groundedVerticalSpeed: -4
+  groundAcceleration: 24
   groundDeceleration: 30
-  sprintBuildAcceleration: 1.8
-  easeOffDeceleration: 9
-  turnMomentumLoss: 0.7
-  airAcceleration: 8
+  sprintBuildAcceleration: 3.5
+  easeOffDeceleration: 10
+  turnMomentumLoss: 0.35
+  airAcceleration: 10
   walkTurnRate: 720
-  sprintTurnRate: 270
+  sprintTurnRate: 360
   reverseAngle: 120
-  hardLandingSpeed: 14
+  hardLandingDrop: 2.6
   hardLandingSpeedKept: 0.5
-  landingRecoveryTime: 0.3
+  landingRecoveryTime: 0.25
   recoverySpeedMultiplier: 0.5
+  landingSpeedLoss: 0.05
+  dropSpeedLossPerMeter: 0.05
+  landingLossMinFallSpeed: 4.5
   coyoteTime: 0.1
   jumpBufferTime: 0.1
-  gravity: -28
-  fallGravityMultiplier: 1.5
-  groundedVerticalSpeed: -2
 --- !u!143 &565131489
 CharacterController:
   m_ObjectHideFlags: 0
@@ -5050,7 +5054,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 75
+  field of view: 70
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -5096,23 +5100,30 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectAscent.Player.PlayerCameraEffects
   movement: {fileID: 565131488}
-  sprintFovKick: 12
+  sprintFovKick: 8
   fovSmoothing: 6
   bobStrength: 1
   walkStepRate: 2
-  sprintStepRate: 3.2
-  walkBobHeight: 0.03
-  sprintBobHeight: 0.06
-  bobSway: 0.02
+  sprintStepRate: 3
+  walkBobHeight: 0.015
+  sprintBobHeight: 0.03
+  bobSway: 0.01
+  bobRollAngle: 0.5
   bobBlendSpeed: 10
-  landingDipStrength: 0.35
+  landingDipStrength: 0.25
+  landingDipSpeedInfluence: 0.15
   landingDipMinSpeed: 3
-  dipStiffness: 150
+  dipStiffness: 180
   dipDamping: 1
+  landingPitchPerMeter: 25
+  jumpPitchKick: 2.5
+  jumpKickRecovery: 10
   leanStrength: 1
-  leanPerAcceleration: 0.08
-  maxLean: 3
-  leanSmoothing: 8
+  leanPerAcceleration: 0.05
+  maxLean: 2
+  leanSmoothing: 10
+  showCenterDot: 1
+  centerDotSize: 4
 --- !u!1 &813337357
 GameObject:
   m_ObjectHideFlags: 0
