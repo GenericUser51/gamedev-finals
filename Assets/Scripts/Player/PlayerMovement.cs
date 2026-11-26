@@ -50,7 +50,7 @@ namespace ProjectAscent.Player
         [SerializeField, Min(0f)] float sprintTurnRate = 360f;
         [SerializeField, Range(90f, 180f)] float reverseAngle = 120f;
 
-        [SerializeField, Min(0f)] float hardLandingDrop = 2.6f;
+        [SerializeField, Min(0f)] float hardLandingDrop = 4f;
         [SerializeField, Range(0f, 1f)] float hardLandingSpeedKept = 0.5f;
         [SerializeField, Min(0f)] float landingRecoveryTime = 0.25f;
         [SerializeField, Range(0f, 1f)] float recoverySpeedMultiplier = 0.5f;
