@@ -1,0 +1,222 @@
+using UnityEngine;
+
+namespace ProjectAscent.Player
+{
+    public class PlayerViewmodel : MonoBehaviour
+    {
+        [SerializeField] PlayerMovement movement;
+        [SerializeField] Transform leftArm;
+        [SerializeField] Transform rightArm;
+
+        [SerializeField, Min(0f)] float runPumpRate = 9.5f;
+        [SerializeField, Min(0f)] float sprintPumpRate = 13.5f;
+        [SerializeField, Min(0f)] float smoothing = 14f;
+
+        Vector3 leftBasePos;
+        Vector3 rightBasePos;
+        Quaternion leftBaseRot;
+        Quaternion rightBaseRot;
+
+        float pumpPhase;
+        float runBlend;
+        float slideBlend;
+        float airBlend;
+        float mantleBlend;
+        float landDip;
+
+        void Awake()
+        {
+            if (leftArm != null)
+            {
+                leftBasePos = leftArm.localPosition;
+                leftBaseRot = leftArm.localRotation;
+            }
+            if (rightArm != null)
+            {
+                rightBasePos = rightArm.localPosition;
+                rightBaseRot = rightArm.localRotation;
+            }
+        }
+
+        void OnEnable()
+        {
+            if (movement != null)
+            {
+                movement.Landed += OnLanded;
+            }
+        }
+
+        void OnDisable()
+        {
+            if (movement != null)
+            {
+                movement.Landed -= OnLanded;
+            }
+        }
+
+        void OnLanded(float fallSpeed)
+        {
+            landDip = Mathf.Clamp(fallSpeed * 0.008f, 0.02f, 0.08f);
+        }
+
+        void LateUpdate()
+        {
+            if (movement == null || leftArm == null || rightArm == null)
+            {
+                return;
+            }
+
+            float dt = Time.deltaTime;
+            if (dt <= 0f)
+            {
+                return;
+            }
+
+            MovementState state = movement.CurrentState;
+            UpdateBlends(state, dt);
+
+            // Calibrated for fixed 58 deg Overlay FOV: idle/walk rests off-screen below bottom edge
+            Vector3 leftPos = leftBasePos + new Vector3(0f, -0.22f, -0.08f);
+            Vector3 rightPos = rightBasePos + new Vector3(0f, -0.22f, -0.08f);
+            Vector3 leftEuler = new Vector3(24f, 0f, 0f);
+            Vector3 rightEuler = new Vector3(24f, 0f, 0f);
+
+            BlendRunPose(ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
+            BlendAirPose(ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
+            BlendSlidePose(ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
+            BlendMantlePose(state, ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
+
+            leftPos.y -= landDip;
+            rightPos.y -= landDip;
+
+            leftArm.localPosition = leftPos;
+            rightArm.localPosition = rightPos;
+            leftArm.localRotation = leftBaseRot * Quaternion.Euler(leftEuler);
+            rightArm.localRotation = rightBaseRot * Quaternion.Euler(rightEuler);
+        }
+
+        void UpdateBlends(MovementState state, float dt)
+        {
+            float targetSlide = 0f;
+            if (state == MovementState.Sliding)
+            {
+                targetSlide = 1f;
+            }
+
+            float targetAir = 0f;
+            if (state == MovementState.Airborne)
+            {
+                targetAir = 1f;
+            }
+
+            float targetMantle = 0f;
+            if (state == MovementState.Mantling || state == MovementState.LedgeHanging)
+            {
+                targetMantle = 1f;
+            }
+
+            float mantleSpeed = smoothing;
+            if (targetMantle > mantleBlend)
+            {
+                mantleSpeed = 32f;
+            }
+
+            slideBlend = Smooth(slideBlend, targetSlide, smoothing, dt);
+            airBlend = Smooth(airBlend, targetAir, smoothing, dt);
+            mantleBlend = Smooth(mantleBlend, targetMantle, mantleSpeed, dt);
+            landDip = Smooth(landDip, 0f, 12f, dt);
+
+            float groundWeight = Mathf.Clamp01(1f - slideBlend - airBlend - mantleBlend);
+            float sprintRatio = movement.SprintRatio;
+            float targetRun = Mathf.Clamp01(movement.RunAboveWalkRatio * 0.65f + sprintRatio * 0.45f) * groundWeight;
+            runBlend = Smooth(runBlend, targetRun, 10f, dt);
+
+            float pumpRate = Mathf.Lerp(runPumpRate, sprintPumpRate, sprintRatio);
+            if (runBlend > 0.02f)
+            {
+                pumpPhase += pumpRate * dt;
+            }
+        }
+
+        void BlendRunPose(ref Vector3 leftPos, ref Vector3 rightPos, ref Vector3 leftEuler, ref Vector3 rightEuler)
+        {
+            float sinL = Mathf.Sin(pumpPhase);
+            float sinR = -sinL;
+            float intensity = Mathf.Lerp(0.75f, 1.10f, movement.SprintRatio);
+
+            Vector3 leftRunPos = leftBasePos + new Vector3(
+                Mathf.Max(0f, sinL) * 0.04f * intensity,
+                -0.02f + sinL * 0.075f * intensity,
+                0.04f + sinL * 0.09f * intensity
+            );
+            Vector3 rightRunPos = rightBasePos + new Vector3(
+                -Mathf.Max(0f, sinR) * 0.04f * intensity,
+                -0.02f + sinR * 0.075f * intensity,
+                0.04f + sinR * 0.09f * intensity
+            );
+
+            Vector3 leftRunEuler = new Vector3(8f - sinL * 10f * intensity, sinL * 8f * intensity, -sinL * 6f);
+            Vector3 rightRunEuler = new Vector3(8f - sinR * 10f * intensity, -sinR * 8f * intensity, sinR * 6f);
+
+            leftPos = Vector3.Lerp(leftPos, leftRunPos, runBlend);
+            rightPos = Vector3.Lerp(rightPos, rightRunPos, runBlend);
+            leftEuler = Vector3.Lerp(leftEuler, leftRunEuler, runBlend);
+            rightEuler = Vector3.Lerp(rightEuler, rightRunEuler, runBlend);
+        }
+
+        void BlendAirPose(ref Vector3 leftPos, ref Vector3 rightPos, ref Vector3 leftEuler, ref Vector3 rightEuler)
+        {
+            float fallT = Mathf.Clamp01(-movement.VerticalSpeed / 12f);
+            float airY = Mathf.Lerp(-0.04f, 0.01f, fallT);
+            float airOutX = Mathf.Lerp(0.01f, 0.035f, fallT);
+            float airZ = Mathf.Lerp(0.08f, 0.05f, fallT);
+            float airPitch = Mathf.Lerp(-6f, 10f, fallT);
+
+            Vector3 leftAirPos = leftBasePos + new Vector3(-airOutX, airY, airZ);
+            Vector3 rightAirPos = rightBasePos + new Vector3(airOutX, airY, airZ);
+            leftPos = Vector3.Lerp(leftPos, leftAirPos, airBlend);
+            rightPos = Vector3.Lerp(rightPos, rightAirPos, airBlend);
+            leftEuler = Vector3.Lerp(leftEuler, new Vector3(airPitch, -6f, 10f), airBlend);
+            rightEuler = Vector3.Lerp(rightEuler, new Vector3(airPitch, 6f, -10f), airBlend);
+        }
+
+        void BlendSlidePose(ref Vector3 leftPos, ref Vector3 rightPos, ref Vector3 leftEuler, ref Vector3 rightEuler)
+        {
+            Vector3 leftSlidePos = leftBasePos + new Vector3(-0.02f, -0.06f, 0.06f);
+            Vector3 rightSlidePos = rightBasePos + new Vector3(0.02f, -0.02f, 0.10f);
+            leftPos = Vector3.Lerp(leftPos, leftSlidePos, slideBlend);
+            rightPos = Vector3.Lerp(rightPos, rightSlidePos, slideBlend);
+            leftEuler = Vector3.Lerp(leftEuler, new Vector3(16f, 0f, 22f), slideBlend);
+            rightEuler = Vector3.Lerp(rightEuler, new Vector3(4f, -10f, -16f), slideBlend);
+        }
+
+        void BlendMantlePose(MovementState state, ref Vector3 leftPos, ref Vector3 rightPos, ref Vector3 leftEuler, ref Vector3 rightEuler)
+        {
+            float pullT = 0f;
+            if (state == MovementState.Mantling)
+            {
+                pullT = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 1f, movement.MantleProgress));
+            }
+
+            float mantleY = Mathf.Lerp(0.18f, -0.14f, pullT);
+            float mantleZ = Mathf.Lerp(0.16f, -0.02f, pullT);
+            float mantlePitch = Mathf.Lerp(12f, 44f, pullT);
+
+            Vector3 leftMantlePos = leftBasePos + new Vector3(0.10f, mantleY, mantleZ);
+            Vector3 rightMantlePos = rightBasePos + new Vector3(-0.10f, mantleY, mantleZ);
+            Vector3 leftMantleEuler = new Vector3(mantlePitch, 18f, -85f);
+            Vector3 rightMantleEuler = new Vector3(mantlePitch, -18f, 85f);
+
+            leftPos = Vector3.Lerp(leftPos, leftMantlePos, mantleBlend);
+            rightPos = Vector3.Lerp(rightPos, rightMantlePos, mantleBlend);
+            leftEuler = Vector3.Lerp(leftEuler, leftMantleEuler, mantleBlend);
+            rightEuler = Vector3.Lerp(rightEuler, rightMantleEuler, mantleBlend);
+        }
+
+        static float Smooth(float current, float target, float speed, float dt)
+        {
+            float factor = 1f - Mathf.Exp(-speed * dt);
+            return Mathf.Lerp(current, target, factor);
+        }
+    }
+}

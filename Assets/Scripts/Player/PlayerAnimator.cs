@@ -1,0 +1,114 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace ProjectAscent.Player
+{
+    [RequireComponent(typeof(Animator))]
+    public class PlayerAnimator : MonoBehaviour
+    {
+        const string NeckBoneName = "Neck";
+        const string HeadBoneName = "Head";
+        const string UpperBodyMeshName = "RobotUpper_Mesh";
+
+        static readonly int SpeedHash = Animator.StringToHash("Speed");
+        static readonly int VerticalSpeedHash = Animator.StringToHash("VerticalSpeed");
+        static readonly int IsGroundedHash = Animator.StringToHash("IsGrounded");
+        static readonly int IsCrouchingHash = Animator.StringToHash("IsCrouching");
+        static readonly int IsSlidingHash = Animator.StringToHash("IsSliding");
+        static readonly int IsLedgeHangingHash = Animator.StringToHash("IsLedgeHanging");
+        static readonly int IsMantlingHash = Animator.StringToHash("IsMantling");
+
+        [SerializeField] PlayerMovement movement;
+        [SerializeField] Transform lookCamera;
+        [SerializeField] bool hideUpperBodyForFirstPerson = false;
+
+        Animator animator;
+        Transform neck;
+        Transform head;
+
+        void Awake()
+        {
+            animator = GetComponent<Animator>();
+            neck = FindChildRecursive(transform, NeckBoneName);
+            head = FindChildRecursive(transform, HeadBoneName);
+
+            SkinnedMeshRenderer[] renderers = GetComponentsInChildren<SkinnedMeshRenderer>();
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (hideUpperBodyForFirstPerson && renderers[i].name == UpperBodyMeshName)
+                {
+                    renderers[i].shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                }
+                else
+                {
+                    renderers[i].shadowCastingMode = ShadowCastingMode.On;
+                }
+            }
+        }
+
+        void Update()
+        {
+            if (movement == null || animator == null || animator.runtimeAnimatorController == null)
+            {
+                return;
+            }
+
+            MovementState state = movement.CurrentState;
+            animator.SetFloat(SpeedHash, movement.Speed);
+            animator.SetFloat(VerticalSpeedHash, movement.VerticalSpeed);
+            animator.SetBool(IsGroundedHash, movement.IsGrounded);
+            animator.SetBool(IsCrouchingHash, state == MovementState.Crouching);
+            animator.SetBool(IsSlidingHash, state == MovementState.Sliding);
+            animator.SetBool(IsLedgeHangingHash, state == MovementState.LedgeHanging);
+            animator.SetBool(IsMantlingHash, state == MovementState.Mantling);
+        }
+
+        void LateUpdate()
+        {
+            if (lookCamera == null || animator == null || animator.runtimeAnimatorController == null)
+            {
+                return;
+            }
+
+            float pitch = lookCamera.localEulerAngles.x;
+            if (pitch > 180f)
+            {
+                pitch -= 360f;
+            }
+            pitch = Mathf.Clamp(pitch, -65f, 65f);
+
+            ApplyAdditivePitch(neck, pitch * 0.35f);
+            ApplyAdditivePitch(head, pitch * 0.65f);
+        }
+
+        void ApplyAdditivePitch(Transform bone, float pitch)
+        {
+            if (bone == null || bone.parent == null)
+            {
+                return;
+            }
+            Quaternion charDelta = Quaternion.Euler(pitch, 0f, 0f);
+            Quaternion parentToRoot = Quaternion.Inverse(transform.rotation) * bone.parent.rotation;
+            Quaternion localDelta = Quaternion.Inverse(parentToRoot) * charDelta * parentToRoot;
+            bone.localRotation = localDelta * bone.localRotation;
+        }
+
+        static Transform FindChildRecursive(Transform parent, string targetName)
+        {
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                Transform child = parent.GetChild(i);
+                if (child.name == targetName)
+                {
+                    return child;
+                }
+                Transform found = FindChildRecursive(child, targetName);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+            return null;
+        }
+    }
+}
