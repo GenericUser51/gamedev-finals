@@ -547,6 +547,205 @@ public static class BuildingKitBuilder
             },
             TestPosition = new Vector3(100f, 0f, 164f),   // x 100 -> 114, z 164 -> 180; lobby window z 169 -> 175
         },
+
+        // BLD_17: an office tower east of BLD_16, one floor reachable. Out of BLD_16's upper-floor window (27 m), jump
+        // the 4 m gap and drop 2 m through the west window into the office (25 m). The office is 5.5 m tall so your
+        // head clears the window top at the peak of the jump. Hop the desks, crouch or slide under the low duct, and
+        // leave through the north window towards BLD_18. Everything above is solid.
+        new BuildingSpec
+        {
+            Name = "BLD_17_OfficeTower",
+            Footprint = Rect(12f, 16f),
+            Height = 25f,   // the office floor
+            Blocks =
+            {
+                // Walls round the office (25 -> 30.5 m), 0.5 m thick.
+                // West: the entry window (z 5 -> 11, full height), lined up with BLD_16's east window.
+                new Block { Name = "Wall_W_S", Material = "KIT_Facade", X0 = 0f, Z0 = 0f, X1 = 0.5f, Z1 = 5f, Height = 5.5f, Decor = true },
+                new Block { Name = "Wall_W_N", Material = "KIT_Facade", X0 = 0f, Z0 = 11f, X1 = 0.5f, Z1 = 16f, Height = 5.5f, Decor = true },
+                // North: the exit window (x 2 -> 7, full height), lined up with BLD_18's entry window.
+                new Block { Name = "Wall_N_W", Material = "KIT_Facade", X0 = 0.5f, Z0 = 15.5f, X1 = 2f, Z1 = 16f, Height = 5.5f, Decor = true },
+                new Block { Name = "Wall_N_E", Material = "KIT_Facade", X0 = 7f, Z0 = 15.5f, X1 = 11.5f, Z1 = 16f, Height = 5.5f, Decor = true },
+                // East and south: solid.
+                new Block { Name = "Wall_E", Material = "KIT_Facade", X0 = 11.5f, Z0 = 0f, X1 = 12f, Z1 = 16f, Height = 5.5f, Decor = true },
+                new Block { Name = "Wall_S", Material = "KIT_Facade", X0 = 0.5f, Z0 = 0f, X1 = 11.5f, Z1 = 0.5f, Height = 5.5f, Decor = true },
+
+                // Two rows of desks to hop (or go round), then a duct right across the room, 1.4 m up: crouch or
+                // slide under it to reach the exit. It's north of the entry window so the jump in doesn't hit it.
+                new Block { Name = "Desk_1", Material = "KIT_Prop", X0 = 4f, Z0 = 7f, X1 = 11.5f, Z1 = 7.8f, Height = 0.9f },
+                new Block { Name = "Desk_2", Material = "KIT_Prop", X0 = 3f, Z0 = 10f, X1 = 8f, Z1 = 10.8f, Height = 0.9f },
+                new Block { Name = "Duct", Material = "KIT_Beam", X0 = 0.5f, Z0 = 12f, X1 = 11.5f, Z1 = 12.5f, Height = 0.6f, BaseY = 1.4f },
+
+                // The solid tower above the office (30.5 -> 60.5 m), with a mast on top.
+                new Block { Name = "Tower", Material = "KIT_Facade", X0 = 0f, Z0 = 0f, X1 = 12f, Z1 = 16f, Height = 30f, BaseY = 5.5f, Decor = true },
+                new Block { Name = "Mast", Material = "KIT_Post", X0 = 5.8f, Z0 = 7.8f, X1 = 6.2f, Z1 = 8.2f, Height = 10f, BaseY = 35.5f, Decor = true },
+            },
+            TestPosition = new Vector3(118f, 0f, 164f),   // x 118 -> 130, z 164 -> 180; west window z 169 -> 175, north window x 120 -> 125
+        },
+
+        // BLD_18: an atrium tower north of BLD_17, with a ground floor and a mezzanine. Out of BLD_17's north window
+        // (25 m), jump the 4 m gap and drop 2 m through the south window into the atrium (23 m). Climb the crates and
+        // mantle onto the mezzanine along the east side (26.5 m), and leave through its east window towards BLD_19.
+        new BuildingSpec
+        {
+            Name = "BLD_18_AtriumTower",
+            Footprint = Rect(16f, 14f),
+            Height = 23f,   // the atrium floor
+            Blocks =
+            {
+                // Walls round the atrium (23 -> 32 m), 0.5 m thick.
+                // South: the entry window (x 3.5 -> 9.5, 6.5 m tall), wall above it.
+                new Block { Name = "Wall_S_W", Material = "KIT_Facade", X0 = 0f, Z0 = 0f, X1 = 3.5f, Z1 = 0.5f, Height = 9f, Decor = true },
+                new Block { Name = "Wall_S_E", Material = "KIT_Facade", X0 = 9.5f, Z0 = 0f, X1 = 16f, Z1 = 0.5f, Height = 9f, Decor = true },
+                new Block { Name = "Wall_S_AboveWindow", Material = "KIT_Facade", X0 = 3.5f, Z0 = 0f, X1 = 9.5f, Z1 = 0.5f, Height = 2.5f, BaseY = 6.5f, Decor = true },
+                // East: the exit window at mezzanine level (z 5 -> 10, from the mezzanine floor up 4.5 m).
+                new Block { Name = "Wall_E_S", Material = "KIT_Facade", X0 = 15.5f, Z0 = 0.5f, X1 = 16f, Z1 = 5f, Height = 9f, Decor = true },
+                new Block { Name = "Wall_E_N", Material = "KIT_Facade", X0 = 15.5f, Z0 = 10f, X1 = 16f, Z1 = 14f, Height = 9f, Decor = true },
+                new Block { Name = "Wall_E_BelowWindow", Material = "KIT_Facade", X0 = 15.5f, Z0 = 5f, X1 = 16f, Z1 = 10f, Height = 3.5f, Decor = true },
+                new Block { Name = "Wall_E_AboveWindow", Material = "KIT_Facade", X0 = 15.5f, Z0 = 5f, X1 = 16f, Z1 = 10f, Height = 1f, BaseY = 8f, Decor = true },
+                // West and north: solid.
+                new Block { Name = "Wall_W", Material = "KIT_Facade", X0 = 0f, Z0 = 0.5f, X1 = 0.5f, Z1 = 14f, Height = 9f, Decor = true },
+                new Block { Name = "Wall_N", Material = "KIT_Facade", X0 = 0.5f, Z0 = 13.5f, X1 = 15.5f, Z1 = 14f, Height = 9f, Decor = true },
+
+                // The mezzanine along the east side, its top 3.5 m up (26.5 m). East of the entry window, so the jump
+                // in passes beside it rather than under it.
+                new Block { Name = "Mezzanine", Material = "KIT_Raised", X0 = 10f, Z0 = 0.5f, X1 = 15.5f, Z1 = 13.5f, Height = 0.5f, BaseY = 3f },
+                // Crates up to it: hop onto the low one (1 m), then the tall one (2.2 m), then hop or mantle the last
+                // 1.3 m onto the mezzanine.
+                new Block { Name = "Crate_1", Material = "KIT_Storage", X0 = 6.5f, Z0 = 9f, X1 = 8f, Z1 = 10.5f, Height = 1f },
+                new Block { Name = "Crate_2", Material = "KIT_Storage", X0 = 8.5f, Z0 = 9f, X1 = 10f, Z1 = 10.5f, Height = 2.2f },
+                new Block { Name = "Column_1", Material = "KIT_Post", X0 = 4f, Z0 = 6f, X1 = 4.6f, Z1 = 6.6f, Height = 9f, Decor = true },
+
+                // The solid tower above the atrium (32 -> 55 m), with a mast on top.
+                new Block { Name = "Tower", Material = "KIT_Facade", X0 = 0f, Z0 = 0f, X1 = 16f, Z1 = 14f, Height = 23f, BaseY = 9f, Decor = true },
+                new Block { Name = "Mast", Material = "KIT_Post", X0 = 7.8f, Z0 = 6.8f, X1 = 8.2f, Z1 = 7.2f, Height = 10f, BaseY = 32f, Decor = true },
+            },
+            TestPosition = new Vector3(116f, 0f, 184f),   // x 116 -> 132, z 184 -> 198; south window x 119.5 -> 125.5, east window z 189 -> 194
+        },
+
+        // BLD_19: a tower east of BLD_18 with a 10 m gap in its only reachable floor. Out of BLD_18's mezzanine window
+        // (26.5 m), jump the 4 m gap and drop 1.5 m through the west window (25 m). Sprint off the edge and wall-run
+        // along either teal panel across the gap to the far side (too far to jump), then out of the east window onto
+        // the balcony. Fall short and you land in the pit 5 m down, and the ramp takes you back up to try again.
+        //   The body is the pit floor (Height); the office floor either side of the gap is blocks on top of it.
+        new BuildingSpec
+        {
+            Name = "BLD_19_GapTower",
+            Footprint = Rect(24f, 12f),
+            Height = 20f,   // the pit floor
+            Slabs =
+            {
+                // The balcony outside the east window, level with the floor (25 m).
+                new Slab
+                {
+                    Name = "Balcony", Material = "KIT_Ledge", TopY = 25f, Thickness = 0.4f, Overhang = 3f,
+                    Outline = new[] { new Vector2(24f, 3f), new Vector2(27f, 3f), new Vector2(27f, 9f), new Vector2(24f, 9f) },
+                },
+            },
+            Blocks =
+            {
+                // Walls round the pit and the floor (20 -> 30 m), 0.5 m thick.
+                // West: the entry window (z 2 -> 9) at floor level, wall below it.
+                new Block { Name = "Wall_W_S", Material = "KIT_Facade", X0 = 0f, Z0 = 0f, X1 = 0.5f, Z1 = 2f, Height = 10f, Decor = true },
+                new Block { Name = "Wall_W_N", Material = "KIT_Facade", X0 = 0f, Z0 = 9f, X1 = 0.5f, Z1 = 12f, Height = 10f, Decor = true },
+                new Block { Name = "Wall_W_BelowWindow", Material = "KIT_Facade", X0 = 0f, Z0 = 2f, X1 = 0.5f, Z1 = 9f, Height = 5f, Decor = true },
+                // East: the exit window (z 4 -> 8, 4 m tall) onto the balcony.
+                new Block { Name = "Wall_E_S", Material = "KIT_Facade", X0 = 23.5f, Z0 = 0f, X1 = 24f, Z1 = 4f, Height = 10f, Decor = true },
+                new Block { Name = "Wall_E_N", Material = "KIT_Facade", X0 = 23.5f, Z0 = 8f, X1 = 24f, Z1 = 12f, Height = 10f, Decor = true },
+                new Block { Name = "Wall_E_BelowWindow", Material = "KIT_Facade", X0 = 23.5f, Z0 = 4f, X1 = 24f, Z1 = 8f, Height = 5f, Decor = true },
+                new Block { Name = "Wall_E_AboveWindow", Material = "KIT_Facade", X0 = 23.5f, Z0 = 4f, X1 = 24f, Z1 = 8f, Height = 1f, BaseY = 9f, Decor = true },
+                // North and south: solid.
+                new Block { Name = "Wall_S", Material = "KIT_Facade", X0 = 0.5f, Z0 = 0f, X1 = 23.5f, Z1 = 0.5f, Height = 10f, Decor = true },
+                new Block { Name = "Wall_N", Material = "KIT_Facade", X0 = 0.5f, Z0 = 11.5f, X1 = 23.5f, Z1 = 12f, Height = 10f, Decor = true },
+
+                // The floor either side of the 10 m gap (x 7 -> 17), its top 5 m above the pit (25 m).
+                new Block { Name = "Floor_W", Material = "KIT_Roof", X0 = 0.5f, Z0 = 0.5f, X1 = 7f, Z1 = 11.5f, Height = 0.5f, BaseY = 4.5f },
+                new Block { Name = "Floor_E", Material = "KIT_Roof", X0 = 17f, Z0 = 0.5f, X1 = 23.5f, Z1 = 11.5f, Height = 0.5f, BaseY = 4.5f },
+                // Teal wall-run panels on the north and south walls over the gap.
+                new Block { Name = "WallRun_N", Material = "KIT_Billboard", X0 = 6f, Z0 = 11.2f, X1 = 18f, Z1 = 11.5f, Height = 4f, BaseY = 5.5f, Decor = true },
+                new Block { Name = "WallRun_S", Material = "KIT_Billboard", X0 = 6f, Z0 = 0.5f, X1 = 18f, Z1 = 0.8f, Height = 4f, BaseY = 5.5f, Decor = true },
+
+                // The solid tower above the floor (30 -> 48 m), with a mast on top.
+                new Block { Name = "Tower", Material = "KIT_Facade", X0 = 0f, Z0 = 0f, X1 = 24f, Z1 = 12f, Height = 18f, BaseY = 10f, Decor = true },
+                new Block { Name = "Mast", Material = "KIT_Post", X0 = 11.8f, Z0 = 5.8f, X1 = 12.2f, Z1 = 6.2f, Height = 14f, BaseY = 28f, Decor = true },
+            },
+            Planks =
+            {
+                // Out of the pit: a ramp from its floor (20 m) back up to the west floor (25 m), 5 m up over 9.5 m.
+                new Plank { Name = "PitRamp", From = new Vector3(16f, 20f, 6f), To = new Vector3(6.5f, 25f, 6f), Width = 2f },
+            },
+            TestPosition = new Vector3(136f, 0f, 186f),   // x 136 -> 160, z 186 -> 198; west window z 188 -> 195, balcony x 160 -> 163
+        },
+
+        // BLD_20: two towers joined by a skybridge. From BLD_19's balcony (25 m), jump the 4 m gap and drop 1.5 m
+        // through the west window into the tall tower (23.5 m). Go out of its east door onto the enclosed skybridge,
+        // jump the 2.5 m collapsed section in its floor, slide under the fallen beam, and into the short tower. Walk
+        // up the ramp along its north wall through the hole in its roof and out onto the rooftop (29 m), the finish.
+        //   The body is the tall tower's base (x 0 -> 10). The short tower's base (x 22 -> 32) is one solid block
+        //   from the ground up, and the bridge (x 10 -> 22, z 4 -> 8) is blocks hanging between them.
+        new BuildingSpec
+        {
+            Name = "BLD_20_SkybridgeTowers",
+            Footprint = Rect(10f, 12f),
+            Height = 23.5f,   // both towers' floor and the bridge deck
+            Blocks =
+            {
+                // ---- The tall tower (x 0 -> 10): walls round its floor (23.5 -> 29 m), 0.5 m thick.
+                // West: the entry window (z 3 -> 9, full height), lined up with BLD_19's balcony.
+                new Block { Name = "A_Wall_W_S", Material = "KIT_Facade", X0 = 0f, Z0 = 0f, X1 = 0.5f, Z1 = 3f, Height = 5.5f, Decor = true },
+                new Block { Name = "A_Wall_W_N", Material = "KIT_Facade", X0 = 0f, Z0 = 9f, X1 = 0.5f, Z1 = 12f, Height = 5.5f, Decor = true },
+                // East: the door onto the bridge (z 4 -> 8, 3.5 m tall).
+                new Block { Name = "A_Wall_E_S", Material = "KIT_Facade", X0 = 9.5f, Z0 = 0.5f, X1 = 10f, Z1 = 4f, Height = 5.5f, Decor = true },
+                new Block { Name = "A_Wall_E_N", Material = "KIT_Facade", X0 = 9.5f, Z0 = 8f, X1 = 10f, Z1 = 11.5f, Height = 5.5f, Decor = true },
+                new Block { Name = "A_Wall_E_AboveDoor", Material = "KIT_Facade", X0 = 9.5f, Z0 = 4f, X1 = 10f, Z1 = 8f, Height = 2f, BaseY = 3.5f, Decor = true },
+                // North and south: solid.
+                new Block { Name = "A_Wall_S", Material = "KIT_Facade", X0 = 0.5f, Z0 = 0f, X1 = 10f, Z1 = 0.5f, Height = 5.5f, Decor = true },
+                new Block { Name = "A_Wall_N", Material = "KIT_Facade", X0 = 0.5f, Z0 = 11.5f, X1 = 10f, Z1 = 12f, Height = 5.5f, Decor = true },
+                new Block { Name = "A_Column", Material = "KIT_Post", X0 = 4.7f, Z0 = 9f, X1 = 5.3f, Z1 = 9.6f, Height = 5.5f, Decor = true },
+                // The solid tower above (29 -> 62 m), with a mast on top.
+                new Block { Name = "A_Tower", Material = "KIT_Facade", X0 = 0f, Z0 = 0f, X1 = 10f, Z1 = 12f, Height = 33f, BaseY = 5.5f, Decor = true },
+                new Block { Name = "A_Mast", Material = "KIT_Post", X0 = 4.8f, Z0 = 5.8f, X1 = 5.2f, Z1 = 6.2f, Height = 12f, BaseY = 38.5f, Decor = true },
+
+                // ---- The skybridge (x 10 -> 22, z 4 -> 8): a deck with a 2.5 m collapsed section (x 15 -> 17.5),
+                // waist-high side walls, open sides above them and a roof 3.5 m up (high enough to jump the gap under).
+                new Block { Name = "Bridge_Deck_W", Material = "KIT_Roof", X0 = 10f, Z0 = 4f, X1 = 15f, Z1 = 8f, Height = 0.6f, BaseY = -0.6f },
+                new Block { Name = "Bridge_Deck_E", Material = "KIT_Roof", X0 = 17.5f, Z0 = 4f, X1 = 22f, Z1 = 8f, Height = 0.6f, BaseY = -0.6f },
+                // The bridge's structure under the deck, broken at the gap too so a miss falls all the way.
+                new Block { Name = "Bridge_Underside_W", Material = "KIT_Facade", X0 = 10f, Z0 = 4f, X1 = 15f, Z1 = 8f, Height = 0.8f, BaseY = -1.4f, Decor = true },
+                new Block { Name = "Bridge_Underside_E", Material = "KIT_Facade", X0 = 17.5f, Z0 = 4f, X1 = 22f, Z1 = 8f, Height = 0.8f, BaseY = -1.4f, Decor = true },
+                new Block { Name = "Bridge_Rail_S", Material = "KIT_Facade", X0 = 10f, Z0 = 4f, X1 = 22f, Z1 = 4.3f, Height = 1.1f, Decor = true },
+                new Block { Name = "Bridge_Rail_N", Material = "KIT_Facade", X0 = 10f, Z0 = 7.7f, X1 = 22f, Z1 = 8f, Height = 1.1f, Decor = true },
+                new Block { Name = "Bridge_Post_S1", Material = "KIT_Post", X0 = 13f, Z0 = 4f, X1 = 13.3f, Z1 = 4.3f, Height = 3.5f, Decor = true },
+                new Block { Name = "Bridge_Post_S2", Material = "KIT_Post", X0 = 18.7f, Z0 = 4f, X1 = 19f, Z1 = 4.3f, Height = 3.5f, Decor = true },
+                new Block { Name = "Bridge_Post_N1", Material = "KIT_Post", X0 = 13f, Z0 = 7.7f, X1 = 13.3f, Z1 = 8f, Height = 3.5f, Decor = true },
+                new Block { Name = "Bridge_Post_N2", Material = "KIT_Post", X0 = 18.7f, Z0 = 7.7f, X1 = 19f, Z1 = 8f, Height = 3.5f, Decor = true },
+                new Block { Name = "Bridge_Roof", Material = "KIT_Facade", X0 = 10f, Z0 = 4f, X1 = 22f, Z1 = 8f, Height = 0.4f, BaseY = 3.5f, Decor = true },
+                // A fallen beam across the bridge past the gap, 1.4 m up: crouch or slide under it.
+                new Block { Name = "Bridge_FallenBeam", Material = "KIT_Beam", X0 = 20f, Z0 = 4.3f, X1 = 20.4f, Z1 = 7.7f, Height = 0.4f, BaseY = 1.4f },
+
+                // ---- The short tower (x 22 -> 32): its solid base from the ground, walls round its top floor
+                // (23.5 -> 29 m), and a roof (29 m) with a hole over the ramp up.
+                new Block { Name = "B_Base", Material = "KIT_Facade", X0 = 22f, Z0 = 0f, X1 = 32f, Z1 = 12f, Height = 23.5f, BaseY = -23.5f, Decor = true },
+                new Block { Name = "B_Wall_W_S", Material = "KIT_Facade", X0 = 22f, Z0 = 0f, X1 = 22.5f, Z1 = 4f, Height = 5f, Decor = true },
+                new Block { Name = "B_Wall_W_N", Material = "KIT_Facade", X0 = 22f, Z0 = 8f, X1 = 22.5f, Z1 = 12f, Height = 5f, Decor = true },
+                new Block { Name = "B_Wall_W_AboveDoor", Material = "KIT_Facade", X0 = 22f, Z0 = 4f, X1 = 22.5f, Z1 = 8f, Height = 1.5f, BaseY = 3.5f, Decor = true },
+                new Block { Name = "B_Wall_E", Material = "KIT_Facade", X0 = 31.5f, Z0 = 0f, X1 = 32f, Z1 = 12f, Height = 5f, Decor = true },
+                new Block { Name = "B_Wall_S", Material = "KIT_Facade", X0 = 22.5f, Z0 = 0f, X1 = 31.5f, Z1 = 0.5f, Height = 5f, Decor = true },
+                new Block { Name = "B_Wall_N", Material = "KIT_Facade", X0 = 22.5f, Z0 = 11.5f, X1 = 31.5f, Z1 = 12f, Height = 5f, Decor = true },
+                // The roof, its top 29 m, open over the ramp (x 22.5 -> 30.5, z 8.5 -> 11.5).
+                new Block { Name = "B_Roof_S", Material = "KIT_Roof", X0 = 22f, Z0 = 0f, X1 = 32f, Z1 = 8.5f, Height = 0.5f, BaseY = 5f },
+                new Block { Name = "B_Roof_E", Material = "KIT_Roof", X0 = 30.5f, Z0 = 8.5f, X1 = 32f, Z1 = 12f, Height = 0.5f, BaseY = 5f },
+                // Rooftop: an AC unit and a mast as the finish landmark.
+                new Block { Name = "B_ACUnit", Material = "KIT_Prop", X0 = 24f, Z0 = 2f, X1 = 25.5f, Z1 = 3f, Height = 1f, BaseY = 5.5f },
+                new Block { Name = "B_Mast", Material = "KIT_Post", X0 = 28.8f, Z0 = 3.8f, X1 = 29.2f, Z1 = 4.2f, Height = 10f, BaseY = 5.5f, Decor = true },
+            },
+            Planks =
+            {
+                // Up the short tower's north wall from its floor (23.5 m) to the roof (29 m): 5.5 m up over 7.5 m, 36 degrees.
+                new Plank { Name = "B_Ramp", From = new Vector3(23.5f, 23.5f, 10f), To = new Vector3(31f, 29f, 10f), Width = 2f },
+            },
+            TestPosition = new Vector3(167f, 0f, 186f),   // x 167 -> 199, z 186 -> 198; west window z 189 -> 195, bridge x 177 -> 189
+        },
     };
 
     // Billboards to wall-run along (world space). Teal = wall-run surface.
@@ -570,6 +769,18 @@ public static class BuildingKitBuilder
         new CheckpointSpec { Name = "CP_BLD_15", Feet = new Vector3(87f, 23f, 168f), Size = new Vector3(18f, 3f, 6f) },
         // Inside BLD_16's lobby, just past the window, facing in (east).
         new CheckpointSpec { Name = "CP_BLD_16", Feet = new Vector3(103f, 22f, 172f), Size = new Vector3(5f, 3f, 6f), Yaw = 90f },
+        // Inside BLD_17's office, just past the west window, facing in (east).
+        new CheckpointSpec { Name = "CP_BLD_17", Feet = new Vector3(121f, 25f, 172f), Size = new Vector3(4f, 3f, 6f), Yaw = 90f },
+        // Inside BLD_18's atrium, just past the south window, facing in (north).
+        new CheckpointSpec { Name = "CP_BLD_18", Feet = new Vector3(122.5f, 23f, 187f), Size = new Vector3(6f, 3f, 4f) },
+        // Inside BLD_19, on the west floor before the gap, facing east.
+        new CheckpointSpec { Name = "CP_BLD_19", Feet = new Vector3(139.5f, 25f, 192f), Size = new Vector3(5f, 3f, 9f), Yaw = 90f },
+        // BLD_19's balcony: the end of the run.
+        new CheckpointSpec { Name = "CP_BLD_19_Balcony", Feet = new Vector3(161.5f, 25f, 192f), Size = new Vector3(3f, 3f, 6f), Yaw = 90f },
+        // Inside BLD_20's tall tower, just past the west window, facing the skybridge door (east).
+        new CheckpointSpec { Name = "CP_BLD_20", Feet = new Vector3(170f, 23.5f, 192f), Size = new Vector3(4f, 3f, 6f), Yaw = 90f },
+        // BLD_20's short-tower rooftop: the finish.
+        new CheckpointSpec { Name = "CP_BLD_20_Roof", Feet = new Vector3(193f, 29f, 189f), Size = new Vector3(6f, 3f, 5f), Yaw = 90f },
     };
 
     static Vector2[] Rect(float width, float depth) =>
@@ -977,6 +1188,15 @@ public static class BuildingKitBuilder
         Shot(folder, "12_BLD_15_from_billboard_start", new Vector3(81.5f, 24.1f, 150f), new Vector3(82f, 23f, 168f), 80f);
         Shot(folder, "13_BLD_15_and_skyscraper_from_above", new Vector3(110f, 48f, 138f), new Vector3(94f, 23f, 172f), 60f);
         Shot(folder, "14_skyscraper_ramp_from_lobby", new Vector3(101.5f, 23.6f, 175f), new Vector3(107f, 26f, 166f), 80f);
+        Shot(folder, "15_BLD_17_window_from_BLD_16", new Vector3(112f, 28.6f, 172f), new Vector3(122f, 26f, 172f), 80f);
+        Shot(folder, "16_BLD_17_office", new Vector3(120f, 26.6f, 170f), new Vector3(123f, 26f, 180f), 80f);
+        Shot(folder, "17_BLD_18_atrium", new Vector3(122f, 24.6f, 186f), new Vector3(128f, 26f, 193f), 80f);
+        Shot(folder, "18_BLD_19_gap", new Vector3(139f, 26.6f, 192f), new Vector3(152f, 25f, 192f), 80f);
+        Shot(folder, "19_towers_from_above", new Vector3(150f, 75f, 140f), new Vector3(132f, 25f, 182f), 60f);
+        Shot(folder, "20_skybridge_from_tall_tower", new Vector3(175f, 25.1f, 192f), new Vector3(190f, 24.5f, 192f), 80f);
+        Shot(folder, "21_skybridge_outside", new Vector3(183f, 18f, 168f), new Vector3(183f, 26f, 192f), 70f);
+        Shot(folder, "22_skybridge_towers_from_above", new Vector3(205f, 60f, 160f), new Vector3(183f, 25f, 192f), 60f);
+        Shot(folder, "23_short_tower_ramp", new Vector3(23.5f + 167f, 25f, 192f + 0f), new Vector3(197f, 28f, 196f), 80f);
     }
 
     static void Shot(string folder, string name, Vector3 from, Vector3 at, float fov, float ortho = 0f)
