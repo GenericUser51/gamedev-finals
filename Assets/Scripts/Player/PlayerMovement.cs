@@ -25,26 +25,26 @@ namespace ProjectAscent.Player
         [SerializeField] InputActionReference walkAction;
         [SerializeField] InputActionReference crouchAction;
 
-        [SerializeField, Min(0f)] float walkSpeed = 3f;
-        [SerializeField, Min(0f)] float runSpeed = 6f;
-        [SerializeField, Min(0f)] float sprintSpeed = 9f;
+        [SerializeField, Min(0f)] float walkSpeed = 3.2f;
+        [SerializeField, Min(0f)] float runSpeed = 6.5f;
+        [SerializeField, Min(0f)] float sprintSpeed = 9.8f;
         [SerializeField, Range(0f, 1f)] float sidewaysSprintMultiplier = 0.75f;
 
-        [SerializeField, Min(0.1f)] float standingJumpHeight = 1.4f;
-        [SerializeField, Min(0.1f)] float sprintJumpHeight = 1.6f;
-        [SerializeField, Min(0.05f)] float jumpApexTime = 0.30f;
-        [SerializeField, Min(1f)] float fallGravityMultiplier = 1.5f;
+        [SerializeField, Min(0.1f)] float standingJumpHeight = 1.6f;
+        [SerializeField, Min(0.1f)] float sprintJumpHeight = 1.9f;
+        [SerializeField, Min(0.05f)] float jumpApexTime = 0.34f;
+        [SerializeField, Min(1f)] float fallGravityMultiplier = 1.35f;
         [SerializeField, Range(0f, 1f)] float jumpCutMultiplier = 0.5f;
         [SerializeField, Range(0f, 1f)] float jumpForwardBoost = 0.15f;
         [SerializeField] float groundedVerticalSpeed = -4f;
 
         [SerializeField, Min(0f)] float groundAcceleration = 24f;
         [SerializeField, Min(0f)] float groundDeceleration = 30f;
-        [SerializeField, Min(0f)] float sprintBuildAcceleration = 4.5f;
+        [SerializeField, Min(0f)] float sprintBuildAcceleration = 5f;
         [SerializeField, Min(0f)] float easeOffDeceleration = 10f;
         [SerializeField, Min(0f)] float turnMomentumLoss = 0.25f;
         [SerializeField, Min(0f)] float freeTurnRate = 90f;
-        [SerializeField, Min(0f)] float airAcceleration = 10f;
+        [SerializeField, Min(0f)] float airAcceleration = 14f;
 
         [SerializeField, Min(0f)] float walkTurnRate = 720f;
         [SerializeField, Min(0f)] float sprintTurnRate = 360f;
@@ -80,6 +80,7 @@ namespace ProjectAscent.Player
         public MovementState CurrentState { get; private set; }
         public float Speed => horizontalVelocity.magnitude;
         public float RunSpeed => runSpeed;
+        public float SprintSpeed => sprintSpeed;
         public float VerticalSpeed => verticalSpeed;
 
         public float WalkRatio
@@ -124,10 +125,7 @@ namespace ProjectAscent.Player
             sprintAction.action.Enable();
             jumpAction.action.Enable();
             walkAction.action.Enable();
-            if (crouchAction != null)
-            {
-                crouchAction.action.Enable();
-            }
+            crouchAction.action.Enable();
         }
 
         void OnDisable()
@@ -136,10 +134,7 @@ namespace ProjectAscent.Player
             sprintAction.action.Disable();
             jumpAction.action.Disable();
             walkAction.action.Disable();
-            if (crouchAction != null)
-            {
-                crouchAction.action.Disable();
-            }
+            crouchAction.action.Disable();
             if (controller != null)
             {
                 controller.enabled = true;
@@ -182,7 +177,7 @@ namespace ProjectAscent.Player
             }
 
             UpdateCrouchAndSlide(isGrounded, isRecovering, dt);
-            UpdateCapsuleHeight(dt);
+            UpdateCapsuleHeight();
             UpdateCurrentState(isGrounded, isRecovering);
 
             if (isGrounded)
@@ -282,7 +277,7 @@ namespace ProjectAscent.Player
                 recoveryTimer -= dt;
             }
 
-            if (slideCooldownTimer > 0f)
+            if (isGrounded && !isSliding && slideCooldownTimer > 0f)
             {
                 slideCooldownTimer -= dt;
             }
@@ -414,18 +409,17 @@ namespace ProjectAscent.Player
                 return;
             }
 
-            if (isCrouching && !CanStandUp())
-            {
-                return;
-            }
-
-            bool wasSliding = isSliding;
+            bool wasSliding = isSliding || slidOffLedge;
             if (isSliding)
             {
                 isSliding = false;
                 slideCooldownTimer = slideCooldown;
             }
-            isCrouching = false;
+            slidOffLedge = false;
+            if (CanStandUp())
+            {
+                isCrouching = false;
+            }
 
             float speed = horizontalVelocity.magnitude;
             float runUp = Mathf.InverseLerp(runSpeed, sprintSpeed, speed);

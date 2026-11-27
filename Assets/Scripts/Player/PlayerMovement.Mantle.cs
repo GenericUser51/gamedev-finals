@@ -167,14 +167,10 @@ namespace ProjectAscent.Player
 
         void UpdateLedgeHang(Vector2 input, float dt)
         {
-            UpdateCapsuleHeight(dt);
+            UpdateCapsuleHeight();
             transform.position = Vector3.Lerp(transform.position, ledgeHangPosition, 1f - Mathf.Exp(-18f * dt));
 
-            bool dropPressed = input.y < -0.5f;
-            if (crouchAction != null && crouchAction.action.WasPressedThisFrame())
-            {
-                dropPressed = true;
-            }
+            bool dropPressed = input.y < -0.5f || crouchAction.action.WasPressedThisFrame();
 
             if (dropPressed)
             {
@@ -198,11 +194,11 @@ namespace ProjectAscent.Player
             mantleElapsed += dt;
             float u = Mathf.Clamp01(mantleElapsed / activeMantleDuration);
 
-            float yCurve = 1f - (1f - u) * (1f - u);
-            float xzCurve = u * u;
-            float x = Mathf.Lerp(mantleStart.x, mantleEnd.x, xzCurve);
-            float z = Mathf.Lerp(mantleStart.z, mantleEnd.z, xzCurve);
-            float y = Mathf.Lerp(mantleStart.y, mantleEnd.y, yCurve);
+            float upProgress = 1f - (1f - u) * (1f - u);
+            float forwardProgress = u * u;
+            float x = Mathf.Lerp(mantleStart.x, mantleEnd.x, forwardProgress);
+            float z = Mathf.Lerp(mantleStart.z, mantleEnd.z, forwardProgress);
+            float y = Mathf.Lerp(mantleStart.y, mantleEnd.y, upProgress);
             transform.position = new Vector3(x, y, z);
 
             if (u >= 0.75f && CanStandUp())
@@ -214,7 +210,7 @@ namespace ProjectAscent.Player
                 isCrouching = true;
             }
 
-            UpdateCapsuleHeight(dt);
+            UpdateCapsuleHeight();
 
             if (u >= 1f)
             {

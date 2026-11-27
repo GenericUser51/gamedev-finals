@@ -7,17 +7,19 @@ namespace ProjectAscent.Player
         [SerializeField, Min(0f)] float crouchSpeed = 2.8f;
         [SerializeField, Min(0.5f)] float standingHeight = 1.8f;
         [SerializeField, Min(0.5f)] float crouchHeight = 1f;
-        [SerializeField, Min(1f)] float heightTransitionSpeed = 12f;
 
-        [SerializeField, Min(0f)] float slideMinSpeed = 6.5f;
-        [SerializeField, Min(0f)] float slideStopSpeed = 3.5f;
+        [SerializeField, Min(0f)] float slideMinSpeed = 7f;
+        [SerializeField, Min(0f)] float slideStopSpeed = 4f;
         [SerializeField, Min(0f)] float slideBoost = 2f;
-        [SerializeField, Min(0f)] float slideFriction = 5.5f;
-        [SerializeField, Min(0f)] float slideCooldown = 0.35f;
+        [SerializeField, Min(0f)] float slideFriction = 3f;
+        [SerializeField, Min(0f)] float slideMinDuration = 0.2f;
+        [SerializeField, Min(0f)] float slideCooldown = 0.5f;
 
         float slideCooldownTimer;
+        float slideTimer;
         bool isCrouching;
         bool isSliding;
+        bool slidOffLedge;
 
         public event System.Action SlideStarted;
 
@@ -38,16 +40,23 @@ namespace ProjectAscent.Player
 
         void UpdateCrouchAndSlide(bool isGrounded, bool isRecovering, float dt)
         {
-            bool crouchPressed = false;
-            if (crouchAction != null)
+            bool crouchPressed = crouchAction.action.IsPressed();
+
+            if (isGrounded)
             {
-                crouchPressed = crouchAction.action.IsPressed();
+                slidOffLedge = false;
             }
 
             if (isSliding)
             {
-                if (!isGrounded || isRecovering || !crouchPressed || horizontalVelocity.magnitude <= slideStopSpeed)
+                slideTimer += dt;
+                bool canReleaseSlide = !crouchPressed && slideTimer >= slideMinDuration;
+                if (!isGrounded || isRecovering || canReleaseSlide || horizontalVelocity.magnitude <= slideStopSpeed)
                 {
+                    if (!isGrounded)
+                    {
+                        slidOffLedge = true;
+                    }
                     isSliding = false;
                     slideCooldownTimer = slideCooldown;
                     if (isGrounded && (crouchPressed || !CanStandUp()))
@@ -66,10 +75,12 @@ namespace ProjectAscent.Player
             {
                 isSliding = true;
                 isCrouching = true;
+                slideTimer = 0f;
 
                 float speed = horizontalVelocity.magnitude;
+                float sprintFactor = Mathf.InverseLerp(runSpeed, sprintSpeed, speed);
                 float maxSlideSpeed = sprintSpeed + slideBoost;
-                float boosted = Mathf.Min(speed + slideBoost, maxSlideSpeed);
+                float boosted = Mathf.Min(speed + slideBoost * sprintFactor, maxSlideSpeed);
                 if (speed > 0.01f)
                 {
                     horizontalVelocity *= boosted / speed;
@@ -95,7 +106,7 @@ namespace ProjectAscent.Player
             airSpeedLimit = Mathf.Max(runSpeed, horizontalVelocity.magnitude);
         }
 
-        void UpdateCapsuleHeight(float dt)
+        void UpdateCapsuleHeight()
         {
             float targetHeight = standingHeight;
             if (isCrouching || isSliding)
@@ -103,8 +114,11 @@ namespace ProjectAscent.Player
                 targetHeight = crouchHeight;
             }
 
-            controller.height = Mathf.Lerp(controller.height, targetHeight, 1f - Mathf.Exp(-heightTransitionSpeed * dt));
-            controller.center = new Vector3(0f, controller.height * 0.5f + controller.skinWidth, 0f);
+            if (Mathf.Abs(controller.height - targetHeight) > 0.001f)
+            {
+                controller.height = targetHeight;
+                controller.center = new Vector3(0f, targetHeight * 0.5f + controller.skinWidth, 0f);
+            }
         }
 
         bool CanStandUp()
