@@ -66,7 +66,7 @@ namespace ProjectAscent.Player
             MovementState state = movement.CurrentState;
             animator.SetFloat(SpeedHash, movement.Speed);
             animator.SetFloat(VerticalSpeedHash, movement.VerticalSpeed);
-            animator.SetBool(IsGroundedHash, movement.IsGrounded);
+            animator.SetBool(IsGroundedHash, movement.IsGrounded || movement.IsWallRunning);
             animator.SetBool(IsCrouchingHash, state == MovementState.Crouching);
             animator.SetBool(IsSlidingHash, state == MovementState.Sliding);
             animator.SetBool(IsLedgeHangingHash, state == MovementState.LedgeHanging);

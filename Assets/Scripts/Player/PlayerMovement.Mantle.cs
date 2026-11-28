@@ -72,6 +72,11 @@ namespace ProjectAscent.Player
             }
             intoWall.Normalize();
 
+            if (Vector3.Dot(transform.forward, intoWall) < 0.5f)
+            {
+                return false;
+            }
+
             Vector3 downOrigin = new Vector3(wallHit.point.x, transform.position.y + mantleMaxClimbHeight + 0.1f, wallHit.point.z) + intoWall * mantleForwardOffset;
             float downDistance = mantleMaxClimbHeight - mantleMinClimbHeight + 0.25f;
             RaycastHit topHit;

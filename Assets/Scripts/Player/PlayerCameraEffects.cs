@@ -67,6 +67,11 @@ namespace ProjectAscent.Player
         [SerializeField, Min(0f)] float strafeTiltAngle = 1.2f;
         [SerializeField, Min(0f)] float strafeTiltSmoothing = 10f;
 
+        [SerializeField, Min(0f)] float wallRunTiltAngle = 14f;
+        [SerializeField, Min(0f)] float wallRunTiltSmoothing = 14f;
+        [SerializeField, Min(0f)] float wallRunFovKick = 5f;
+        [SerializeField, Min(0f)] float wallRunFovSmoothing = 10f;
+
         [SerializeField, Range(0f, 1f)] float sprintVignetteIntensity = 0.25f;
         [SerializeField, Range(0.01f, 1f)] float vignetteSmoothness = 0.45f;
 
@@ -103,6 +108,8 @@ namespace ProjectAscent.Player
         Vector3 lastVelocity;
         float currentLean;
         float currentStrafeTilt;
+        float currentWallTilt;
+        float currentWallFov;
         float currentVignette;
         float dotPulse;
 
@@ -226,10 +233,12 @@ namespace ProjectAscent.Player
             float turnLean = UpdateTurnLean(dt);
             float strafeTilt = UpdateStrafeTilt(dt);
             float slideTilt = UpdateSlideTilt(dt);
+            float wallTilt = UpdateWallRunTilt(dt);
+            float wallFov = UpdateWallRunFov(dt);
             float slidePitch = UpdateSlidePitch(dt);
             UpdateVignetteAndDot(dt);
 
-            cam.fieldOfView = baseFov + sprintFov + slideFov + fallFov;
+            cam.fieldOfView = baseFov + sprintFov + slideFov + fallFov + wallFov;
 
             Vector3 totalPosition = bobOffset + shakeOffset + slideRumble + Vector3.up * (dip + sprintDrop + crouchDrop);
             Vector3 localOffset = totalPosition;
@@ -240,8 +249,30 @@ namespace ProjectAscent.Player
             transform.localPosition = basePosition + localOffset;
 
             float totalPitch = -dip * landingPitchPerMeter + jumpKick + currentMantlePitch + slidePitch;
-            float totalRoll = turnLean + strafeTilt + slideTilt + bobRoll + currentMantleRoll;
+            float totalRoll = turnLean + strafeTilt + slideTilt + wallTilt + bobRoll + currentMantleRoll;
             transform.localRotation = Quaternion.Euler(totalPitch, 0f, totalRoll);
+        }
+
+        float UpdateWallRunTilt(float dt)
+        {
+            float target = 0f;
+            if (movement.IsWallRunning)
+            {
+                target = movement.WallRunSide * wallRunTiltAngle;
+            }
+            currentWallTilt = Smooth(currentWallTilt, target, wallRunTiltSmoothing, dt);
+            return currentWallTilt;
+        }
+
+        float UpdateWallRunFov(float dt)
+        {
+            float target = 0f;
+            if (movement.IsWallRunning)
+            {
+                target = wallRunFovKick;
+            }
+            currentWallFov = Smooth(currentWallFov, target, wallRunFovSmoothing, dt);
+            return currentWallFov;
         }
 
         static float Smooth(float current, float target, float speed, float dt)
@@ -308,14 +339,15 @@ namespace ProjectAscent.Player
             }
 
             float sprint = movement.SprintRatio;
+            bool canBob = (movement.IsGrounded || movement.IsWallRunning) && !movement.IsSliding && !movement.IsLedgeHanging && !movement.IsMantling;
             float targetWeight = 0f;
-            if (movement.IsGrounded && !movement.IsSliding && !movement.IsLedgeHanging && !movement.IsMantling)
+            if (canBob)
             {
                 targetWeight = movement.RunRatio;
             }
             bobWeight = Smooth(bobWeight, targetWeight, bobBlendSpeed, dt);
 
-            if (movement.IsGrounded && !movement.IsSliding && !movement.IsLedgeHanging && !movement.IsMantling && movement.Speed > 0.05f)
+            if (canBob && movement.Speed > 0.05f)
             {
                 float stepRate = Mathf.Lerp(walkStepRate, sprintStepRate, sprint);
                 bobPhase = (bobPhase + stepRate * Mathf.PI * dt) % (Mathf.PI * 2f);

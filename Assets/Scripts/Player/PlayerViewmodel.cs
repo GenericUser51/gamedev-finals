@@ -126,9 +126,13 @@ namespace ProjectAscent.Player
             mantleBlend = Smooth(mantleBlend, targetMantle, mantleSpeed, dt);
             landDip = Smooth(landDip, 0f, 12f, dt);
 
-            float groundWeight = Mathf.Clamp01(1f - slideBlend - airBlend - mantleBlend);
+            float strideWeight = Mathf.Clamp01(1f - slideBlend - airBlend - mantleBlend);
             float sprintRatio = movement.SprintRatio;
-            float targetRun = Mathf.Clamp01(movement.RunAboveWalkRatio * 0.65f + sprintRatio * 0.45f) * groundWeight;
+            float targetRun = Mathf.Clamp01(movement.RunAboveWalkRatio * 0.65f + sprintRatio * 0.45f) * strideWeight;
+            if (state == MovementState.WallRunning)
+            {
+                targetRun = Mathf.Max(targetRun, 0.85f * strideWeight);
+            }
             runBlend = Smooth(runBlend, targetRun, 10f, dt);
 
             float pumpRate = Mathf.Lerp(runPumpRate, sprintPumpRate, sprintRatio);

@@ -11,7 +11,8 @@ namespace ProjectAscent.Player
         Crouching,
         Sliding,
         LedgeHanging,
-        Mantling
+        Mantling,
+        WallRunning
     }
 
     [RequireComponent(typeof(CharacterController))]
@@ -169,10 +170,29 @@ namespace ProjectAscent.Player
 
             bool landedThisFrame = HandleLanding(isGrounded);
             UpdateTimers(isGrounded, dt);
+            UpdateWallTimers(isGrounded, dt);
 
             bool isRecovering = recoveryTimer > 0f;
+            if (isWallRunning && jumpBufferTimer > 0f)
+            {
+                CurrentState = MovementState.WallRunning;
+                UpdateWallRun(input, dt);
+                return;
+            }
+
             if (TryDetectLedge(input, isGrounded, isRecovering))
             {
+                if (isWallRunning)
+                {
+                    StopWallRun(false);
+                }
+                return;
+            }
+
+            if (isWallRunning || TryStartWallRun(input, isGrounded, isRecovering))
+            {
+                CurrentState = MovementState.WallRunning;
+                UpdateWallRun(input, dt);
                 return;
             }
 
@@ -201,7 +221,10 @@ namespace ProjectAscent.Player
                 verticalSpeed = groundedVerticalSpeed;
             }
 
-            TryJump(isRecovering, landedThisFrame);
+            if (!TryAirWallJump(isGrounded, isRecovering))
+            {
+                TryJump(isRecovering, landedThisFrame);
+            }
             UpdateJumpCut();
             ApplyGravityAndMove(isGrounded, dt);
         }
