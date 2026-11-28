@@ -20,7 +20,7 @@ namespace ProjectAscent.Player
 
         [SerializeField] PlayerMovement movement;
         [SerializeField] Transform lookCamera;
-        [SerializeField] bool hideUpperBodyForFirstPerson = false;
+        [SerializeField] bool isFirstPerson = false;
 
         Animator animator;
         Transform neck;
@@ -32,10 +32,20 @@ namespace ProjectAscent.Player
             neck = FindChildRecursive(transform, NeckBoneName);
             head = FindChildRecursive(transform, HeadBoneName);
 
+            if (isFirstPerson && animator != null)
+            {
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            }
+
             SkinnedMeshRenderer[] renderers = GetComponentsInChildren<SkinnedMeshRenderer>();
             for (int i = 0; i < renderers.Length; i++)
             {
-                if (hideUpperBodyForFirstPerson && renderers[i].name == UpperBodyMeshName)
+                if (isFirstPerson)
+                {
+                    renderers[i].updateWhenOffscreen = true;
+                }
+
+                if (isFirstPerson && renderers[i].name == UpperBodyMeshName)
                 {
                     renderers[i].shadowCastingMode = ShadowCastingMode.ShadowsOnly;
                 }
