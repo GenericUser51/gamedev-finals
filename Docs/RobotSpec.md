@@ -21,8 +21,8 @@ You play as a 1.8 m tall heavy bipedal parkour robot (eye height ~1.65 m, body w
 | Normal landing | -5% speed per meter dropped | Flat landings keep full speed. Only applies above 4.5 m/s fall speed; small step-downs are free. |
 | Hard landing | Drops >4.0 m below takeoff | Keeps 50% speed and triggers 0.25 s recovery (50% speed, no jumping). |
 | Two-Tier Mantle | Quick mantle: 1.5-2.2 m walls (0.22 s). Tall mantle: 2.3 m+ walls (0.30 s) | Hold Space + W mid-air to climb straight over any ledge (1.0 m reach). Hold Space without W on tall walls (2.3 m+) to hang below the lip, then press W/Space to climb or C/S to drop. |
-| Wall-Run | 4.0-11.8 m/s, 8.0 m/s^2 leg drive toward sprint, 0.8 m/s^2 excess drag | Mid-air with W held along a vertical wall (0.62 m reach). Lets rising jumps crest naturally, damps downward fall velocity, and uses speed-based traction (0.08x-0.45x gravity) with free-look up to ~80 deg. Resets fall drop on contact; detaches on A/D away, C, or wall end. |
-| Wall-Jump | 1.6 m height, +1.0 m/s boost (max 11.8 m/s), 6.0 m/s away kick | Press Space during a wall-run (with 0.12 s coyote) to launch in your aim direction with at least ~27 deg wall clearance, or press Space near any tall/side wall for wall-to-wall ascents. Blocks same wall normal until landing or switching walls; yields to Mantle/Ledge-Hang when facing a climbable ledge. |
+| Wall-Run | 4.0-13.2 m/s, 8.0 m/s^2 leg drive toward sprint, 0.8 m/s^2 excess drag | Mid-air with W held along a vertical wall (0.62 m reach). Lets rising jumps crest naturally, damps downward fall velocity, and uses speed-based traction (0.08x-0.45x gravity) with free-look up to ~80 deg. Resets fall drop on contact; detaches on A/D away, C, or wall end. |
+| Wall-Jump | 1.6 m height, +2.0 m/s boost (max 13.2 m/s), 6.0 m/s away kick | Press Space during a wall-run (with 0.1 s coyote) to launch in your aim direction with at least ~27 deg wall clearance, or press Space near any tall/side wall for wall-to-wall ascents. Blocks same wall normal until landing or switching walls; yields to Mantle/Ledge-Hang when facing a climbable ledge. |
 
 ## Level Design Limits
 
