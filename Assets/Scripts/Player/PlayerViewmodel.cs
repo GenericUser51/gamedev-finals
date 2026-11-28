@@ -83,7 +83,6 @@ namespace ProjectAscent.Player
             MovementState state = movement.CurrentState;
             UpdateBlends(state, dt);
 
-            // Calibrated for fixed 58 deg Overlay FOV: idle/walk rests off-screen below bottom edge
             Vector3 leftPos = leftBasePos + new Vector3(0f, -0.22f, -0.08f);
             Vector3 rightPos = rightBasePos + new Vector3(0f, -0.22f, -0.08f);
             Vector3 leftEuler = new Vector3(24f, 0f, 0f);
