@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1628030287994800895}
   - component: {fileID: 1067856831878361495}
   - component: {fileID: 6254437936985789502}
+  - component: {fileID: 6927316358251612589}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -161,10 +162,6 @@ MonoBehaviour:
   wallRunFovSmoothing: 10
   sprintVignetteIntensity: 0.25
   vignetteSmoothness: 0.45
-  showCenterDot: 1
-  centerDotSize: 4
-  dotLandingPulse: 3
-  dotPulseRecovery: 10
 --- !u!114 &6254437936985789502
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -210,6 +207,24 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &6927316358251612589
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2827492405722739286}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3369e91c8307cb4dae3e9868a0474f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectAscent.Player.PlayerCrosshair
+  movement: {fileID: 8373353970063330582}
+  showCenterDot: 1
+  centerDotSize: 4
+  dotLandingPulse: 3
+  dotPulseRecovery: 10
+  landingPulseMinSpeed: 3
 --- !u!1 &4454177529703935072
 GameObject:
   m_ObjectHideFlags: 0

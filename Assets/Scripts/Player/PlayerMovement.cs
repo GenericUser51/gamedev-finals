@@ -16,7 +16,7 @@ namespace ProjectAscent.Player
     }
 
     [RequireComponent(typeof(CharacterController))]
-    public partial class PlayerMovement : MonoBehaviour
+    public class PlayerMovement : MonoBehaviour
     {
         const float DiagonalThreshold = 0.70710678f;
 
@@ -27,54 +27,99 @@ namespace ProjectAscent.Player
         [SerializeField] InputActionReference walkAction;
         [SerializeField] InputActionReference crouchAction;
 
+        readonly Collider[] headroomHits = new Collider[8];
+
         CharacterController controller;
-        Vector3 horizontalVelocity;
-        float verticalSpeed;
-        float airSpeedLimit;
-        float tierSpeed;
-        float lastGroundY;
-        float recoveryTimer;
-        float coyoteTimer;
-        float jumpBufferTimer;
-        bool isJumpHeld;
-        bool wasGrounded;
+        PlayerMovementState activeState;
+        bool movedThisFrame;
+
+        internal GroundedState GroundedState { get; private set; }
+        internal AirborneState AirborneState { get; private set; }
+        internal CrouchState CrouchState { get; private set; }
+        internal SlideState SlideState { get; private set; }
+        internal RecoveringState RecoveringState { get; private set; }
+        internal WallRunState WallRunState { get; private set; }
+        internal LedgeHangState LedgeHangState { get; private set; }
+        internal MantleState MantleState { get; private set; }
+
+        internal MovementConfig Config => config;
+        internal CharacterController Controller => controller;
+
+        internal Vector2 MoveInput;
+        internal Vector3 MoveDirection;
+        internal bool IsSprintHeld;
+        internal bool IsWalkHeld;
+        internal bool IsCrouchHeld;
+        internal bool WasCrouchPressed;
+        internal bool IsJumpHeldInput;
+        internal bool WasJumpPressed;
+        internal bool LandedThisFrame;
+
+        public Vector3 HorizontalVelocity { get; internal set; }
+        public float VerticalSpeed { get; internal set; }
+        internal float AirSpeedLimit;
+        internal float TierSpeed;
+        internal float LastGroundY;
+        internal float RecoveryTimer;
+        internal float CoyoteTimer;
+        internal float JumpBufferTimer;
+        internal float SlideCooldownTimer;
+        internal float LedgeCooldownTimer;
+        internal bool IsJumpHeld;
+        internal bool WasGrounded;
+        internal bool SlidOffLedge;
 
         public event System.Action<float> Landed;
         public event System.Action<float> HardLanded;
         public event System.Action Jumped;
+        public event System.Action SlideStarted;
+        public event System.Action LedgeGrabbed;
+        public event System.Action Mantled;
+        public event System.Action WallJumped;
 
         public MovementState CurrentState { get; private set; }
-        public float Speed => horizontalVelocity.magnitude;
-        public float RunSpeed
+        public float Speed => HorizontalVelocity.magnitude;
+        public float RunSpeed => config.runSpeed;
+        public float SprintSpeed => config.sprintSpeed;
+        public bool IsGrounded => controller != null && controller.enabled && controller.isGrounded;
+        public bool IsCrouching => CurrentState == MovementState.Crouching;
+        public bool IsSliding => CurrentState == MovementState.Sliding;
+        public bool IsLedgeHanging => CurrentState == MovementState.LedgeHanging;
+        public bool IsMantling => CurrentState == MovementState.Mantling;
+        public bool IsWallRunning => CurrentState == MovementState.WallRunning;
+        public float RunAboveWalkRatio => Mathf.InverseLerp(config.walkSpeed, config.runSpeed, Speed);
+        public float SprintRatio => Mathf.InverseLerp(config.runSpeed, config.sprintSpeed, Speed);
+        public float Gravity => -2f * config.standingJumpHeight / (config.jumpApexTime * config.jumpApexTime);
+
+        public int WallRunSide
         {
             get
             {
-                if (config == null)
+                if (WallRunState == null)
                 {
-                    return 6.5f;
+                    return 0;
                 }
-                return config.runSpeed;
+                return WallRunState.WallRunSide;
             }
         }
 
-        public float SprintSpeed
+        public float MantleProgress
         {
             get
             {
-                if (config == null)
+                if (MantleState == null)
                 {
-                    return 9.8f;
+                    return 0f;
                 }
-                return config.sprintSpeed;
+                return MantleState.Progress;
             }
         }
-        public float VerticalSpeed => verticalSpeed;
 
         public float WalkRatio
         {
             get
             {
-                if (config == null || config.walkSpeed <= 0f)
+                if (config.walkSpeed <= 0f)
                 {
                     return 0f;
                 }
@@ -86,7 +131,7 @@ namespace ProjectAscent.Player
         {
             get
             {
-                if (config == null || config.runSpeed <= 0f)
+                if (config.runSpeed <= 0f)
                 {
                     return 0f;
                 }
@@ -94,49 +139,39 @@ namespace ProjectAscent.Player
             }
         }
 
-        public float RunAboveWalkRatio
+        public float HeightRatio
         {
             get
             {
-                if (config == null)
+                if (controller == null)
                 {
-                    return 0f;
+                    return 1f;
                 }
-                return Mathf.InverseLerp(config.walkSpeed, config.runSpeed, Speed);
-            }
-        }
-
-        public float SprintRatio
-        {
-            get
-            {
-                if (config == null)
-                {
-                    return 0f;
-                }
-                return Mathf.InverseLerp(config.runSpeed, config.sprintSpeed, Speed);
-            }
-        }
-
-        public bool IsGrounded => controller != null && controller.enabled && controller.isGrounded;
-        public Vector3 HorizontalVelocity => horizontalVelocity;
-
-        public float Gravity
-        {
-            get
-            {
-                if (config == null)
-                {
-                    return -27.7f;
-                }
-                return -2f * config.standingJumpHeight / (config.jumpApexTime * config.jumpApexTime);
+                return Mathf.InverseLerp(config.crouchHeight, config.standingHeight, controller.height);
             }
         }
 
         void Awake()
         {
             controller = GetComponent<CharacterController>();
-            lastGroundY = transform.position.y;
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<MovementConfig>();
+            }
+
+            GroundedState = new GroundedState(this);
+            AirborneState = new AirborneState(this);
+            CrouchState = new CrouchState(this);
+            SlideState = new SlideState(this);
+            RecoveringState = new RecoveringState(this);
+            WallRunState = new WallRunState(this);
+            LedgeHangState = new LedgeHangState(this);
+            MantleState = new MantleState(this);
+
+            LastGroundY = transform.position.y;
+            activeState = GroundedState;
+            CurrentState = activeState.StateType;
+            activeState.Enter();
         }
 
         void OnEnable()
@@ -164,196 +199,138 @@ namespace ProjectAscent.Player
         void Update()
         {
             float dt = Time.deltaTime;
-            if (dt <= 0f || config == null)
+            if (dt <= 0f)
             {
                 return;
             }
 
-            Vector2 input = moveAction.action.ReadValue<Vector2>();
-            if (isMantling)
+            ReadInputs();
+
+            if (activeState.UsesCharacterController)
             {
-                CurrentState = MovementState.Mantling;
-                UpdateMantle(input, dt);
-                return;
+                bool isGrounded = controller.isGrounded;
+                LandedThisFrame = HandleLanding(isGrounded);
+                UpdateTimers(isGrounded, dt);
+                WallRunState.UpdateWallTimers(isGrounded, dt);
             }
 
-            if (isLedgeHanging)
-            {
-                CurrentState = MovementState.LedgeHanging;
-                UpdateLedgeHang(input, dt);
-                return;
-            }
+            movedThisFrame = false;
+            PlayerMovementState before = activeState;
+            activeState.Tick(dt);
 
-            Vector3 direction = ReadMoveDirection(input);
-            bool isGrounded = controller.isGrounded;
-
-            bool landedThisFrame = HandleLanding(isGrounded);
-            UpdateTimers(isGrounded, dt);
-            UpdateWallTimers(isGrounded, dt);
-
-            bool isRecovering = recoveryTimer > 0f;
-            if (isWallRunning && jumpBufferTimer > 0f)
+            if (!movedThisFrame && activeState != before && activeState.UsesCharacterController)
             {
-                CurrentState = MovementState.WallRunning;
-                UpdateWallRun(input, dt);
-                return;
-            }
-
-            if (TryDetectLedge(input, isGrounded, isRecovering))
-            {
-                if (isWallRunning)
-                {
-                    StopWallRun(false);
-                }
-                return;
-            }
-
-            if (isWallRunning || TryStartWallRun(input, isGrounded, isRecovering))
-            {
-                CurrentState = MovementState.WallRunning;
-                UpdateWallRun(input, dt);
-                return;
-            }
-
-            UpdateCrouchAndSlide(isGrounded, isRecovering, dt);
-            UpdateCapsuleHeight();
-            UpdateCurrentState(isGrounded, isRecovering);
-
-            if (isGrounded)
-            {
-                if (isSliding)
-                {
-                    UpdateSlideMovement(dt);
-                }
-                else
-                {
-                    UpdateGroundMovement(input, direction, isRecovering, dt);
-                }
-            }
-            else
-            {
-                UpdateAirMovement(direction, dt);
-            }
-
-            if (isGrounded && verticalSpeed < 0f)
-            {
-                verticalSpeed = config.groundedVerticalSpeed;
-            }
-
-            if (!TryAirWallJump(isGrounded, isRecovering))
-            {
-                TryJump(isRecovering, landedThisFrame);
-            }
-            UpdateJumpCut();
-            ApplyGravityAndMove(isGrounded, dt);
-        }
-
-        void UpdateCurrentState(bool isGrounded, bool isRecovering)
-        {
-            if (!isGrounded)
-            {
-                CurrentState = MovementState.Airborne;
-            }
-            else if (isRecovering)
-            {
-                CurrentState = MovementState.Recovering;
-            }
-            else if (isSliding)
-            {
-                CurrentState = MovementState.Sliding;
-            }
-            else if (isCrouching)
-            {
-                CurrentState = MovementState.Crouching;
-            }
-            else
-            {
-                CurrentState = MovementState.Grounded;
+                activeState.Tick(dt);
             }
         }
 
-        Vector3 ReadMoveDirection(Vector2 input)
+        internal void SwitchState(PlayerMovementState next)
         {
-            Vector3 direction = transform.right * input.x + transform.forward * input.y;
+            if (activeState == next)
+            {
+                return;
+            }
+
+            if (activeState != null)
+            {
+                activeState.Exit();
+            }
+
+            activeState = next;
+            CurrentState = activeState.StateType;
+            activeState.Enter();
+        }
+
+        void ReadInputs()
+        {
+            MoveInput = moveAction.action.ReadValue<Vector2>();
+            Vector3 direction = transform.right * MoveInput.x + transform.forward * MoveInput.y;
             if (direction.sqrMagnitude > 1f)
             {
                 direction.Normalize();
             }
-            return direction;
+            MoveDirection = direction;
+
+            IsSprintHeld = sprintAction.action.IsPressed();
+            IsWalkHeld = walkAction.action.IsPressed();
+            IsCrouchHeld = crouchAction.action.IsPressed();
+            WasCrouchPressed = crouchAction.action.WasPressedThisFrame();
+            IsJumpHeldInput = jumpAction.action.IsPressed();
+            WasJumpPressed = jumpAction.action.WasPressedThisFrame();
         }
 
         bool HandleLanding(bool isGrounded)
         {
-            bool landedThisFrame = isGrounded && !wasGrounded;
+            bool landedThisFrame = isGrounded && !WasGrounded;
             if (landedThisFrame)
             {
-                float fallSpeed = -verticalSpeed;
+                float fallSpeed = -VerticalSpeed;
                 Landed?.Invoke(fallSpeed);
 
-                float drop = lastGroundY - transform.position.y;
+                float drop = LastGroundY - transform.position.y;
                 if (drop > config.hardLandingDrop)
                 {
-                    horizontalVelocity *= config.hardLandingSpeedKept;
-                    recoveryTimer = config.landingRecoveryTime;
+                    HorizontalVelocity *= config.hardLandingSpeedKept;
+                    RecoveryTimer = config.landingRecoveryTime;
                     HardLanded?.Invoke(fallSpeed);
                 }
                 else if (fallSpeed > config.landingLossMinFallSpeed)
                 {
                     float kept = 1f - config.landingSpeedLoss - Mathf.Max(0f, drop) * config.dropSpeedLossPerMeter;
-                    horizontalVelocity *= Mathf.Clamp01(kept);
+                    HorizontalVelocity *= Mathf.Clamp01(kept);
                 }
             }
 
             if (isGrounded)
             {
-                lastGroundY = transform.position.y;
+                LastGroundY = transform.position.y;
+                SlidOffLedge = false;
             }
-            wasGrounded = isGrounded;
+            WasGrounded = isGrounded;
             return landedThisFrame;
         }
 
         void UpdateTimers(bool isGrounded, float dt)
         {
-            if (recoveryTimer > 0f)
+            if (RecoveryTimer > 0f)
             {
-                recoveryTimer -= dt;
+                RecoveryTimer -= dt;
             }
 
-            if (!isSliding && slideCooldownTimer > 0f)
+            if (!IsSliding && SlideCooldownTimer > 0f)
             {
-                slideCooldownTimer -= dt;
+                SlideCooldownTimer -= dt;
             }
 
-            if (ledgeCooldownTimer > 0f)
+            if (LedgeCooldownTimer > 0f)
             {
-                ledgeCooldownTimer -= dt;
+                LedgeCooldownTimer -= dt;
             }
 
             if (isGrounded)
             {
-                coyoteTimer = config.coyoteTime;
+                CoyoteTimer = config.coyoteTime;
             }
-            else if (coyoteTimer > 0f)
+            else if (CoyoteTimer > 0f)
             {
-                coyoteTimer -= dt;
+                CoyoteTimer -= dt;
             }
 
-            if (jumpAction.action.WasPressedThisFrame())
+            if (WasJumpPressed)
             {
-                jumpBufferTimer = config.jumpBufferTime;
+                JumpBufferTimer = config.jumpBufferTime;
             }
-            else if (jumpBufferTimer > 0f)
+            else if (JumpBufferTimer > 0f)
             {
-                jumpBufferTimer -= dt;
+                JumpBufferTimer -= dt;
             }
         }
 
-        void UpdateGroundMovement(Vector2 input, Vector3 direction, bool isRecovering, float dt)
+        internal void UpdateGroundMovement(bool isCrouching, bool isRecovering, float dt)
         {
-            bool isWalking = walkAction.action.IsPressed();
-            bool isSprinting = !isCrouching && !isWalking && sprintAction.action.IsPressed() && input.y >= 0f && input.sqrMagnitude > 0.01f;
+            bool isSprinting = !isCrouching && !IsWalkHeld && IsSprintHeld && MoveInput.y >= 0f && MoveInput.sqrMagnitude > 0.01f;
 
-            float forwardness = Mathf.Clamp01(input.normalized.y / DiagonalThreshold);
+            float forwardness = Mathf.Clamp01(MoveInput.normalized.y / DiagonalThreshold);
             float sprintTarget = config.sprintSpeed * Mathf.Lerp(config.sidewaysSprintMultiplier, 1f, forwardness);
 
             float targetSpeed;
@@ -365,7 +342,7 @@ namespace ProjectAscent.Player
             {
                 targetSpeed = sprintTarget;
             }
-            else if (isWalking)
+            else if (IsWalkHeld)
             {
                 targetSpeed = config.walkSpeed;
             }
@@ -379,20 +356,20 @@ namespace ProjectAscent.Player
                 targetSpeed *= config.recoverySpeedMultiplier;
             }
 
-            tierSpeed = targetSpeed;
-            Vector3 targetVelocity = direction * targetSpeed;
+            TierSpeed = targetSpeed;
+            Vector3 targetVelocity = MoveDirection * targetSpeed;
 
-            if (direction == Vector3.zero || Vector3.Angle(horizontalVelocity, targetVelocity) > config.reverseAngle)
+            if (MoveDirection == Vector3.zero || Vector3.Angle(HorizontalVelocity, targetVelocity) > config.reverseAngle)
             {
-                horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, Vector3.zero, config.groundDeceleration * dt);
+                HorizontalVelocity = Vector3.MoveTowards(HorizontalVelocity, Vector3.zero, config.groundDeceleration * dt);
             }
-            else if (horizontalVelocity.sqrMagnitude < 0.01f)
+            else if (HorizontalVelocity.sqrMagnitude < 0.01f)
             {
-                horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, config.groundAcceleration * dt);
+                HorizontalVelocity = Vector3.MoveTowards(HorizontalVelocity, targetVelocity, config.groundAcceleration * dt);
             }
             else
             {
-                float speed = horizontalVelocity.magnitude;
+                float speed = HorizontalVelocity.magnitude;
                 float desiredSpeed = targetVelocity.magnitude;
                 float speedRatio = Mathf.InverseLerp(config.walkSpeed, config.sprintSpeed, speed);
                 float turnRate = Mathf.Lerp(config.walkTurnRate, config.sprintTurnRate, speedRatio) * Mathf.Deg2Rad;
@@ -414,95 +391,86 @@ namespace ProjectAscent.Player
                     speedRate = config.easeOffDeceleration;
                 }
 
-                Vector3 before = horizontalVelocity;
-                horizontalVelocity = Vector3.RotateTowards(horizontalVelocity, targetVelocity, turnRate * dt, speedRate * dt);
+                Vector3 before = HorizontalVelocity;
+                HorizontalVelocity = Vector3.RotateTowards(HorizontalVelocity, targetVelocity, turnRate * dt, speedRate * dt);
 
-                float newSpeed = horizontalVelocity.magnitude;
+                float newSpeed = HorizontalVelocity.magnitude;
                 if (newSpeed > config.runSpeed)
                 {
-                    float turned = Vector3.Angle(before, horizontalVelocity);
+                    float turned = Vector3.Angle(before, HorizontalVelocity);
                     float excessTurn = turned - config.freeTurnRate * dt;
                     if (excessTurn > 0f)
                     {
                         float momentum = (newSpeed - config.runSpeed) * Mathf.Exp(-config.turnMomentumLoss * excessTurn / 90f);
-                        horizontalVelocity = horizontalVelocity.normalized * (config.runSpeed + momentum);
+                        HorizontalVelocity = HorizontalVelocity.normalized * (config.runSpeed + momentum);
                     }
                 }
             }
 
-            airSpeedLimit = Mathf.Max(config.runSpeed, horizontalVelocity.magnitude);
+            AirSpeedLimit = Mathf.Max(config.runSpeed, HorizontalVelocity.magnitude);
         }
 
-        void UpdateAirMovement(Vector3 direction, float dt)
+        internal void UpdateAirMovement(float dt)
         {
-            if (direction == Vector3.zero)
+            if (MoveDirection == Vector3.zero)
             {
                 return;
             }
 
-            Vector3 targetVelocity = direction * airSpeedLimit;
-            horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, config.airAcceleration * dt);
+            Vector3 targetVelocity = MoveDirection * AirSpeedLimit;
+            HorizontalVelocity = Vector3.MoveTowards(HorizontalVelocity, targetVelocity, config.airAcceleration * dt);
         }
 
-        void TryJump(bool isRecovering, bool landedThisFrame)
+        internal bool TryGroundJump(bool wasSliding)
         {
-            if (jumpBufferTimer <= 0f || coyoteTimer <= 0f || isRecovering)
+            if (JumpBufferTimer <= 0f || CoyoteTimer <= 0f || RecoveryTimer > 0f)
             {
-                return;
+                return false;
             }
 
-            bool wasSliding = isSliding || slidOffLedge;
-            if (isSliding)
-            {
-                isSliding = false;
-                slideCooldownTimer = config.slideCooldown;
-            }
-            slidOffLedge = false;
-            if (CanStandUp())
-            {
-                isCrouching = false;
-            }
+            SlidOffLedge = false;
 
-            float speed = horizontalVelocity.magnitude;
+            float speed = HorizontalVelocity.magnitude;
             float runUp = Mathf.InverseLerp(config.runSpeed, config.sprintSpeed, speed);
             float height = Mathf.Lerp(config.standingJumpHeight, config.sprintJumpHeight, runUp);
-            verticalSpeed = Mathf.Sqrt(2f * height * -Gravity);
+            VerticalSpeed = Mathf.Sqrt(2f * height * -Gravity);
 
             float finalSpeed = speed;
-            if (!landedThisFrame && !wasSliding && speed > 0.01f)
+            if (!LandedThisFrame && !wasSliding && speed > 0.01f)
             {
-                float boostCap = tierSpeed * (1f + config.jumpForwardBoost);
+                float boostCap = TierSpeed * (1f + config.jumpForwardBoost);
                 finalSpeed = Mathf.Max(speed, Mathf.Min(speed * (1f + config.jumpForwardBoost), boostCap));
-                horizontalVelocity *= finalSpeed / speed;
+                HorizontalVelocity *= finalSpeed / speed;
             }
 
-            airSpeedLimit = Mathf.Max(airSpeedLimit, finalSpeed);
-            isJumpHeld = true;
-            jumpBufferTimer = 0f;
-            coyoteTimer = 0f;
+            AirSpeedLimit = Mathf.Max(AirSpeedLimit, finalSpeed);
+            IsJumpHeld = true;
+            JumpBufferTimer = 0f;
+            CoyoteTimer = 0f;
             Jumped?.Invoke();
+            return true;
         }
 
-        void UpdateJumpCut()
+        internal void UpdateJumpCut()
         {
-            if (isJumpHeld && (!jumpAction.action.IsPressed() || verticalSpeed <= 0f))
+            if (IsJumpHeld && (!IsJumpHeldInput || VerticalSpeed <= 0f))
             {
-                if (verticalSpeed > 0f)
+                if (VerticalSpeed > 0f)
                 {
-                    verticalSpeed *= config.jumpCutMultiplier;
+                    VerticalSpeed *= config.jumpCutMultiplier;
                 }
-                isJumpHeld = false;
+                IsJumpHeld = false;
             }
         }
 
-        void ApplyGravityAndMove(bool isGrounded, float dt)
+        internal void ApplyGravityAndMove(bool isGrounded, float dt)
         {
-            float startVerticalSpeed = verticalSpeed;
-            if (!isGrounded || verticalSpeed > 0f)
+            float startVerticalSpeed = VerticalSpeed;
+            if (!isGrounded || VerticalSpeed > 0f)
             {
                 float baseGravity = Gravity;
                 float appliedGravity;
-                if (verticalSpeed > 0f)
+                if (VerticalSpeed > 0f)
                 {
                     appliedGravity = baseGravity;
                 }
@@ -510,22 +478,65 @@ namespace ProjectAscent.Player
                 {
                     appliedGravity = baseGravity * config.fallGravityMultiplier;
                 }
-                verticalSpeed += appliedGravity * dt;
+                VerticalSpeed += appliedGravity * dt;
             }
-            float averageVerticalSpeed = (startVerticalSpeed + verticalSpeed) * 0.5f;
+            float averageVerticalSpeed = (startVerticalSpeed + VerticalSpeed) * 0.5f;
 
-            Vector3 velocity = horizontalVelocity + Vector3.up * averageVerticalSpeed;
+            Vector3 velocity = HorizontalVelocity + Vector3.up * averageVerticalSpeed;
             CollisionFlags flags = controller.Move(velocity * dt);
+            movedThisFrame = true;
 
-            if ((flags & CollisionFlags.Above) != 0 && verticalSpeed > 0f)
+            if ((flags & CollisionFlags.Above) != 0 && VerticalSpeed > 0f)
             {
-                verticalSpeed = 0f;
+                VerticalSpeed = 0f;
             }
         }
 
+        internal void SetCapsuleHeight(float targetHeight)
+        {
+            if (controller == null)
+            {
+                return;
+            }
+
+            if (targetHeight > controller.height + 0.001f && !CanStandUp())
+            {
+                targetHeight = config.crouchHeight;
+            }
+
+            if (Mathf.Abs(controller.height - targetHeight) > 0.001f)
+            {
+                controller.height = targetHeight;
+                controller.center = new Vector3(0f, targetHeight * 0.5f + controller.skinWidth, 0f);
+            }
+        }
+
+        internal bool CanStandUp()
+        {
+            float radius = controller.radius * 0.9f;
+            Vector3 bottom = transform.position + Vector3.up * (config.crouchHeight + radius + controller.skinWidth);
+            Vector3 top = transform.position + Vector3.up * (config.standingHeight - radius + controller.skinWidth);
+            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, headroomHits, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (headroomHits[i] != controller)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        internal void MarkMoved() { movedThisFrame = true; }
+        internal void NotifyJumped() { Jumped?.Invoke(); }
+        internal void NotifySlideStarted() { SlideStarted?.Invoke(); }
+        internal void NotifyLedgeGrabbed() { LedgeGrabbed?.Invoke(); }
+        internal void NotifyMantled() { Mantled?.Invoke(); }
+        internal void NotifyWallJumped() { WallJumped?.Invoke(); }
+
         void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            if (isMantling || isLedgeHanging || isWallRunning)
+            if (IsMantling || IsLedgeHanging || IsWallRunning)
             {
                 return;
             }
@@ -535,20 +546,20 @@ namespace ProjectAscent.Player
                 return;
             }
 
-            float speed = horizontalVelocity.magnitude;
+            float speed = HorizontalVelocity.magnitude;
             if (speed < 0.01f)
             {
                 return;
             }
 
-            Vector3 wallNormal = new Vector3(hit.normal.x, 0f, hit.normal.z);
-            if (wallNormal.sqrMagnitude < 0.01f)
+            Vector3 hitNormal = new Vector3(hit.normal.x, 0f, hit.normal.z);
+            if (hitNormal.sqrMagnitude < 0.01f)
             {
                 return;
             }
-            wallNormal.Normalize();
+            hitNormal.Normalize();
 
-            float intoWall = Vector3.Dot(horizontalVelocity / speed, -wallNormal);
+            float intoWall = Vector3.Dot(HorizontalVelocity / speed, -hitNormal);
             if (intoWall <= 0f)
             {
                 return;
@@ -560,14 +571,14 @@ namespace ProjectAscent.Player
                 grazeLimit = 0.65f;
             }
 
-            Vector3 alongWall = Vector3.ProjectOnPlane(horizontalVelocity, wallNormal);
+            Vector3 alongWall = Vector3.ProjectOnPlane(HorizontalVelocity, hitNormal);
             if (intoWall < grazeLimit && alongWall.sqrMagnitude > 0.01f)
             {
-                horizontalVelocity = alongWall.normalized * speed;
+                HorizontalVelocity = alongWall.normalized * speed;
             }
             else
             {
-                horizontalVelocity = alongWall;
+                HorizontalVelocity = alongWall;
             }
         }
     }

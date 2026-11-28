@@ -75,11 +75,6 @@ namespace ProjectAscent.Player
         [SerializeField, Range(0f, 1f)] float sprintVignetteIntensity = 0.25f;
         [SerializeField, Range(0.01f, 1f)] float vignetteSmoothness = 0.45f;
 
-        [SerializeField] bool showCenterDot = true;
-        [SerializeField, Min(1f)] float centerDotSize = 4f;
-        [SerializeField, Min(0f)] float dotLandingPulse = 3f;
-        [SerializeField, Min(0f)] float dotPulseRecovery = 10f;
-
         Camera cam;
         Volume vignetteVolume;
         VolumeProfile vignetteProfile;
@@ -111,7 +106,6 @@ namespace ProjectAscent.Player
         float currentWallTilt;
         float currentWallFov;
         float currentVignette;
-        float dotPulse;
 
         void Awake()
         {
@@ -180,13 +174,11 @@ namespace ProjectAscent.Player
 
             float impact = fallSpeed + movement.Speed * landingDipSpeedInfluence;
             dipVelocity -= impact * landingDipStrength;
-            dotPulse = Mathf.Max(dotPulse, dotLandingPulse * 0.5f);
         }
 
         void OnHardLanded(float fallSpeed)
         {
             shakeTimer = hardLandingShakeDuration;
-            dotPulse = dotLandingPulse;
         }
 
         void OnJumped()
@@ -236,7 +228,7 @@ namespace ProjectAscent.Player
             float wallTilt = UpdateWallRunTilt(dt);
             float wallFov = UpdateWallRunFov(dt);
             float slidePitch = UpdateSlidePitch(dt);
-            UpdateVignetteAndDot(dt);
+            UpdateVignette(dt);
 
             cam.fieldOfView = baseFov + sprintFov + slideFov + fallFov + wallFov;
 
@@ -498,7 +490,7 @@ namespace ProjectAscent.Player
             return new Vector3(x, y, 0f);
         }
 
-        void UpdateVignetteAndDot(float dt)
+        void UpdateVignette(float dt)
         {
             float targetVignette = movement.SprintRatio * sprintVignetteIntensity;
             if (movement.IsSliding)
@@ -511,28 +503,6 @@ namespace ProjectAscent.Player
                 vignette.intensity.value = currentVignette;
                 vignette.smoothness.value = vignetteSmoothness;
             }
-
-            dotPulse = Smooth(dotPulse, 0f, dotPulseRecovery, dt);
-        }
-
-        void OnGUI()
-        {
-            if (!showCenterDot)
-            {
-                return;
-            }
-
-            float size = centerDotSize + dotPulse;
-            float x = Screen.width * 0.5f;
-            float y = Screen.height * 0.5f;
-            float half = size * 0.5f;
-
-            Color previous = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.5f);
-            GUI.DrawTexture(new Rect(x - half - 1f, y - half - 1f, size + 2f, size + 2f), Texture2D.whiteTexture);
-            GUI.color = new Color(1f, 1f, 1f, 0.85f);
-            GUI.DrawTexture(new Rect(x - half, y - half, size, size), Texture2D.whiteTexture);
-            GUI.color = previous;
         }
     }
 }
