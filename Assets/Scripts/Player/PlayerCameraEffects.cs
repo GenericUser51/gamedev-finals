@@ -10,70 +10,7 @@ namespace ProjectAscent.Player
         const float MaxSpringStep = 1f / 60f;
 
         [SerializeField] PlayerMovement movement;
-
-        [SerializeField, Min(0f)] float sprintFovKick = 8f;
-        [SerializeField, Min(0f)] float fovSmoothing = 6f;
-
-        [SerializeField, Min(0f)] float sprintHeadDrop = 0.08f;
-        [SerializeField, Min(0f)] float sprintDropSmoothing = 8f;
-
-        [SerializeField, Min(0f)] float crouchCameraDrop = 0.75f;
-        [SerializeField, Min(0f)] float crouchDropSmoothing = 14f;
-        [SerializeField, Min(0f)] float slideFovKick = 5f;
-        [SerializeField, Min(0f)] float slideTiltAngle = 4f;
-        [SerializeField, Min(0f)] float slideTiltSmoothing = 10f;
-        [SerializeField, Min(0f)] float slideEntryDip = 3.2f;
-        [SerializeField, Min(0f)] float slidePitchAngle = 3f;
-        [SerializeField, Min(0f)] float slideRumbleIntensity = 0.006f;
-
-        [SerializeField, Min(0f)] float fallFovMinSpeed = 12f;
-        [SerializeField, Min(0f)] float fallFovMaxSpeed = 24f;
-        [SerializeField, Min(0f)] float maxFallFovKick = 4f;
-        [SerializeField, Min(0f)] float fallFovSmoothing = 5f;
-
-        [SerializeField, Range(0f, 1f)] float bobStrength = 1f;
-        [SerializeField, Min(0f)] float walkStepRate = 2f;
-        [SerializeField, Min(0f)] float sprintStepRate = 3f;
-        [SerializeField, Min(0f)] float walkBobHeight = 0.015f;
-        [SerializeField, Min(0f)] float sprintBobHeight = 0.03f;
-        [SerializeField, Min(0f)] float bobSway = 0.01f;
-        [SerializeField, Min(0f)] float bobRollAngle = 0.5f;
-        [SerializeField, Min(0f)] float bobBlendSpeed = 10f;
-
-        [SerializeField, Min(0f)] float landingDipStrength = 0.25f;
-        [SerializeField, Min(0f)] float landingDipSpeedInfluence = 0.15f;
-        [SerializeField, Min(0f)] float landingDipMinSpeed = 3f;
-        [SerializeField, Min(0f)] float dipStiffness = 180f;
-        [SerializeField, Range(0f, 1f)] float dipDamping = 1f;
-        [SerializeField, Min(0f)] float landingPitchPerMeter = 25f;
-
-        [SerializeField, Min(0f)] float hardLandingShakeIntensity = 0.03f;
-        [SerializeField, Min(0f)] float hardLandingShakeDuration = 0.16f;
-
-        [SerializeField, Min(0f)] float jumpPitchKick = 2.5f;
-        [SerializeField, Min(0f)] float jumpKickRecovery = 10f;
-        [SerializeField, Min(0f)] float ledgeGrabDip = 3.5f;
-        [SerializeField, Min(0f)] float mantleStartDip = 1.5f;
-        [SerializeField, Min(0f)] float mantlePullPitch = 7f;
-        [SerializeField, Min(0f)] float mantleLiftPitch = 2.5f;
-        [SerializeField, Min(0f)] float mantleRollAngle = 3f;
-        [SerializeField, Min(0f)] float mantleSmoothing = 14f;
-
-        [SerializeField, Range(0f, 1f)] float leanStrength = 1f;
-        [SerializeField, Min(0f)] float leanPerAcceleration = 0.05f;
-        [SerializeField, Min(0f)] float maxLean = 2f;
-        [SerializeField, Min(0f)] float leanSmoothing = 10f;
-
-        [SerializeField, Min(0f)] float strafeTiltAngle = 1.2f;
-        [SerializeField, Min(0f)] float strafeTiltSmoothing = 10f;
-
-        [SerializeField, Min(0f)] float wallRunTiltAngle = 14f;
-        [SerializeField, Min(0f)] float wallRunTiltSmoothing = 14f;
-        [SerializeField, Min(0f)] float wallRunFovKick = 5f;
-        [SerializeField, Min(0f)] float wallRunFovSmoothing = 10f;
-
-        [SerializeField, Range(0f, 1f)] float sprintVignetteIntensity = 0.25f;
-        [SerializeField, Range(0.01f, 1f)] float vignetteSmoothness = 0.45f;
+        [SerializeField] CameraEffectsConfig config;
 
         Camera cam;
         Volume vignetteVolume;
@@ -110,6 +47,10 @@ namespace ProjectAscent.Player
         void Awake()
         {
             cam = GetComponent<Camera>();
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<CameraEffectsConfig>();
+            }
             baseFov = cam.fieldOfView;
             basePosition = transform.localPosition;
             SetupPostProcessingVignette();
@@ -161,45 +102,45 @@ namespace ProjectAscent.Player
             vignetteProfile = ScriptableObject.CreateInstance<VolumeProfile>();
             vignette = vignetteProfile.Add<Vignette>(true);
             vignette.intensity.value = 0f;
-            vignette.smoothness.value = vignetteSmoothness;
+            vignette.smoothness.value = config.vignetteSmoothness;
             vignetteVolume.profile = vignetteProfile;
         }
 
         void OnLanded(float fallSpeed)
         {
-            if (landingDipStrength <= 0f || fallSpeed < landingDipMinSpeed)
+            if (config.landingDipStrength <= 0f || fallSpeed < config.landingDipMinSpeed)
             {
                 return;
             }
 
-            float impact = fallSpeed + movement.Speed * landingDipSpeedInfluence;
-            dipVelocity -= impact * landingDipStrength;
+            float impact = fallSpeed + movement.Speed * config.landingDipSpeedInfluence;
+            dipVelocity -= impact * config.landingDipStrength;
         }
 
         void OnHardLanded(float fallSpeed)
         {
-            shakeTimer = hardLandingShakeDuration;
+            shakeTimer = config.hardLandingShakeDuration;
         }
 
         void OnJumped()
         {
-            currentJumpKick = -jumpPitchKick;
+            currentJumpKick = -config.jumpPitchKick;
         }
 
         void OnLedgeGrabbed()
         {
-            dipVelocity -= ledgeGrabDip;
+            dipVelocity -= config.ledgeGrabDip;
         }
 
         void OnMantled()
         {
             mantleRollSide = -mantleRollSide;
-            dipVelocity -= mantleStartDip;
+            dipVelocity -= config.mantleStartDip;
         }
 
         void OnSlideStarted()
         {
-            dipVelocity -= slideEntryDip;
+            dipVelocity -= config.slideEntryDip;
             slideRumbleTime = 0f;
         }
 
@@ -214,6 +155,7 @@ namespace ProjectAscent.Player
             float sprintFov = UpdateSprintFov(dt);
             float slideFov = UpdateSlideFov(dt);
             float fallFov = UpdateFallFov(dt);
+            float wallFov = UpdateWallRunFov(dt);
             float sprintDrop = UpdateSprintHeadDrop(dt);
             float crouchDrop = UpdateCrouchCameraDrop(dt);
             Vector3 bobOffset = UpdateHeadBob(dt);
@@ -226,7 +168,6 @@ namespace ProjectAscent.Player
             float strafeTilt = UpdateStrafeTilt(dt);
             float slideTilt = UpdateSlideTilt(dt);
             float wallTilt = UpdateWallRunTilt(dt);
-            float wallFov = UpdateWallRunFov(dt);
             float slidePitch = UpdateSlidePitch(dt);
             UpdateVignette(dt);
 
@@ -240,31 +181,9 @@ namespace ProjectAscent.Player
             }
             transform.localPosition = basePosition + localOffset;
 
-            float totalPitch = -dip * landingPitchPerMeter + jumpKick + currentMantlePitch + slidePitch;
+            float totalPitch = -dip * config.landingPitchPerMeter + jumpKick + currentMantlePitch + slidePitch;
             float totalRoll = turnLean + strafeTilt + slideTilt + wallTilt + bobRoll + currentMantleRoll;
             transform.localRotation = Quaternion.Euler(totalPitch, 0f, totalRoll);
-        }
-
-        float UpdateWallRunTilt(float dt)
-        {
-            float target = 0f;
-            if (movement.IsWallRunning)
-            {
-                target = movement.WallRunSide * wallRunTiltAngle;
-            }
-            currentWallTilt = Smooth(currentWallTilt, target, wallRunTiltSmoothing, dt);
-            return currentWallTilt;
-        }
-
-        float UpdateWallRunFov(float dt)
-        {
-            float target = 0f;
-            if (movement.IsWallRunning)
-            {
-                target = wallRunFovKick;
-            }
-            currentWallFov = Smooth(currentWallFov, target, wallRunFovSmoothing, dt);
-            return currentWallFov;
         }
 
         static float Smooth(float current, float target, float speed, float dt)
@@ -274,8 +193,8 @@ namespace ProjectAscent.Player
 
         float UpdateSprintFov(float dt)
         {
-            float target = movement.SprintRatio * sprintFovKick;
-            currentFovKick = Smooth(currentFovKick, target, fovSmoothing, dt);
+            float target = movement.SprintRatio * config.sprintFovKick;
+            currentFovKick = Smooth(currentFovKick, target, config.fovSmoothing, dt);
             return currentFovKick;
         }
 
@@ -284,23 +203,34 @@ namespace ProjectAscent.Player
             float target = 0f;
             if (movement.IsSliding)
             {
-                target = slideFovKick;
+                target = config.slideFovKick;
             }
-            currentSlideFov = Smooth(currentSlideFov, target, fovSmoothing, dt);
+            currentSlideFov = Smooth(currentSlideFov, target, config.fovSmoothing, dt);
             return currentSlideFov;
         }
 
         float UpdateFallFov(float dt)
         {
             float target = 0f;
-            if (!movement.IsGrounded && !movement.IsLedgeHanging && !movement.IsMantling && movement.VerticalSpeed < -fallFovMinSpeed)
+            if (!movement.IsGrounded && !movement.IsLedgeHanging && !movement.IsMantling && movement.VerticalSpeed < -config.fallFovMinSpeed)
             {
-                float fallRatio = Mathf.InverseLerp(fallFovMinSpeed, fallFovMaxSpeed, -movement.VerticalSpeed);
-                target = fallRatio * maxFallFovKick;
+                float fallRatio = Mathf.InverseLerp(config.fallFovMinSpeed, config.fallFovMaxSpeed, -movement.VerticalSpeed);
+                target = fallRatio * config.maxFallFovKick;
             }
 
-            currentFallFov = Smooth(currentFallFov, target, fallFovSmoothing, dt);
+            currentFallFov = Smooth(currentFallFov, target, config.fallFovSmoothing, dt);
             return currentFallFov;
+        }
+
+        float UpdateWallRunFov(float dt)
+        {
+            float target = 0f;
+            if (movement.IsWallRunning)
+            {
+                target = config.wallRunFovKick;
+            }
+            currentWallFov = Smooth(currentWallFov, target, config.wallRunFovSmoothing, dt);
+            return currentWallFov;
         }
 
         float UpdateSprintHeadDrop(float dt)
@@ -308,23 +238,23 @@ namespace ProjectAscent.Player
             float target = 0f;
             if (movement.IsGrounded && !movement.IsCrouching && !movement.IsSliding)
             {
-                target = -sprintHeadDrop * movement.SprintRatio;
+                target = -config.sprintHeadDrop * movement.SprintRatio;
             }
 
-            currentSprintDrop = Smooth(currentSprintDrop, target, sprintDropSmoothing, dt);
+            currentSprintDrop = Smooth(currentSprintDrop, target, config.sprintDropSmoothing, dt);
             return currentSprintDrop;
         }
 
         float UpdateCrouchCameraDrop(float dt)
         {
-            float target = -(1f - movement.HeightRatio) * crouchCameraDrop;
-            currentCrouchDrop = Smooth(currentCrouchDrop, target, crouchDropSmoothing, dt);
+            float target = -(1f - movement.HeightRatio) * config.crouchCameraDrop;
+            currentCrouchDrop = Smooth(currentCrouchDrop, target, config.crouchDropSmoothing, dt);
             return currentCrouchDrop;
         }
 
         Vector3 UpdateHeadBob(float dt)
         {
-            if (bobStrength <= 0f)
+            if (config.bobStrength <= 0f)
             {
                 bobRoll = 0f;
                 return Vector3.zero;
@@ -337,19 +267,19 @@ namespace ProjectAscent.Player
             {
                 targetWeight = movement.RunRatio;
             }
-            bobWeight = Smooth(bobWeight, targetWeight, bobBlendSpeed, dt);
+            bobWeight = Smooth(bobWeight, targetWeight, config.bobBlendSpeed, dt);
 
             if (canBob && movement.Speed > 0.05f)
             {
-                float stepRate = Mathf.Lerp(walkStepRate, sprintStepRate, sprint);
+                float stepRate = Mathf.Lerp(config.walkStepRate, config.sprintStepRate, sprint);
                 bobPhase = (bobPhase + stepRate * Mathf.PI * dt) % (Mathf.PI * 2f);
             }
 
-            float factor = bobWeight * bobStrength;
-            float height = Mathf.Lerp(walkBobHeight, sprintBobHeight, sprint);
+            float factor = bobWeight * config.bobStrength;
+            float height = Mathf.Lerp(config.walkBobHeight, config.sprintBobHeight, sprint);
             float bounce = Mathf.Sin(bobPhase * 2f) * height;
-            float sway = Mathf.Sin(bobPhase) * bobSway;
-            bobRoll = Mathf.Sin(bobPhase) * bobRollAngle * factor;
+            float sway = Mathf.Sin(bobPhase) * config.bobSway;
+            bobRoll = Mathf.Sin(bobPhase) * config.bobRollAngle * factor;
 
             return new Vector3(sway, bounce, 0f) * factor;
         }
@@ -357,12 +287,12 @@ namespace ProjectAscent.Player
         float UpdateLandingDip(float dt)
         {
             float remaining = Mathf.Min(dt, 0.1f);
-            float dampingCoeff = 2f * dipDamping * Mathf.Sqrt(dipStiffness);
+            float dampingCoeff = 2f * config.dipDamping * Mathf.Sqrt(config.dipStiffness);
 
             while (remaining > 0f)
             {
                 float step = Mathf.Min(remaining, MaxSpringStep);
-                float accel = -dipStiffness * dipOffset - dampingCoeff * dipVelocity;
+                float accel = -config.dipStiffness * dipOffset - dampingCoeff * dipVelocity;
                 dipVelocity += accel * step;
                 dipOffset += dipVelocity * step;
                 remaining -= step;
@@ -373,14 +303,14 @@ namespace ProjectAscent.Player
 
         Vector3 UpdateHardLandingShake(float dt)
         {
-            if (shakeTimer <= 0f || hardLandingShakeDuration <= 0f)
+            if (shakeTimer <= 0f || config.hardLandingShakeDuration <= 0f)
             {
                 return Vector3.zero;
             }
 
             shakeTimer = Mathf.Max(0f, shakeTimer - dt);
-            float decay = shakeTimer / hardLandingShakeDuration;
-            float amplitude = hardLandingShakeIntensity * decay;
+            float decay = shakeTimer / config.hardLandingShakeDuration;
+            float amplitude = config.hardLandingShakeIntensity * decay;
             float x = Mathf.Sin(shakeTimer * 85f) * amplitude;
             float y = Mathf.Cos(shakeTimer * 105f) * amplitude;
             return new Vector3(x, y, 0f);
@@ -388,7 +318,7 @@ namespace ProjectAscent.Player
 
         float UpdateJumpKick(float dt)
         {
-            currentJumpKick = Smooth(currentJumpKick, 0f, jumpKickRecovery, dt);
+            currentJumpKick = Smooth(currentJumpKick, 0f, config.jumpKickRecovery, dt);
             return currentJumpKick;
         }
 
@@ -404,18 +334,18 @@ namespace ProjectAscent.Player
                 {
                     float u = t / 0.6f;
                     float wave = Mathf.Sin(u * Mathf.PI);
-                    targetPitch = wave * mantlePullPitch;
-                    targetRoll = wave * mantleRollAngle * mantleRollSide;
+                    targetPitch = wave * config.mantlePullPitch;
+                    targetRoll = wave * config.mantleRollAngle * mantleRollSide;
                 }
                 else
                 {
                     float u = (t - 0.6f) / 0.4f;
-                    targetPitch = -Mathf.Sin(u * Mathf.PI) * mantleLiftPitch;
+                    targetPitch = -Mathf.Sin(u * Mathf.PI) * config.mantleLiftPitch;
                 }
             }
 
-            currentMantlePitch = Smooth(currentMantlePitch, targetPitch, mantleSmoothing, dt);
-            currentMantleRoll = Smooth(currentMantleRoll, targetRoll, mantleSmoothing, dt);
+            currentMantlePitch = Smooth(currentMantlePitch, targetPitch, config.mantleSmoothing, dt);
+            currentMantleRoll = Smooth(currentMantleRoll, targetRoll, config.mantleSmoothing, dt);
         }
 
         float UpdateTurnLean(float dt)
@@ -430,8 +360,8 @@ namespace ProjectAscent.Player
 
             float sidewaysAccel = velocity.magnitude * turnRate;
             float speedScale = movement.RunAboveWalkRatio;
-            float target = Mathf.Clamp(-sidewaysAccel * leanPerAcceleration, -maxLean, maxLean) * leanStrength * speedScale;
-            currentLean = Smooth(currentLean, target, leanSmoothing, dt);
+            float target = Mathf.Clamp(-sidewaysAccel * config.leanPerAcceleration, -config.maxLean, config.maxLean) * config.leanStrength * speedScale;
+            currentLean = Smooth(currentLean, target, config.leanSmoothing, dt);
             return currentLean;
         }
 
@@ -444,8 +374,8 @@ namespace ProjectAscent.Player
                 normalizedStrafe = Mathf.Clamp(strafeSpeed / movement.RunSpeed, -1f, 1f);
             }
             float speedScale = movement.RunAboveWalkRatio;
-            float target = -normalizedStrafe * strafeTiltAngle * leanStrength * speedScale;
-            currentStrafeTilt = Smooth(currentStrafeTilt, target, strafeTiltSmoothing, dt);
+            float target = -normalizedStrafe * config.strafeTiltAngle * config.leanStrength * speedScale;
+            currentStrafeTilt = Smooth(currentStrafeTilt, target, config.strafeTiltSmoothing, dt);
             return currentStrafeTilt;
         }
 
@@ -454,10 +384,21 @@ namespace ProjectAscent.Player
             float target = 0f;
             if (movement.IsSliding)
             {
-                target = slideTiltAngle * leanStrength;
+                target = config.slideTiltAngle * config.leanStrength;
             }
-            currentSlideTilt = Smooth(currentSlideTilt, target, slideTiltSmoothing, dt);
+            currentSlideTilt = Smooth(currentSlideTilt, target, config.slideTiltSmoothing, dt);
             return currentSlideTilt;
+        }
+
+        float UpdateWallRunTilt(float dt)
+        {
+            float target = 0f;
+            if (movement.IsWallRunning)
+            {
+                target = movement.WallRunSide * config.wallRunTiltAngle;
+            }
+            currentWallTilt = Smooth(currentWallTilt, target, config.wallRunTiltSmoothing, dt);
+            return currentWallTilt;
         }
 
         float UpdateSlidePitch(float dt)
@@ -465,15 +406,15 @@ namespace ProjectAscent.Player
             float target = 0f;
             if (movement.IsSliding)
             {
-                target = -slidePitchAngle;
+                target = -config.slidePitchAngle;
             }
-            currentSlidePitch = Smooth(currentSlidePitch, target, slideTiltSmoothing, dt);
+            currentSlidePitch = Smooth(currentSlidePitch, target, config.slideTiltSmoothing, dt);
             return currentSlidePitch;
         }
 
         Vector3 UpdateSlideRumble(float dt)
         {
-            if (!movement.IsSliding || slideRumbleIntensity <= 0f)
+            if (!movement.IsSliding || config.slideRumbleIntensity <= 0f)
             {
                 return Vector3.zero;
             }
@@ -484,7 +425,7 @@ namespace ProjectAscent.Player
             {
                 speedScale = Mathf.Clamp01(movement.Speed / movement.SprintSpeed);
             }
-            float amplitude = slideRumbleIntensity * speedScale;
+            float amplitude = config.slideRumbleIntensity * speedScale;
             float x = Mathf.Sin(slideRumbleTime * 70f) * amplitude;
             float y = Mathf.Cos(slideRumbleTime * 95f) * amplitude;
             return new Vector3(x, y, 0f);
@@ -492,16 +433,16 @@ namespace ProjectAscent.Player
 
         void UpdateVignette(float dt)
         {
-            float targetVignette = movement.SprintRatio * sprintVignetteIntensity;
+            float targetVignette = movement.SprintRatio * config.sprintVignetteIntensity;
             if (movement.IsSliding)
             {
-                targetVignette = sprintVignetteIntensity;
+                targetVignette = config.sprintVignetteIntensity;
             }
-            currentVignette = Smooth(currentVignette, targetVignette, fovSmoothing, dt);
+            currentVignette = Smooth(currentVignette, targetVignette, config.fovSmoothing, dt);
             if (vignette != null)
             {
                 vignette.intensity.value = currentVignette;
-                vignette.smoothness.value = vignetteSmoothness;
+                vignette.smoothness.value = config.vignetteSmoothness;
             }
         }
     }
