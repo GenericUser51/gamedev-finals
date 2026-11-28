@@ -21,7 +21,7 @@ You play as a 1.8 m tall heavy bipedal parkour robot (eye height ~1.65 m, body w
 | Normal landing | Free up to 0.5 m drop; -3% per meter up to 5.5 m | Flat landings and small step-downs keep full speed. Loss rate is derived so 5.5 m landings keep 85%, matching Landing Roll cleanly. |
 | Hard landing | Drops >5.5 m below takeoff | Keeps 50% speed and triggers 0.25 s recovery (50% speed, no jumping). |
 | Landing Roll (C on landing) | Drops 5.5-12.0 m, 0.45 s, 85% speed kept | Press C within 0.35 s before landing or 0.12 s after touchdown to cancel recovery into a tucked roll (min speed derived at ~5.5 m/s) with a 360 deg camera roll. |
-| Two-Tier Mantle | Quick mantle: 2.0-2.8 m walls (0.22 s). Tall mantle: 2.8 m+ walls (0.30 s) | Thresholds derive from sprint jump height. Hold Space + W mid-air to climb over ledges up to ~4.1 m (1.0 m reach). Hold Space without W on tall walls (2.8 m+) to hang, then press W/Space to climb or C/S to drop. |
+| Two-Tier Mantle | Quick mantle: 1.6-2.5 m walls (0.22 s). Tall mantle: 2.5 m+ walls (0.30 s) | Thresholds derive from jump heights. Hold Space + W mid-air to climb over ledges up to ~4.1 m (1.0 m reach). Hold Space without W on tall walls (2.5 m+) to hang, then press W/Space to climb or C/S to drop. |
 | Wall-Run | 4.0-13.8 m/s, 8.0 m/s^2 leg drive toward sprint, 0.8 m/s^2 excess drag | Mid-air with W held along a vertical wall (0.62 m reach, catches falls up to ~15.9 m/s). Lets rising jumps crest naturally, damps fall velocity, and uses speed-based traction (0.08x-0.45x gravity) with free-look up to ~80 deg. Resets fall drop on contact; detaches on A/D away, C, or wall end. |
 | Wall-Jump | 1.7 m height, +2.2 m/s boost (max 13.8 m/s), 6.5 m/s away kick | Press Space during a wall-run (with 0.1 s coyote) to launch in your aim direction with at least ~27 deg wall clearance, or press Space near any tall/side wall for wall-to-wall ascents. Blocks same wall normal until landing or switching walls; yields to Mantle/Ledge-Hang when facing a climbable ledge. |
 
@@ -31,8 +31,8 @@ Use these numbers when placing platforms and gaps in Unity:
 
 | Metric | Value | Notes |
 |---|---|---|
-| Standing / run ledge reach | ~2.0 m | 1.7 m jump + 0.3 m step offset |
-| Sprint ledge reach | ~2.3 m | 2.0 m jump + 0.3 m step offset |
+| Standing / run jump clearance | 1.7 m | Clean mid-air landing height without mantling |
+| Sprint jump clearance | 2.0 m | Clean mid-air landing height without mantling |
 | Max mantle height | ~4.1 m | 2.0 m sprint jump + 2.1 m climb reach |
 | Run gap (edge to edge) | ~5.3 m | ~4.7 m jump distance + 0.6 m body width |
 | Sprint gap (edge to edge) | ~8.3 m | ~7.7 m jump distance + 0.6 m body width |
@@ -46,4 +46,4 @@ Instead of tuning dependent physics thresholds by hand, `MovementConfig` derives
 
 - Gravity (-29.4 m/s^2 rising, -39.7 m/s^2 falling at 1.35x) and takeoff speeds derive from `standingJumpHeight` (1.7 m) and `jumpApexTime` (0.34 s).
 - Landing speed loss per meter derives from `freeDropHeight` (0.5 m), `hardLandingDrop` (5.5 m), and `rollSpeedKept` (85%) so normal landings and landing rolls meet smoothly without gaps.
-- Quick-mantle (2.0 m), ledge-hang (2.8 m), wall-run max catch fall speed (~15.9 m/s), roll minimum speed (~5.5 m/s), air wall-kick floor (6.5 m/s), and fall FOV speed bounds (~13.1-30.9 m/s) all scale automatically when core speeds, jump heights, or drop limits change.
+- Quick-mantle (1.6 m), ledge-hang (2.5 m), wall-run max catch fall speed (~15.9 m/s), roll minimum speed (~5.5 m/s), air wall-kick floor (6.5 m/s), and fall FOV speed bounds (~13.1-30.9 m/s) all scale automatically when core speeds, jump heights, or drop limits change.
