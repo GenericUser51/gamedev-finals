@@ -4,20 +4,19 @@ namespace ProjectAscent.Player
 {
     public partial class PlayerMovement
     {
-        [SerializeField, Min(0.2f)] float wallCheckDistance = 0.62f;
-        [SerializeField, Min(0.2f)] float wallJumpCheckDistance = 0.72f;
+        const float WallCheckDistance = 0.62f;
+        const float WallJumpCheckDistance = 0.72f;
+        const float WallVerticalDamping = 10f;
+        const float WallStickForce = 0.4f;
+
         [SerializeField, Min(1f)] float minWallRunSpeed = 4.0f;
-        [SerializeField, Min(1f)] float maxWallRunSpeed = 11.8f;
+        [SerializeField, Min(1f)] float maxWallRunSpeed = 13.2f;
         [SerializeField, Min(0f)] float wallRunAcceleration = 8.0f;
         [SerializeField, Min(0f)] float wallRunDrag = 0.8f;
-        [SerializeField, Min(0f)] float wallVerticalDamping = 10f;
         [SerializeField, Range(0f, 1f)] float wallMinGravityMultiplier = 0.08f;
         [SerializeField, Range(0f, 1f)] float wallMaxGravityMultiplier = 0.45f;
-        [SerializeField, Min(0f)] float wallStickForce = 0.4f;
-        [SerializeField, Min(0.2f)] float wallJumpHeight = 1.6f;
         [SerializeField, Min(0f)] float wallJumpAwaySpeed = 6.0f;
-        [SerializeField, Min(0f)] float wallJumpForwardBoost = 1.0f;
-        [SerializeField, Min(0f)] float wallCoyoteTime = 0.12f;
+        [SerializeField, Min(0f)] float wallJumpForwardBoost = 2.0f;
 
         bool isWallRunning;
         int wallRunSide;
@@ -117,8 +116,8 @@ namespace ProjectAscent.Player
             {
                 Vector3 right90 = transform.right;
                 Vector3 right45 = (transform.right + transform.forward).normalized;
-                if (CastValidWall(origin, right90, wallCheckDistance, out bestHit) ||
-                    CastValidWall(origin, right45, wallCheckDistance + 0.10f, out bestHit))
+                if (CastValidWall(origin, right90, WallCheckDistance, out bestHit) ||
+                    CastValidWall(origin, right45, WallCheckDistance + 0.10f, out bestHit))
                 {
                     return 1;
                 }
@@ -128,8 +127,8 @@ namespace ProjectAscent.Player
             {
                 Vector3 left90 = -transform.right;
                 Vector3 left45 = (-transform.right + transform.forward).normalized;
-                if (CastValidWall(origin, left90, wallCheckDistance, out bestHit) ||
-                    CastValidWall(origin, left45, wallCheckDistance + 0.10f, out bestHit))
+                if (CastValidWall(origin, left90, WallCheckDistance, out bestHit) ||
+                    CastValidWall(origin, left45, WallCheckDistance + 0.10f, out bestHit))
                 {
                     return -1;
                 }
@@ -164,7 +163,7 @@ namespace ProjectAscent.Player
 
             Vector3 origin = transform.position + Vector3.up * 1.0f;
             RaycastHit hit;
-            if (!Physics.Raycast(origin, -wallNormal, out hit, wallCheckDistance + 0.20f, ~0, QueryTriggerInteraction.Ignore) || Mathf.Abs(hit.normal.y) >= 0.25f)
+            if (!Physics.Raycast(origin, -wallNormal, out hit, WallCheckDistance + 0.20f, ~0, QueryTriggerInteraction.Ignore) || Mathf.Abs(hit.normal.y) >= 0.25f)
             {
                 StopWallRun(true);
                 return;
@@ -208,7 +207,7 @@ namespace ProjectAscent.Player
             // Only damp downward fall velocity so upward jumps still reach natural height onto the wall
             if (verticalSpeed < 0f)
             {
-                float dampFactor = 1f - Mathf.Exp(-wallVerticalDamping * dt);
+                float dampFactor = 1f - Mathf.Exp(-WallVerticalDamping * dt);
                 verticalSpeed = Mathf.Lerp(verticalSpeed, 0f, dampFactor);
             }
 
@@ -220,7 +219,7 @@ namespace ProjectAscent.Player
             }
             verticalSpeed += Gravity * gravScale * dt;
 
-            Vector3 motion = horizontalVelocity - wallNormal * wallStickForce + Vector3.up * verticalSpeed;
+            Vector3 motion = horizontalVelocity - wallNormal * WallStickForce + Vector3.up * verticalSpeed;
             controller.Move(motion * dt);
             lastGroundY = transform.position.y;
 
@@ -312,7 +311,7 @@ namespace ProjectAscent.Player
         {
             horizontalVelocity = launchVelocity;
             airSpeedLimit = Mathf.Max(launchVelocity.magnitude, runSpeed);
-            verticalSpeed = Mathf.Sqrt(-2f * Gravity * wallJumpHeight);
+            verticalSpeed = Mathf.Sqrt(-2f * Gravity * standingJumpHeight);
             lastGroundY = transform.position.y;
             isJumpHeld = true;
             jumpBufferTimer = 0f;
@@ -342,7 +341,7 @@ namespace ProjectAscent.Player
             for (int i = 0; i < dirs.Length; i++)
             {
                 RaycastHit hit;
-                if (Physics.Raycast(origin, dirs[i], out hit, wallJumpCheckDistance, ~0, QueryTriggerInteraction.Ignore))
+                if (Physics.Raycast(origin, dirs[i], out hit, WallJumpCheckDistance, ~0, QueryTriggerInteraction.Ignore))
                 {
                     if (IsValidWall(hit) && hit.distance < bestDist)
                     {
@@ -363,7 +362,7 @@ namespace ProjectAscent.Player
                 lastWallNormal = wallNormal;
                 lastWallForward = wallForward;
                 lastWallSpeed = wallRunSpeed;
-                wallCoyoteTimer = wallCoyoteTime;
+                wallCoyoteTimer = coyoteTime;
             }
 
             isWallRunning = false;
