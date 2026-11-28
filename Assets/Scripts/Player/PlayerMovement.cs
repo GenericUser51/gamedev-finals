@@ -42,7 +42,7 @@ namespace ProjectAscent.Player
         [SerializeField, Min(0f)] float groundAcceleration = 24f;
         [SerializeField, Min(0f)] float groundDeceleration = 30f;
         [SerializeField, Min(0f)] float sprintBuildAcceleration = 5f;
-        [SerializeField, Min(0f)] float easeOffDeceleration = 10f;
+        [SerializeField, Min(0f)] float easeOffDeceleration = 5.5f;
         [SerializeField, Min(0f)] float turnMomentumLoss = 0.25f;
         [SerializeField, Min(0f)] float freeTurnRate = 90f;
         [SerializeField, Min(0f)] float airAcceleration = 14f;
@@ -300,7 +300,7 @@ namespace ProjectAscent.Player
                 recoveryTimer -= dt;
             }
 
-            if (isGrounded && !isSliding && slideCooldownTimer > 0f)
+            if (!isSliding && slideCooldownTimer > 0f)
             {
                 slideCooldownTimer -= dt;
             }
@@ -506,7 +506,7 @@ namespace ProjectAscent.Player
 
         void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            if (isMantling || isLedgeHanging)
+            if (isMantling || isLedgeHanging || isWallRunning)
             {
                 return;
             }
@@ -535,8 +535,14 @@ namespace ProjectAscent.Player
                 return;
             }
 
+            float grazeLimit = 0.5f;
+            if (!controller.isGrounded)
+            {
+                grazeLimit = 0.65f;
+            }
+
             Vector3 alongWall = Vector3.ProjectOnPlane(horizontalVelocity, wallNormal);
-            if (intoWall < 0.5f && alongWall.sqrMagnitude > 0.01f)
+            if (intoWall < grazeLimit && alongWall.sqrMagnitude > 0.01f)
             {
                 horizontalVelocity = alongWall.normalized * speed;
             }

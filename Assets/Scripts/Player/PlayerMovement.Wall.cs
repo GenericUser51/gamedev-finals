@@ -9,7 +9,7 @@ namespace ProjectAscent.Player
         [SerializeField, Min(1f)] float minWallRunSpeed = 4.0f;
         [SerializeField, Min(1f)] float maxWallRunSpeed = 11.8f;
         [SerializeField, Min(0f)] float wallRunAcceleration = 8.0f;
-        [SerializeField, Min(0f)] float wallRunDrag = 1.2f;
+        [SerializeField, Min(0f)] float wallRunDrag = 0.8f;
         [SerializeField, Min(0f)] float wallVerticalDamping = 10f;
         [SerializeField, Range(0f, 1f)] float wallMinGravityMultiplier = 0.08f;
         [SerializeField, Range(0f, 1f)] float wallMaxGravityMultiplier = 0.45f;
@@ -169,6 +169,13 @@ namespace ProjectAscent.Player
             }
 
             wallNormal = hit.normal;
+            Vector3 projectedForward = Vector3.ProjectOnPlane(wallForward, wallNormal);
+            projectedForward.y = 0f;
+            if (projectedForward.sqrMagnitude > 0.001f)
+            {
+                wallForward = projectedForward.normalized;
+            }
+
             // Allow free-look up to ~80 deg away from the wall so you can aim across canyons before jumping
             if (Vector3.Dot(transform.forward, wallForward) < -0.15f)
             {
@@ -176,12 +183,8 @@ namespace ProjectAscent.Player
                 return;
             }
 
-            // Active leg-drive on the wall: accelerates toward run/sprint speed, bleeds excess momentum above sprint
-            float targetWallSpeed = runSpeed;
-            if (sprintAction.action.IsPressed())
-            {
-                targetWallSpeed = sprintSpeed;
-            }
+            // Wall-running is a sprint-tier move: drives toward sprintSpeed automatically, bleeds excess momentum gently
+            float targetWallSpeed = sprintSpeed;
 
             if (wallRunSpeed < targetWallSpeed)
             {
@@ -200,12 +203,19 @@ namespace ProjectAscent.Player
 
             horizontalVelocity = wallForward * wallRunSpeed;
 
-            // Smooth vertical damping (no fake velocity snap) + speed-dependent traction against gravity
-            float dampFactor = 1f - Mathf.Exp(-wallVerticalDamping * dt);
-            verticalSpeed = Mathf.Lerp(verticalSpeed, 0f, dampFactor);
+            // Only damp downward fall velocity so upward jumps still reach natural height onto the wall
+            if (verticalSpeed < 0f)
+            {
+                float dampFactor = 1f - Mathf.Exp(-wallVerticalDamping * dt);
+                verticalSpeed = Mathf.Lerp(verticalSpeed, 0f, dampFactor);
+            }
 
             float grip = Mathf.InverseLerp(minWallRunSpeed, sprintSpeed, wallRunSpeed);
             float gravScale = Mathf.Lerp(wallMaxGravityMultiplier, wallMinGravityMultiplier, grip);
+            if (verticalSpeed > 0f)
+            {
+                gravScale = 0.75f;
+            }
             verticalSpeed += Gravity * gravScale * dt;
 
             Vector3 motion = horizontalVelocity - wallNormal * wallStickForce + Vector3.up * verticalSpeed;

@@ -14,7 +14,7 @@ namespace ProjectAscent.Player
         [SerializeField, Min(0f)] float ledgeGrabCooldown = 0.35f;
         [SerializeField, Min(0.1f)] float quickMantleDuration = 0.22f;
         [SerializeField, Min(0.1f)] float tallMantleDuration = 0.30f;
-        [SerializeField, Min(0f)] float mantleExitSpeed = 4f;
+        [SerializeField, Min(0f)] float mantleExitSpeed = 5.5f;
         [SerializeField, Min(0f)] float mantleForwardOffset = 0.35f;
 
         float ledgeCooldownTimer;
@@ -118,6 +118,7 @@ namespace ProjectAscent.Player
 
             isSliding = false;
             isJumpHeld = false;
+            hasLastWall = false;
             verticalSpeed = 0f;
             jumpBufferTimer = 0f;
             coyoteTimer = 0f;

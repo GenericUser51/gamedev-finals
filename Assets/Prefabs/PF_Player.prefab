@@ -155,6 +155,10 @@ MonoBehaviour:
   leanSmoothing: 10
   strafeTiltAngle: 1.2
   strafeTiltSmoothing: 10
+  wallRunTiltAngle: 14
+  wallRunTiltSmoothing: 14
+  wallRunFovKick: 5
+  wallRunFovSmoothing: 10
   sprintVignetteIntensity: 0.25
   vignetteSmoothness: 0.45
   showCenterDot: 1
@@ -306,7 +310,7 @@ MonoBehaviour:
   ledgeGrabCooldown: 0.35
   quickMantleDuration: 0.22
   tallMantleDuration: 0.3
-  mantleExitSpeed: 4
+  mantleExitSpeed: 5.5
   mantleForwardOffset: 0.35
   crouchSpeed: 2.8
   standingHeight: 1.8
@@ -317,6 +321,20 @@ MonoBehaviour:
   slideFriction: 3
   slideMinDuration: 0.2
   slideCooldown: 0.5
+  wallCheckDistance: 0.62
+  wallJumpCheckDistance: 0.72
+  minWallRunSpeed: 4
+  maxWallRunSpeed: 11.8
+  wallRunAcceleration: 8
+  wallRunDrag: 0.8
+  wallVerticalDamping: 10
+  wallMinGravityMultiplier: 0.08
+  wallMaxGravityMultiplier: 0.45
+  wallStickForce: 0.4
+  wallJumpHeight: 1.6
+  wallJumpAwaySpeed: 6
+  wallJumpForwardBoost: 1
+  wallCoyoteTime: 0.12
   moveAction: {fileID: -1680190386980627800, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   sprintAction: {fileID: -7471211009204490832, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   jumpAction: {fileID: -2099379676528639254, guid: 052faaac586de48259a63d0c4782560b, type: 3}
@@ -336,7 +354,7 @@ MonoBehaviour:
   groundAcceleration: 24
   groundDeceleration: 30
   sprintBuildAcceleration: 5
-  easeOffDeceleration: 10
+  easeOffDeceleration: 5.5
   turnMomentumLoss: 0.25
   freeTurnRate: 90
   airAcceleration: 14
