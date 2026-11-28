@@ -42,6 +42,9 @@ namespace ProjectAscent.Player
         float currentStrafeTilt;
         float currentWallTilt;
         float currentWallFov;
+        float currentRollDrop;
+        float currentRollPitch;
+        float currentRollBank;
         float currentVignette;
 
         void Awake()
@@ -169,11 +172,12 @@ namespace ProjectAscent.Player
             float slideTilt = UpdateSlideTilt(dt);
             float wallTilt = UpdateWallRunTilt(dt);
             float slidePitch = UpdateSlidePitch(dt);
+            UpdateRollCamera(dt);
             UpdateVignette(dt);
 
             cam.fieldOfView = baseFov + sprintFov + slideFov + fallFov + wallFov;
 
-            Vector3 totalPosition = bobOffset + shakeOffset + slideRumble + Vector3.up * (dip + sprintDrop + crouchDrop);
+            Vector3 totalPosition = bobOffset + shakeOffset + slideRumble + Vector3.up * (dip + sprintDrop + crouchDrop + currentRollDrop);
             Vector3 localOffset = totalPosition;
             if (transform.parent != null)
             {
@@ -181,9 +185,28 @@ namespace ProjectAscent.Player
             }
             transform.localPosition = basePosition + localOffset;
 
-            float totalPitch = -dip * config.landingPitchPerMeter + jumpKick + currentMantlePitch + slidePitch;
-            float totalRoll = turnLean + strafeTilt + slideTilt + wallTilt + bobRoll + currentMantleRoll;
+            float totalPitch = -dip * config.landingPitchPerMeter + jumpKick + currentMantlePitch + slidePitch + currentRollPitch;
+            float totalRoll = turnLean + strafeTilt + slideTilt + wallTilt + bobRoll + currentMantleRoll + currentRollBank;
             transform.localRotation = Quaternion.Euler(totalPitch, 0f, totalRoll);
+        }
+
+        void UpdateRollCamera(float dt)
+        {
+            if (movement.IsRolling)
+            {
+                float t = movement.RollProgress;
+                float smoothT = Mathf.SmoothStep(0f, 1f, t);
+                float wave = Mathf.Sin(t * Mathf.PI);
+                currentRollDrop = -wave * config.rollCameraDrop;
+                currentRollPitch = smoothT * config.rollPitchAngle;
+                currentRollBank = wave * config.rollBankAngle;
+            }
+            else
+            {
+                currentRollDrop = Smooth(currentRollDrop, 0f, 16f, dt);
+                currentRollPitch = Smooth(Mathf.DeltaAngle(0f, currentRollPitch), 0f, 16f, dt);
+                currentRollBank = Smooth(currentRollBank, 0f, 16f, dt);
+            }
         }
 
         static float Smooth(float current, float target, float speed, float dt)
@@ -212,9 +235,10 @@ namespace ProjectAscent.Player
         float UpdateFallFov(float dt)
         {
             float target = 0f;
-            if (!movement.IsGrounded && !movement.IsLedgeHanging && !movement.IsMantling && movement.VerticalSpeed < -config.fallFovMinSpeed)
+            float minSpeed = movement.FallFovMinSpeed;
+            if (!movement.IsGrounded && !movement.IsLedgeHanging && !movement.IsMantling && movement.VerticalSpeed < -minSpeed)
             {
-                float fallRatio = Mathf.InverseLerp(config.fallFovMinSpeed, config.fallFovMaxSpeed, -movement.VerticalSpeed);
+                float fallRatio = Mathf.InverseLerp(minSpeed, movement.FallFovMaxSpeed, -movement.VerticalSpeed);
                 target = fallRatio * config.maxFallFovKick;
             }
 
@@ -261,7 +285,7 @@ namespace ProjectAscent.Player
             }
 
             float sprint = movement.SprintRatio;
-            bool canBob = (movement.IsGrounded || movement.IsWallRunning) && !movement.IsSliding && !movement.IsLedgeHanging && !movement.IsMantling;
+            bool canBob = (movement.IsGrounded || movement.IsWallRunning) && !movement.IsSliding && !movement.IsRolling && !movement.IsLedgeHanging && !movement.IsMantling;
             float targetWeight = 0f;
             if (canBob)
             {

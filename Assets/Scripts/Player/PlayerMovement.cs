@@ -12,7 +12,8 @@ namespace ProjectAscent.Player
         Sliding,
         LedgeHanging,
         Mantling,
-        WallRunning
+        WallRunning,
+        Rolling
     }
 
     [RequireComponent(typeof(CharacterController))]
@@ -41,6 +42,7 @@ namespace ProjectAscent.Player
         internal WallRunState WallRunState { get; private set; }
         internal LedgeHangState LedgeHangState { get; private set; }
         internal MantleState MantleState { get; private set; }
+        internal RollState RollState { get; private set; }
 
         internal MovementConfig Config => config;
         internal CharacterController Controller => controller;
@@ -65,6 +67,10 @@ namespace ProjectAscent.Player
         internal float JumpBufferTimer;
         internal float SlideCooldownTimer;
         internal float LedgeCooldownTimer;
+        internal float RollBufferTimer;
+        internal float RollGraceTimer;
+        internal bool PendingRoll;
+        internal Vector3 PreHardLandingVelocity;
         internal bool IsJumpHeld;
         internal bool WasGrounded;
         internal bool SlidOffLedge;
@@ -76,6 +82,7 @@ namespace ProjectAscent.Player
         public event System.Action LedgeGrabbed;
         public event System.Action Mantled;
         public event System.Action WallJumped;
+        public event System.Action Rolled;
 
         public MovementState CurrentState { get; private set; }
         public float Speed => HorizontalVelocity.magnitude;
@@ -87,9 +94,12 @@ namespace ProjectAscent.Player
         public bool IsLedgeHanging => CurrentState == MovementState.LedgeHanging;
         public bool IsMantling => CurrentState == MovementState.Mantling;
         public bool IsWallRunning => CurrentState == MovementState.WallRunning;
+        public bool IsRolling => CurrentState == MovementState.Rolling;
         public float RunAboveWalkRatio => Mathf.InverseLerp(config.walkSpeed, config.runSpeed, Speed);
         public float SprintRatio => Mathf.InverseLerp(config.runSpeed, config.sprintSpeed, Speed);
-        public float Gravity => -2f * config.standingJumpHeight / (config.jumpApexTime * config.jumpApexTime);
+        public float Gravity => config.Gravity;
+        public float FallFovMinSpeed => config.SprintJumpLandingSpeed + 0.5f;
+        public float FallFovMaxSpeed => config.MaxRollLandingSpeed;
 
         public int WallRunSide
         {
@@ -112,6 +122,18 @@ namespace ProjectAscent.Player
                     return 0f;
                 }
                 return MantleState.Progress;
+            }
+        }
+
+        public float RollProgress
+        {
+            get
+            {
+                if (RollState == null)
+                {
+                    return 0f;
+                }
+                return RollState.Progress;
             }
         }
 
@@ -167,6 +189,7 @@ namespace ProjectAscent.Player
             WallRunState = new WallRunState(this);
             LedgeHangState = new LedgeHangState(this);
             MantleState = new MantleState(this);
+            RollState = new RollState(this);
 
             LastGroundY = transform.position.y;
             activeState = GroundedState;
@@ -270,13 +293,26 @@ namespace ProjectAscent.Player
                 float drop = LastGroundY - transform.position.y;
                 if (drop > config.hardLandingDrop)
                 {
-                    HorizontalVelocity *= config.hardLandingSpeedKept;
-                    RecoveryTimer = config.landingRecoveryTime;
-                    HardLanded?.Invoke(fallSpeed);
+                    bool withinRollDrop = drop <= config.rollMaxDrop;
+                    if (withinRollDrop && (RollBufferTimer > 0f || WasCrouchPressed))
+                    {
+                        PendingRoll = true;
+                    }
+                    else
+                    {
+                        PreHardLandingVelocity = HorizontalVelocity;
+                        HorizontalVelocity *= config.hardLandingSpeedKept;
+                        RecoveryTimer = config.landingRecoveryTime;
+                        if (withinRollDrop)
+                        {
+                            RollGraceTimer = config.rollGraceTime;
+                        }
+                        HardLanded?.Invoke(fallSpeed);
+                    }
                 }
-                else if (fallSpeed > config.landingLossMinFallSpeed)
+                else if (drop > config.freeDropHeight)
                 {
-                    float kept = 1f - config.landingSpeedLoss - Mathf.Max(0f, drop) * config.dropSpeedLossPerMeter;
+                    float kept = 1f - (drop - config.freeDropHeight) * config.DropSpeedLossPerMeter;
                     HorizontalVelocity *= Mathf.Clamp01(kept);
                 }
             }
@@ -323,6 +359,20 @@ namespace ProjectAscent.Player
             else if (JumpBufferTimer > 0f)
             {
                 JumpBufferTimer -= dt;
+            }
+
+            if (!isGrounded && WasCrouchPressed)
+            {
+                RollBufferTimer = config.rollBufferTime;
+            }
+            else if (RollBufferTimer > 0f)
+            {
+                RollBufferTimer -= dt;
+            }
+
+            if (RollGraceTimer > 0f)
+            {
+                RollGraceTimer -= dt;
             }
         }
 
@@ -533,6 +583,7 @@ namespace ProjectAscent.Player
         internal void NotifyLedgeGrabbed() { LedgeGrabbed?.Invoke(); }
         internal void NotifyMantled() { Mantled?.Invoke(); }
         internal void NotifyWallJumped() { WallJumped?.Invoke(); }
+        internal void NotifyRolled() { Rolled?.Invoke(); }
 
         void OnControllerColliderHit(ControllerColliderHit hit)
         {

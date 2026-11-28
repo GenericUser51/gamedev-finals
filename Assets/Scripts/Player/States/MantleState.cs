@@ -87,13 +87,13 @@ namespace ProjectAscent.Player
             }
 
             float wallHeight = MeasureWallHeight(topHit.point.y);
-            if (wallHeight < player.Config.quickMantleMinWallHeight)
+            if (wallHeight < player.Config.QuickMantleMinWallHeight)
             {
                 return false;
             }
 
             bool pushingForward = player.MoveInput.y > 0.1f;
-            if (wallHeight < player.Config.hangMinWallHeight && !pushingForward)
+            if (wallHeight < player.Config.HangMinWallHeight && !pushingForward)
             {
                 return false;
             }
@@ -101,12 +101,12 @@ namespace ProjectAscent.Player
             mantleEnd = targetPos;
             mantleForward = intoWall;
 
-            if (wallHeight >= player.Config.hangMinWallHeight && !pushingForward)
+            if (wallHeight >= player.Config.HangMinWallHeight && !pushingForward)
             {
                 Vector3 hangPos = new Vector3(wallHit.point.x, topHit.point.y - player.Config.ledgeHangDrop, wallHit.point.z) - intoWall * player.Config.ledgeHangWallOffset;
                 player.LedgeHangState.BeginHang(hangPos);
             }
-            else if (wallHeight >= player.Config.hangMinWallHeight)
+            else if (wallHeight >= player.Config.HangMinWallHeight)
             {
                 StartClimb(player.Config.tallMantleDuration);
             }
@@ -202,7 +202,7 @@ namespace ProjectAscent.Player
             {
                 return ledgeY - floorHit.point.y;
             }
-            return player.Config.hangMinWallHeight + 1f;
+            return player.Config.HangMinWallHeight + 1f;
         }
     }
 }

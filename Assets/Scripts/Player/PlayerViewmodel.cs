@@ -22,6 +22,7 @@ namespace ProjectAscent.Player
         float slideBlend;
         float airBlend;
         float mantleBlend;
+        float rollBlend;
         float landDip;
         float wallJumpKick;
 
@@ -91,6 +92,7 @@ namespace ProjectAscent.Player
             BlendRunPose(ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
             BlendAirPose(ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
             BlendSlidePose(ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
+            BlendRollPose(ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
             BlendMantlePose(state, ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
 
             leftPos.y += wallJumpKick - landDip;
@@ -122,6 +124,12 @@ namespace ProjectAscent.Player
                 targetMantle = 1f;
             }
 
+            float targetRoll = 0f;
+            if (state == MovementState.Rolling)
+            {
+                targetRoll = 1f;
+            }
+
             float mantleSpeed = smoothing;
             if (targetMantle > mantleBlend)
             {
@@ -131,10 +139,11 @@ namespace ProjectAscent.Player
             slideBlend = Smooth(slideBlend, targetSlide, smoothing, dt);
             airBlend = Smooth(airBlend, targetAir, smoothing, dt);
             mantleBlend = Smooth(mantleBlend, targetMantle, mantleSpeed, dt);
+            rollBlend = Smooth(rollBlend, targetRoll, 20f, dt);
             landDip = Smooth(landDip, 0f, 12f, dt);
             wallJumpKick = Smooth(wallJumpKick, 0f, 10f, dt);
 
-            float strideWeight = Mathf.Clamp01(1f - slideBlend - airBlend - mantleBlend);
+            float strideWeight = Mathf.Clamp01(1f - slideBlend - airBlend - mantleBlend - rollBlend);
             float sprintRatio = movement.SprintRatio;
             float targetRun = Mathf.Clamp01(movement.RunAboveWalkRatio * 0.65f + sprintRatio * 0.45f) * strideWeight;
             if (state == MovementState.WallRunning)
@@ -200,6 +209,16 @@ namespace ProjectAscent.Player
             rightPos = Vector3.Lerp(rightPos, rightSlidePos, slideBlend);
             leftEuler = Vector3.Lerp(leftEuler, new Vector3(16f, 0f, 22f), slideBlend);
             rightEuler = Vector3.Lerp(rightEuler, new Vector3(4f, -10f, -16f), slideBlend);
+        }
+
+        void BlendRollPose(ref Vector3 leftPos, ref Vector3 rightPos, ref Vector3 leftEuler, ref Vector3 rightEuler)
+        {
+            Vector3 leftRollPos = leftBasePos + new Vector3(0.08f, -0.14f, 0.02f);
+            Vector3 rightRollPos = rightBasePos + new Vector3(-0.08f, -0.14f, 0.02f);
+            leftPos = Vector3.Lerp(leftPos, leftRollPos, rollBlend);
+            rightPos = Vector3.Lerp(rightPos, rightRollPos, rollBlend);
+            leftEuler = Vector3.Lerp(leftEuler, new Vector3(32f, 22f, -30f), rollBlend);
+            rightEuler = Vector3.Lerp(rightEuler, new Vector3(32f, -22f, 30f), rollBlend);
         }
 
         void BlendMantlePose(MovementState state, ref Vector3 leftPos, ref Vector3 rightPos, ref Vector3 leftEuler, ref Vector3 rightEuler)

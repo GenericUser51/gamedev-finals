@@ -16,7 +16,12 @@ namespace ProjectAscent.Player
             if (player.Controller.isGrounded)
             {
                 bool isLow = player.Controller.height < player.Config.standingHeight - 0.01f;
-                if (player.RecoveryTimer > 0f)
+                if (player.PendingRoll)
+                {
+                    player.PendingRoll = false;
+                    player.RollState.BeginRoll();
+                }
+                else if (player.RecoveryTimer > 0f)
                 {
                     player.SwitchState(player.RecoveringState);
                 }

@@ -16,8 +16,8 @@ MonoBehaviour:
   runSpeed: 6.5
   sprintSpeed: 9.8
   sidewaysSprintMultiplier: 0.75
-  standingJumpHeight: 1.6
-  sprintJumpHeight: 1.9
+  standingJumpHeight: 1.7
+  sprintJumpHeight: 2
   jumpApexTime: 0.34
   fallGravityMultiplier: 1.35
   jumpCutMultiplier: 0.5
@@ -35,27 +35,28 @@ MonoBehaviour:
   walkTurnRate: 720
   sprintTurnRate: 360
   reverseAngle: 120
-  hardLandingDrop: 4
+  freeDropHeight: 0.5
+  hardLandingDrop: 5.5
   hardLandingSpeedKept: 0.5
   landingRecoveryTime: 0.25
   recoverySpeedMultiplier: 0.5
-  landingSpeedLoss: 0
-  dropSpeedLossPerMeter: 0.05
-  landingLossMinFallSpeed: 4.5
+  rollMaxDrop: 12
+  rollDuration: 0.45
+  rollSpeedKept: 0.85
+  rollBufferTime: 0.35
+  rollGraceTime: 0.12
   crouchSpeed: 2.8
   standingHeight: 1.8
   crouchHeight: 1
   slideMinSpeed: 7
   slideStopSpeed: 4
-  slideBoost: 2
-  slideFriction: 3
+  slideBoost: 2.6
+  slideFriction: 3.5
   slideMinDuration: 0.2
   slideCooldown: 0.5
   mantleReach: 1
   mantleMinClimbHeight: 0.55
   mantleMaxClimbHeight: 2.1
-  quickMantleMinWallHeight: 1.5
-  hangMinWallHeight: 2.3
   ledgeHangDrop: 1.8
   ledgeHangWallOffset: 0.4
   ledgeGrabCooldown: 0.35
@@ -64,10 +65,9 @@ MonoBehaviour:
   mantleExitSpeed: 5.5
   mantleForwardOffset: 0.35
   minWallRunSpeed: 4
-  maxWallRunSpeed: 13.2
+  maxWallRunSpeed: 13.8
   wallRunAcceleration: 8
   wallRunDrag: 0.8
   wallMinGravityMultiplier: 0.08
   wallMaxGravityMultiplier: 0.45
-  wallJumpAwaySpeed: 6
-  wallJumpForwardBoost: 2
+  wallJumpForwardBoost: 2.2

@@ -25,7 +25,7 @@ namespace ProjectAscent.Player
             float speed = player.HorizontalVelocity.magnitude;
             float sprintFactor = Mathf.InverseLerp(player.Config.runSpeed, player.Config.sprintSpeed, speed);
             float maxSlideSpeed = player.Config.sprintSpeed + player.Config.slideBoost;
-            float boosted = Mathf.Min(speed + player.Config.slideBoost * sprintFactor, maxSlideSpeed);
+            float boosted = Mathf.Max(speed, Mathf.Min(speed + player.Config.slideBoost * sprintFactor, maxSlideSpeed));
             if (speed > 0.01f)
             {
                 player.HorizontalVelocity *= boosted / speed;

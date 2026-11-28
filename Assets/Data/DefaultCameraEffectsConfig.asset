@@ -12,18 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48be0d246f33ef34ca392c8fe3382607, type: 3}
   m_Name: DefaultCameraEffectsConfig
   m_EditorClassIdentifier: Assembly-CSharp::ProjectAscent.Player.CameraEffectsConfig
-  sprintFovKick: 8
+  sprintFovKick: 10
   fovSmoothing: 6
   sprintHeadDrop: 0.08
   sprintDropSmoothing: 8
-  fallFovMinSpeed: 12
-  fallFovMaxSpeed: 24
   maxFallFovKick: 4
   fallFovSmoothing: 5
   crouchCameraDrop: 0.75
   crouchDropSmoothing: 14
-  slideFovKick: 5
-  slideTiltAngle: 4
+  slideFovKick: 7
+  slideTiltAngle: 6
   slideTiltSmoothing: 10
   slideEntryDip: 3.2
   slidePitchAngle: 3
@@ -44,6 +42,9 @@ MonoBehaviour:
   landingPitchPerMeter: 25
   hardLandingShakeIntensity: 0.03
   hardLandingShakeDuration: 0.16
+  rollCameraDrop: 0.65
+  rollPitchAngle: 360
+  rollBankAngle: 12
   jumpPitchKick: 2.5
   jumpKickRecovery: 10
   ledgeGrabDip: 3.5
@@ -58,9 +59,9 @@ MonoBehaviour:
   leanSmoothing: 10
   strafeTiltAngle: 1.2
   strafeTiltSmoothing: 10
-  wallRunTiltAngle: 14
+  wallRunTiltAngle: 16
   wallRunTiltSmoothing: 14
-  wallRunFovKick: 5
+  wallRunFovKick: 7
   wallRunFovSmoothing: 10
   sprintVignetteIntensity: 0.25
   vignetteSmoothness: 0.45

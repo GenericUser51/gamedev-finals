@@ -48,7 +48,7 @@ namespace ProjectAscent.Player
 
         public bool TryStartWallRun()
         {
-            if (player.RecoveryTimer > 0f || player.MoveInput.y <= 0.1f || player.VerticalSpeed < -10f)
+            if (player.RecoveryTimer > 0f || player.MoveInput.y <= 0.1f || player.VerticalSpeed < -player.Config.WallRunMaxFallSpeed)
             {
                 return false;
             }
@@ -212,7 +212,7 @@ namespace ProjectAscent.Player
             Vector3 tangentVel = Vector3.ProjectOnPlane(player.HorizontalVelocity, normal);
             tangentVel.y = 0f;
 
-            Vector3 launchVel = tangentVel + normal * player.Config.wallJumpAwaySpeed;
+            Vector3 launchVel = tangentVel + normal * player.Config.WallJumpAwaySpeed;
             if (launchVel.magnitude > player.Config.maxWallRunSpeed)
             {
                 launchVel = launchVel.normalized * player.Config.maxWallRunSpeed;

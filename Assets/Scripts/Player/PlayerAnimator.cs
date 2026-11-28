@@ -19,6 +19,7 @@ namespace ProjectAscent.Player
         static readonly int IsMantlingHash = Animator.StringToHash("IsMantling");
         static readonly int WallRunSideHash = Animator.StringToHash("WallRunSide");
         static readonly int WallJumpHash = Animator.StringToHash("WallJump");
+        static readonly int IsRollingHash = Animator.StringToHash("IsRolling");
 
         [SerializeField] PlayerMovement movement;
         [SerializeField] Transform lookCamera;
@@ -97,6 +98,7 @@ namespace ProjectAscent.Player
             animator.SetBool(IsSlidingHash, state == MovementState.Sliding);
             animator.SetBool(IsLedgeHangingHash, state == MovementState.LedgeHanging);
             animator.SetBool(IsMantlingHash, state == MovementState.Mantling);
+            animator.SetBool(IsRollingHash, state == MovementState.Rolling);
             animator.SetInteger(WallRunSideHash, movement.WallRunSide);
 
             if (movement.IsGrounded || state == MovementState.Mantling || state == MovementState.LedgeHanging)

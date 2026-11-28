@@ -14,6 +14,14 @@ namespace ProjectAscent.Player
                 return;
             }
 
+            if (player.RollGraceTimer > 0f && player.WasCrouchPressed)
+            {
+                player.RollGraceTimer = 0f;
+                player.HorizontalVelocity = player.PreHardLandingVelocity;
+                player.RollState.BeginRoll();
+                return;
+            }
+
             if (player.RecoveryTimer <= 0f)
             {
                 bool isLow = player.Controller.height < player.Config.standingHeight - 0.01f;

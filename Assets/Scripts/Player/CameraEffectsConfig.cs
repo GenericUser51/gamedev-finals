@@ -6,20 +6,18 @@ namespace ProjectAscent.Player
     public class CameraEffectsConfig : ScriptableObject
     {
         // FOV & Head Drop
-        [Min(0f)] public float sprintFovKick = 8f;
+        [Min(0f)] public float sprintFovKick = 10f;
         [Min(0f)] public float fovSmoothing = 6f;
         [Min(0f)] public float sprintHeadDrop = 0.08f;
         [Min(0f)] public float sprintDropSmoothing = 8f;
-        [Min(0f)] public float fallFovMinSpeed = 12f;
-        [Min(0f)] public float fallFovMaxSpeed = 24f;
         [Min(0f)] public float maxFallFovKick = 4f;
         [Min(0f)] public float fallFovSmoothing = 5f;
 
         // Crouch & Slide
         [Min(0f)] public float crouchCameraDrop = 0.75f;
         [Min(0f)] public float crouchDropSmoothing = 14f;
-        [Min(0f)] public float slideFovKick = 5f;
-        [Min(0f)] public float slideTiltAngle = 4f;
+        [Min(0f)] public float slideFovKick = 7f;
+        [Min(0f)] public float slideTiltAngle = 6f;
         [Min(0f)] public float slideTiltSmoothing = 10f;
         [Min(0f)] public float slideEntryDip = 3.2f;
         [Min(0f)] public float slidePitchAngle = 3f;
@@ -44,6 +42,9 @@ namespace ProjectAscent.Player
         [Min(0f)] public float landingPitchPerMeter = 25f;
         [Min(0f)] public float hardLandingShakeIntensity = 0.03f;
         [Min(0f)] public float hardLandingShakeDuration = 0.16f;
+        [Min(0f)] public float rollCameraDrop = 0.65f;
+        [Min(0f)] public float rollPitchAngle = 360f;
+        [Min(0f)] public float rollBankAngle = 12f;
 
         // Jump & Mantle
         [Min(0f)] public float jumpPitchKick = 2.5f;
@@ -62,9 +63,9 @@ namespace ProjectAscent.Player
         [Min(0f)] public float leanSmoothing = 10f;
         [Min(0f)] public float strafeTiltAngle = 1.2f;
         [Min(0f)] public float strafeTiltSmoothing = 10f;
-        [Min(0f)] public float wallRunTiltAngle = 14f;
+        [Min(0f)] public float wallRunTiltAngle = 16f;
         [Min(0f)] public float wallRunTiltSmoothing = 14f;
-        [Min(0f)] public float wallRunFovKick = 5f;
+        [Min(0f)] public float wallRunFovKick = 7f;
         [Min(0f)] public float wallRunFovSmoothing = 10f;
 
         // Post-Processing Vignette
