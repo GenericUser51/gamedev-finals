@@ -367,10 +367,10 @@ namespace ProjectAscent.Player
                 return false;
             }
 
-            float maxLedgeHeight = 3.6f;
-            Vector3 downOrigin = new Vector3(wallHit.point.x, player.transform.position.y + maxLedgeHeight, wallHit.point.z) + intoWall * player.Config.mantleForwardOffset;
+            float maxLedgeHeight = player.Config.mantleMaxClimbHeight;
+            Vector3 downOrigin = new Vector3(wallHit.point.x, player.transform.position.y + maxLedgeHeight + 0.1f, wallHit.point.z) + intoWall * player.Config.mantleForwardOffset;
             RaycastHit topHit;
-            if (!Physics.Raycast(downOrigin, Vector3.down, out topHit, maxLedgeHeight, ~0, QueryTriggerInteraction.Ignore))
+            if (!Physics.Raycast(downOrigin, Vector3.down, out topHit, maxLedgeHeight + 0.1f, ~0, QueryTriggerInteraction.Ignore))
             {
                 return false;
             }
@@ -381,7 +381,7 @@ namespace ProjectAscent.Player
             }
 
             float climbHeight = topHit.point.y - player.transform.position.y;
-            return climbHeight >= 0.4f && climbHeight <= maxLedgeHeight;
+            return climbHeight >= player.Config.mantleMinClimbHeight && climbHeight <= maxLedgeHeight;
         }
 
         bool IsValidWall(RaycastHit hit)

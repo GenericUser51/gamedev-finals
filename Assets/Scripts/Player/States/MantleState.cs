@@ -29,18 +29,23 @@ namespace ProjectAscent.Player
 
         public bool TryDetectLedge()
         {
-            if (player.RecoveryTimer > 0f || player.LedgeCooldownTimer > 0f || player.VerticalSpeed > 2f || !player.IsJumpHeldInput)
+            if (player.RecoveryTimer > 0f || player.LedgeCooldownTimer > 0f || player.VerticalSpeed > 4.5f || !player.IsJumpHeldInput)
             {
                 return false;
             }
 
             Vector3 headOrigin = player.transform.position + Vector3.up * 1.65f;
-            Vector3 chestOrigin = player.transform.position + Vector3.up * 1.1f;
+            Vector3 chestOrigin = player.transform.position + Vector3.up * 1.0f;
+            Vector3 lowOrigin = player.transform.position + Vector3.up * 0.25f;
             RaycastHit wallHit;
             bool hitWall = Physics.Raycast(headOrigin, player.transform.forward, out wallHit, player.Config.mantleReach, ~0, QueryTriggerInteraction.Ignore);
             if (!hitWall)
             {
                 hitWall = Physics.Raycast(chestOrigin, player.transform.forward, out wallHit, player.Config.mantleReach, ~0, QueryTriggerInteraction.Ignore);
+            }
+            if (!hitWall)
+            {
+                hitWall = Physics.Raycast(lowOrigin, player.transform.forward, out wallHit, player.Config.mantleReach, ~0, QueryTriggerInteraction.Ignore);
             }
             if (!hitWall || wallHit.normal.y >= 0.3f)
             {

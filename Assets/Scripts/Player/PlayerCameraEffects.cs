@@ -260,7 +260,7 @@ namespace ProjectAscent.Player
         float UpdateSprintHeadDrop(float dt)
         {
             float target = 0f;
-            if (movement.IsGrounded && !movement.IsCrouching && !movement.IsSliding)
+            if (movement.IsGrounded && !movement.IsCrouching && !movement.IsSliding && !movement.IsRolling)
             {
                 target = -config.sprintHeadDrop * movement.SprintRatio;
             }
@@ -271,7 +271,11 @@ namespace ProjectAscent.Player
 
         float UpdateCrouchCameraDrop(float dt)
         {
-            float target = -(1f - movement.HeightRatio) * config.crouchCameraDrop;
+            float target = 0f;
+            if (!movement.IsRolling)
+            {
+                target = -(1f - movement.HeightRatio) * config.crouchCameraDrop;
+            }
             currentCrouchDrop = Smooth(currentCrouchDrop, target, config.crouchDropSmoothing, dt);
             return currentCrouchDrop;
         }

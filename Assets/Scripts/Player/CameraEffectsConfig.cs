@@ -42,7 +42,7 @@ namespace ProjectAscent.Player
         [Min(0f)] public float landingPitchPerMeter = 25f;
         [Min(0f)] public float hardLandingShakeIntensity = 0.03f;
         [Min(0f)] public float hardLandingShakeDuration = 0.16f;
-        [Min(0f)] public float rollCameraDrop = 0.65f;
+        [Min(0f)] public float rollCameraDrop = 0.85f;
         [Min(0f)] public float rollPitchAngle = 360f;
         [Min(0f)] public float rollBankAngle = 12f;
 

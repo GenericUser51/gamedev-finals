@@ -59,7 +59,7 @@ namespace ProjectAscent.Player
 
         // Mantle & Ledge-Hang
         [Min(0.2f)] public float mantleReach = 1f;
-        [Min(0.3f)] public float mantleMinClimbHeight = 0.55f;
+        [Min(0.2f)] public float mantleMinClimbHeight = 0.25f;
         [Min(1f)] public float mantleMaxClimbHeight = 2.1f;
         [Min(1f)] public float ledgeHangDrop = 1.80f;
         [Min(0.2f)] public float ledgeHangWallOffset = 0.40f;
@@ -82,8 +82,8 @@ namespace ProjectAscent.Player
         public float Gravity => -2f * standingJumpHeight / (jumpApexTime * jumpApexTime);
         public float FallGravity => Gravity * fallGravityMultiplier;
         public float RollMinSpeed => runSpeed * rollSpeedKept;
-        public float QuickMantleMinWallHeight => sprintJumpHeight;
-        public float HangMinWallHeight => sprintJumpHeight + 0.8f;
+        public float QuickMantleMinWallHeight => standingJumpHeight - 0.1f;
+        public float HangMinWallHeight => sprintJumpHeight + 0.5f;
         public float WallJumpAwaySpeed => runSpeed;
         public float WallRunMaxFallSpeed => Mathf.Sqrt(2f * -FallGravity * (sprintJumpHeight + 1.2f));
         public float SprintJumpLandingSpeed => Mathf.Sqrt(2f * -FallGravity * sprintJumpHeight);

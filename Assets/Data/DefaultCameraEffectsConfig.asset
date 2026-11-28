@@ -42,7 +42,7 @@ MonoBehaviour:
   landingPitchPerMeter: 25
   hardLandingShakeIntensity: 0.03
   hardLandingShakeDuration: 0.16
-  rollCameraDrop: 0.65
+  rollCameraDrop: 0.85
   rollPitchAngle: 360
   rollBankAngle: 12
   jumpPitchKick: 2.5
