@@ -300,76 +300,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59d3583c7f522564d9eb3c8fa3fd865d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectAscent.Player.PlayerMovement
-  mantleReach: 1
-  mantleMinClimbHeight: 0.55
-  mantleMaxClimbHeight: 2.1
-  quickMantleMinWallHeight: 1.5
-  hangMinWallHeight: 2.3
-  ledgeHangDrop: 1.8
-  ledgeHangWallOffset: 0.4
-  ledgeGrabCooldown: 0.35
-  quickMantleDuration: 0.22
-  tallMantleDuration: 0.3
-  mantleExitSpeed: 5.5
-  mantleForwardOffset: 0.35
-  crouchSpeed: 2.8
-  standingHeight: 1.8
-  crouchHeight: 1
-  slideMinSpeed: 7
-  slideStopSpeed: 4
-  slideBoost: 2
-  slideFriction: 3
-  slideMinDuration: 0.2
-  slideCooldown: 0.5
-  wallCheckDistance: 0.62
-  wallJumpCheckDistance: 0.72
-  minWallRunSpeed: 4
-  maxWallRunSpeed: 11.8
-  wallRunAcceleration: 8
-  wallRunDrag: 0.8
-  wallVerticalDamping: 10
-  wallMinGravityMultiplier: 0.08
-  wallMaxGravityMultiplier: 0.45
-  wallStickForce: 0.4
-  wallJumpHeight: 1.6
-  wallJumpAwaySpeed: 6
-  wallJumpForwardBoost: 1
-  wallCoyoteTime: 0.12
+  config: {fileID: 11400000, guid: 398b29608b7e561489fe61f566245164, type: 2}
   moveAction: {fileID: -1680190386980627800, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   sprintAction: {fileID: -7471211009204490832, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   jumpAction: {fileID: -2099379676528639254, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   walkAction: {fileID: 8374245644581523595, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   crouchAction: {fileID: 7040659881675835329, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  walkSpeed: 3.2
-  runSpeed: 6.5
-  sprintSpeed: 9.8
-  sidewaysSprintMultiplier: 0.75
-  standingJumpHeight: 1.6
-  sprintJumpHeight: 1.9
-  jumpApexTime: 0.34
-  fallGravityMultiplier: 1.35
-  jumpCutMultiplier: 0.5
-  jumpForwardBoost: 0.15
-  groundedVerticalSpeed: -4
-  groundAcceleration: 24
-  groundDeceleration: 30
-  sprintBuildAcceleration: 5
-  easeOffDeceleration: 5.5
-  turnMomentumLoss: 0.25
-  freeTurnRate: 90
-  airAcceleration: 14
-  walkTurnRate: 720
-  sprintTurnRate: 360
-  reverseAngle: 120
-  hardLandingDrop: 4
-  hardLandingSpeedKept: 0.5
-  landingRecoveryTime: 0.25
-  recoverySpeedMultiplier: 0.5
-  landingSpeedLoss: 0
-  dropSpeedLossPerMeter: 0.05
-  landingLossMinFallSpeed: 4.5
-  coyoteTime: 0.1
-  jumpBufferTime: 0.1
 --- !u!1 &6050532765036234419
 GameObject:
   m_ObjectHideFlags: 0

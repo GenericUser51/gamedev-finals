@@ -9,15 +9,6 @@ namespace ProjectAscent.Player
         const float WallVerticalDamping = 10f;
         const float WallStickForce = 0.4f;
 
-        [SerializeField, Min(1f)] float minWallRunSpeed = 4.0f;
-        [SerializeField, Min(1f)] float maxWallRunSpeed = 13.2f;
-        [SerializeField, Min(0f)] float wallRunAcceleration = 8.0f;
-        [SerializeField, Min(0f)] float wallRunDrag = 0.8f;
-        [SerializeField, Range(0f, 1f)] float wallMinGravityMultiplier = 0.08f;
-        [SerializeField, Range(0f, 1f)] float wallMaxGravityMultiplier = 0.45f;
-        [SerializeField, Min(0f)] float wallJumpAwaySpeed = 6.0f;
-        [SerializeField, Min(0f)] float wallJumpForwardBoost = 2.0f;
-
         bool isWallRunning;
         int wallRunSide;
         Vector3 wallNormal;
@@ -67,7 +58,7 @@ namespace ProjectAscent.Player
             }
 
             float horizSpeed = horizontalVelocity.magnitude;
-            if (horizSpeed < minWallRunSpeed)
+            if (horizSpeed < config.minWallRunSpeed)
             {
                 return false;
             }
@@ -81,7 +72,7 @@ namespace ProjectAscent.Player
 
             Vector3 forwardAlongWall = ComputeWallForward(hit.normal);
             float speedAlongWall = Vector3.Dot(horizontalVelocity, forwardAlongWall);
-            if (speedAlongWall < minWallRunSpeed * 0.7f || Vector3.Dot(transform.forward, forwardAlongWall) < 0.65f)
+            if (speedAlongWall < config.minWallRunSpeed * 0.7f || Vector3.Dot(transform.forward, forwardAlongWall) < 0.65f)
             {
                 return false;
             }
@@ -96,7 +87,7 @@ namespace ProjectAscent.Player
             wallRunSide = side;
             wallNormal = hit.normal;
             wallForward = forwardAlongWall;
-            wallRunSpeed = Mathf.Clamp(Mathf.Max(speedAlongWall, horizSpeed * 0.9f), minWallRunSpeed, maxWallRunSpeed);
+            wallRunSpeed = Mathf.Clamp(Mathf.Max(speedAlongWall, horizSpeed * 0.9f), config.minWallRunSpeed, config.maxWallRunSpeed);
 
             isJumpHeld = false;
             coyoteTimer = 0f;
@@ -185,18 +176,18 @@ namespace ProjectAscent.Player
             }
 
             // Wall-running is a sprint-tier move: drives toward sprintSpeed automatically, bleeds excess momentum gently
-            float targetWallSpeed = sprintSpeed;
+            float targetWallSpeed = config.sprintSpeed;
 
             if (wallRunSpeed < targetWallSpeed)
             {
-                wallRunSpeed = Mathf.MoveTowards(wallRunSpeed, targetWallSpeed, wallRunAcceleration * dt);
+                wallRunSpeed = Mathf.MoveTowards(wallRunSpeed, targetWallSpeed, config.wallRunAcceleration * dt);
             }
             else if (wallRunSpeed > targetWallSpeed)
             {
-                wallRunSpeed = Mathf.MoveTowards(wallRunSpeed, targetWallSpeed, wallRunDrag * dt);
+                wallRunSpeed = Mathf.MoveTowards(wallRunSpeed, targetWallSpeed, config.wallRunDrag * dt);
             }
 
-            if (wallRunSpeed < minWallRunSpeed)
+            if (wallRunSpeed < config.minWallRunSpeed)
             {
                 StopWallRun(true);
                 return;
@@ -211,8 +202,8 @@ namespace ProjectAscent.Player
                 verticalSpeed = Mathf.Lerp(verticalSpeed, 0f, dampFactor);
             }
 
-            float grip = Mathf.InverseLerp(minWallRunSpeed, sprintSpeed, wallRunSpeed);
-            float gravScale = Mathf.Lerp(wallMaxGravityMultiplier, wallMinGravityMultiplier, grip);
+            float grip = Mathf.InverseLerp(config.minWallRunSpeed, config.sprintSpeed, wallRunSpeed);
+            float gravScale = Mathf.Lerp(config.wallMaxGravityMultiplier, config.wallMinGravityMultiplier, grip);
             if (verticalSpeed > 0f)
             {
                 gravScale = 0.75f;
@@ -262,10 +253,10 @@ namespace ProjectAscent.Player
             tangentVel.y = 0f;
 
             // Decoupled wall-kick: pushes cleanly away along wallNormal while keeping tangent flow
-            Vector3 launchVel = tangentVel + normal * wallJumpAwaySpeed;
-            if (launchVel.magnitude > maxWallRunSpeed)
+            Vector3 launchVel = tangentVel + normal * config.wallJumpAwaySpeed;
+            if (launchVel.magnitude > config.maxWallRunSpeed)
             {
-                launchVel = launchVel.normalized * maxWallRunSpeed;
+                launchVel = launchVel.normalized * config.maxWallRunSpeed;
             }
 
             LaunchWallJump(launchVel, normal, ComputeWallForward(normal), launchVel.magnitude);
@@ -303,15 +294,15 @@ namespace ProjectAscent.Player
                 launchDir = (tangent * 0.89f + flatNormal * 0.45f).normalized;
             }
 
-            float launchSpeed = Mathf.Clamp(carrySpeed + wallJumpForwardBoost, runSpeed, maxWallRunSpeed);
+            float launchSpeed = Mathf.Clamp(carrySpeed + config.wallJumpForwardBoost, config.runSpeed, config.maxWallRunSpeed);
             LaunchWallJump(launchDir * launchSpeed, flatNormal, forward, carrySpeed);
         }
 
         void LaunchWallJump(Vector3 launchVelocity, Vector3 normal, Vector3 forward, float carrySpeed)
         {
             horizontalVelocity = launchVelocity;
-            airSpeedLimit = Mathf.Max(launchVelocity.magnitude, runSpeed);
-            verticalSpeed = Mathf.Sqrt(-2f * Gravity * standingJumpHeight);
+            airSpeedLimit = Mathf.Max(launchVelocity.magnitude, config.runSpeed);
+            verticalSpeed = Mathf.Sqrt(-2f * Gravity * config.standingJumpHeight);
             lastGroundY = transform.position.y;
             isJumpHeld = true;
             jumpBufferTimer = 0f;
@@ -362,12 +353,12 @@ namespace ProjectAscent.Player
                 lastWallNormal = wallNormal;
                 lastWallForward = wallForward;
                 lastWallSpeed = wallRunSpeed;
-                wallCoyoteTimer = coyoteTime;
+                wallCoyoteTimer = config.coyoteTime;
             }
 
             isWallRunning = false;
             wallRunSide = 0;
-            airSpeedLimit = Mathf.Max(horizontalVelocity.magnitude, runSpeed);
+            airSpeedLimit = Mathf.Max(horizontalVelocity.magnitude, config.runSpeed);
         }
 
         bool IsClimbableLedgeInFront(RaycastHit wallHit)
@@ -385,7 +376,7 @@ namespace ProjectAscent.Player
             }
 
             float maxLedgeHeight = 3.6f;
-            Vector3 downOrigin = new Vector3(wallHit.point.x, transform.position.y + maxLedgeHeight, wallHit.point.z) + intoWall * mantleForwardOffset;
+            Vector3 downOrigin = new Vector3(wallHit.point.x, transform.position.y + maxLedgeHeight, wallHit.point.z) + intoWall * config.mantleForwardOffset;
             RaycastHit topHit;
             if (!Physics.Raycast(downOrigin, Vector3.down, out topHit, maxLedgeHeight, ~0, QueryTriggerInteraction.Ignore))
             {

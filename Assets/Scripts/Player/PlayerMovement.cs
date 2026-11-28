@@ -20,47 +20,12 @@ namespace ProjectAscent.Player
     {
         const float DiagonalThreshold = 0.70710678f;
 
+        [SerializeField] MovementConfig config;
         [SerializeField] InputActionReference moveAction;
         [SerializeField] InputActionReference sprintAction;
         [SerializeField] InputActionReference jumpAction;
         [SerializeField] InputActionReference walkAction;
         [SerializeField] InputActionReference crouchAction;
-
-        [SerializeField, Min(0f)] float walkSpeed = 3.2f;
-        [SerializeField, Min(0f)] float runSpeed = 6.5f;
-        [SerializeField, Min(0f)] float sprintSpeed = 9.8f;
-        [SerializeField, Range(0f, 1f)] float sidewaysSprintMultiplier = 0.75f;
-
-        [SerializeField, Min(0.1f)] float standingJumpHeight = 1.6f;
-        [SerializeField, Min(0.1f)] float sprintJumpHeight = 1.9f;
-        [SerializeField, Min(0.05f)] float jumpApexTime = 0.34f;
-        [SerializeField, Min(1f)] float fallGravityMultiplier = 1.35f;
-        [SerializeField, Range(0f, 1f)] float jumpCutMultiplier = 0.5f;
-        [SerializeField, Range(0f, 1f)] float jumpForwardBoost = 0.15f;
-        [SerializeField] float groundedVerticalSpeed = -4f;
-
-        [SerializeField, Min(0f)] float groundAcceleration = 24f;
-        [SerializeField, Min(0f)] float groundDeceleration = 30f;
-        [SerializeField, Min(0f)] float sprintBuildAcceleration = 5f;
-        [SerializeField, Min(0f)] float easeOffDeceleration = 5.5f;
-        [SerializeField, Min(0f)] float turnMomentumLoss = 0.25f;
-        [SerializeField, Min(0f)] float freeTurnRate = 90f;
-        [SerializeField, Min(0f)] float airAcceleration = 14f;
-
-        [SerializeField, Min(0f)] float walkTurnRate = 720f;
-        [SerializeField, Min(0f)] float sprintTurnRate = 360f;
-        [SerializeField, Range(90f, 180f)] float reverseAngle = 120f;
-
-        [SerializeField, Min(0f)] float hardLandingDrop = 4f;
-        [SerializeField, Range(0f, 1f)] float hardLandingSpeedKept = 0.5f;
-        [SerializeField, Min(0f)] float landingRecoveryTime = 0.25f;
-        [SerializeField, Range(0f, 1f)] float recoverySpeedMultiplier = 0.5f;
-        [SerializeField, Range(0f, 1f)] float landingSpeedLoss = 0f;
-        [SerializeField, Range(0f, 1f)] float dropSpeedLossPerMeter = 0.05f;
-        [SerializeField, Min(0f)] float landingLossMinFallSpeed = 4.5f;
-
-        [SerializeField, Min(0f)] float coyoteTime = 0.1f;
-        [SerializeField, Min(0f)] float jumpBufferTime = 0.1f;
 
         CharacterController controller;
         Vector3 horizontalVelocity;
@@ -80,19 +45,40 @@ namespace ProjectAscent.Player
 
         public MovementState CurrentState { get; private set; }
         public float Speed => horizontalVelocity.magnitude;
-        public float RunSpeed => runSpeed;
-        public float SprintSpeed => sprintSpeed;
+        public float RunSpeed
+        {
+            get
+            {
+                if (config == null)
+                {
+                    return 6.5f;
+                }
+                return config.runSpeed;
+            }
+        }
+
+        public float SprintSpeed
+        {
+            get
+            {
+                if (config == null)
+                {
+                    return 9.8f;
+                }
+                return config.sprintSpeed;
+            }
+        }
         public float VerticalSpeed => verticalSpeed;
 
         public float WalkRatio
         {
             get
             {
-                if (walkSpeed <= 0f)
+                if (config == null || config.walkSpeed <= 0f)
                 {
                     return 0f;
                 }
-                return Mathf.InverseLerp(0f, walkSpeed, Speed);
+                return Mathf.InverseLerp(0f, config.walkSpeed, Speed);
             }
         }
 
@@ -100,19 +86,52 @@ namespace ProjectAscent.Player
         {
             get
             {
-                if (runSpeed <= 0f)
+                if (config == null || config.runSpeed <= 0f)
                 {
                     return 0f;
                 }
-                return Mathf.InverseLerp(0f, runSpeed, Speed);
+                return Mathf.InverseLerp(0f, config.runSpeed, Speed);
             }
         }
 
-        public float RunAboveWalkRatio => Mathf.InverseLerp(walkSpeed, runSpeed, Speed);
-        public float SprintRatio => Mathf.InverseLerp(runSpeed, sprintSpeed, Speed);
+        public float RunAboveWalkRatio
+        {
+            get
+            {
+                if (config == null)
+                {
+                    return 0f;
+                }
+                return Mathf.InverseLerp(config.walkSpeed, config.runSpeed, Speed);
+            }
+        }
+
+        public float SprintRatio
+        {
+            get
+            {
+                if (config == null)
+                {
+                    return 0f;
+                }
+                return Mathf.InverseLerp(config.runSpeed, config.sprintSpeed, Speed);
+            }
+        }
+
         public bool IsGrounded => controller != null && controller.enabled && controller.isGrounded;
         public Vector3 HorizontalVelocity => horizontalVelocity;
-        public float Gravity => -2f * standingJumpHeight / (jumpApexTime * jumpApexTime);
+
+        public float Gravity
+        {
+            get
+            {
+                if (config == null)
+                {
+                    return -27.7f;
+                }
+                return -2f * config.standingJumpHeight / (config.jumpApexTime * config.jumpApexTime);
+            }
+        }
 
         void Awake()
         {
@@ -145,7 +164,7 @@ namespace ProjectAscent.Player
         void Update()
         {
             float dt = Time.deltaTime;
-            if (dt <= 0f)
+            if (dt <= 0f || config == null)
             {
                 return;
             }
@@ -218,7 +237,7 @@ namespace ProjectAscent.Player
 
             if (isGrounded && verticalSpeed < 0f)
             {
-                verticalSpeed = groundedVerticalSpeed;
+                verticalSpeed = config.groundedVerticalSpeed;
             }
 
             if (!TryAirWallJump(isGrounded, isRecovering))
@@ -272,15 +291,15 @@ namespace ProjectAscent.Player
                 Landed?.Invoke(fallSpeed);
 
                 float drop = lastGroundY - transform.position.y;
-                if (drop > hardLandingDrop)
+                if (drop > config.hardLandingDrop)
                 {
-                    horizontalVelocity *= hardLandingSpeedKept;
-                    recoveryTimer = landingRecoveryTime;
+                    horizontalVelocity *= config.hardLandingSpeedKept;
+                    recoveryTimer = config.landingRecoveryTime;
                     HardLanded?.Invoke(fallSpeed);
                 }
-                else if (fallSpeed > landingLossMinFallSpeed)
+                else if (fallSpeed > config.landingLossMinFallSpeed)
                 {
-                    float kept = 1f - landingSpeedLoss - Mathf.Max(0f, drop) * dropSpeedLossPerMeter;
+                    float kept = 1f - config.landingSpeedLoss - Mathf.Max(0f, drop) * config.dropSpeedLossPerMeter;
                     horizontalVelocity *= Mathf.Clamp01(kept);
                 }
             }
@@ -312,7 +331,7 @@ namespace ProjectAscent.Player
 
             if (isGrounded)
             {
-                coyoteTimer = coyoteTime;
+                coyoteTimer = config.coyoteTime;
             }
             else if (coyoteTimer > 0f)
             {
@@ -321,7 +340,7 @@ namespace ProjectAscent.Player
 
             if (jumpAction.action.WasPressedThisFrame())
             {
-                jumpBufferTimer = jumpBufferTime;
+                jumpBufferTimer = config.jumpBufferTime;
             }
             else if (jumpBufferTimer > 0f)
             {
@@ -335,12 +354,12 @@ namespace ProjectAscent.Player
             bool isSprinting = !isCrouching && !isWalking && sprintAction.action.IsPressed() && input.y >= 0f && input.sqrMagnitude > 0.01f;
 
             float forwardness = Mathf.Clamp01(input.normalized.y / DiagonalThreshold);
-            float sprintTarget = sprintSpeed * Mathf.Lerp(sidewaysSprintMultiplier, 1f, forwardness);
+            float sprintTarget = config.sprintSpeed * Mathf.Lerp(config.sidewaysSprintMultiplier, 1f, forwardness);
 
             float targetSpeed;
             if (isCrouching)
             {
-                targetSpeed = crouchSpeed;
+                targetSpeed = config.crouchSpeed;
             }
             else if (isSprinting)
             {
@@ -348,70 +367,70 @@ namespace ProjectAscent.Player
             }
             else if (isWalking)
             {
-                targetSpeed = walkSpeed;
+                targetSpeed = config.walkSpeed;
             }
             else
             {
-                targetSpeed = runSpeed;
+                targetSpeed = config.runSpeed;
             }
 
             if (isRecovering)
             {
-                targetSpeed *= recoverySpeedMultiplier;
+                targetSpeed *= config.recoverySpeedMultiplier;
             }
 
             tierSpeed = targetSpeed;
             Vector3 targetVelocity = direction * targetSpeed;
 
-            if (direction == Vector3.zero || Vector3.Angle(horizontalVelocity, targetVelocity) > reverseAngle)
+            if (direction == Vector3.zero || Vector3.Angle(horizontalVelocity, targetVelocity) > config.reverseAngle)
             {
-                horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, Vector3.zero, groundDeceleration * dt);
+                horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, Vector3.zero, config.groundDeceleration * dt);
             }
             else if (horizontalVelocity.sqrMagnitude < 0.01f)
             {
-                horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, groundAcceleration * dt);
+                horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, config.groundAcceleration * dt);
             }
             else
             {
                 float speed = horizontalVelocity.magnitude;
                 float desiredSpeed = targetVelocity.magnitude;
-                float speedRatio = Mathf.InverseLerp(walkSpeed, sprintSpeed, speed);
-                float turnRate = Mathf.Lerp(walkTurnRate, sprintTurnRate, speedRatio) * Mathf.Deg2Rad;
+                float speedRatio = Mathf.InverseLerp(config.walkSpeed, config.sprintSpeed, speed);
+                float turnRate = Mathf.Lerp(config.walkTurnRate, config.sprintTurnRate, speedRatio) * Mathf.Deg2Rad;
 
                 float speedRate;
                 if (desiredSpeed > speed)
                 {
-                    if (speed >= runSpeed)
+                    if (speed >= config.runSpeed)
                     {
-                        speedRate = sprintBuildAcceleration;
+                        speedRate = config.sprintBuildAcceleration;
                     }
                     else
                     {
-                        speedRate = groundAcceleration;
+                        speedRate = config.groundAcceleration;
                     }
                 }
                 else
                 {
-                    speedRate = easeOffDeceleration;
+                    speedRate = config.easeOffDeceleration;
                 }
 
                 Vector3 before = horizontalVelocity;
                 horizontalVelocity = Vector3.RotateTowards(horizontalVelocity, targetVelocity, turnRate * dt, speedRate * dt);
 
                 float newSpeed = horizontalVelocity.magnitude;
-                if (newSpeed > runSpeed)
+                if (newSpeed > config.runSpeed)
                 {
                     float turned = Vector3.Angle(before, horizontalVelocity);
-                    float excessTurn = turned - freeTurnRate * dt;
+                    float excessTurn = turned - config.freeTurnRate * dt;
                     if (excessTurn > 0f)
                     {
-                        float momentum = (newSpeed - runSpeed) * Mathf.Exp(-turnMomentumLoss * excessTurn / 90f);
-                        horizontalVelocity = horizontalVelocity.normalized * (runSpeed + momentum);
+                        float momentum = (newSpeed - config.runSpeed) * Mathf.Exp(-config.turnMomentumLoss * excessTurn / 90f);
+                        horizontalVelocity = horizontalVelocity.normalized * (config.runSpeed + momentum);
                     }
                 }
             }
 
-            airSpeedLimit = Mathf.Max(runSpeed, horizontalVelocity.magnitude);
+            airSpeedLimit = Mathf.Max(config.runSpeed, horizontalVelocity.magnitude);
         }
 
         void UpdateAirMovement(Vector3 direction, float dt)
@@ -422,7 +441,7 @@ namespace ProjectAscent.Player
             }
 
             Vector3 targetVelocity = direction * airSpeedLimit;
-            horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, airAcceleration * dt);
+            horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, config.airAcceleration * dt);
         }
 
         void TryJump(bool isRecovering, bool landedThisFrame)
@@ -436,7 +455,7 @@ namespace ProjectAscent.Player
             if (isSliding)
             {
                 isSliding = false;
-                slideCooldownTimer = slideCooldown;
+                slideCooldownTimer = config.slideCooldown;
             }
             slidOffLedge = false;
             if (CanStandUp())
@@ -445,15 +464,15 @@ namespace ProjectAscent.Player
             }
 
             float speed = horizontalVelocity.magnitude;
-            float runUp = Mathf.InverseLerp(runSpeed, sprintSpeed, speed);
-            float height = Mathf.Lerp(standingJumpHeight, sprintJumpHeight, runUp);
+            float runUp = Mathf.InverseLerp(config.runSpeed, config.sprintSpeed, speed);
+            float height = Mathf.Lerp(config.standingJumpHeight, config.sprintJumpHeight, runUp);
             verticalSpeed = Mathf.Sqrt(2f * height * -Gravity);
 
             float finalSpeed = speed;
             if (!landedThisFrame && !wasSliding && speed > 0.01f)
             {
-                float boostCap = tierSpeed * (1f + jumpForwardBoost);
-                finalSpeed = Mathf.Max(speed, Mathf.Min(speed * (1f + jumpForwardBoost), boostCap));
+                float boostCap = tierSpeed * (1f + config.jumpForwardBoost);
+                finalSpeed = Mathf.Max(speed, Mathf.Min(speed * (1f + config.jumpForwardBoost), boostCap));
                 horizontalVelocity *= finalSpeed / speed;
             }
 
@@ -470,7 +489,7 @@ namespace ProjectAscent.Player
             {
                 if (verticalSpeed > 0f)
                 {
-                    verticalSpeed *= jumpCutMultiplier;
+                    verticalSpeed *= config.jumpCutMultiplier;
                 }
                 isJumpHeld = false;
             }
@@ -489,7 +508,7 @@ namespace ProjectAscent.Player
                 }
                 else
                 {
-                    appliedGravity = baseGravity * fallGravityMultiplier;
+                    appliedGravity = baseGravity * config.fallGravityMultiplier;
                 }
                 verticalSpeed += appliedGravity * dt;
             }
