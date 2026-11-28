@@ -10,7 +10,7 @@ You play as a 1.8 m tall heavy bipedal parkour robot (eye height ~1.65 m, body w
 |---|---|---|
 | Walk (hold Ctrl) | 3.2 m/s | Steady pace for precise ledge positioning. Camera stays level. |
 | Crouch (hold C) | 2.8 m/s, 1.0 m height | Collider snaps low instantly for reliable clearance; camera drops smoothly. Stays crouched until headroom is clear. |
-| Slide (C while sprinting) | Up to +2 m/s burst (max 11.8 m/s), 3.0 m/s^2 friction | Triggers above 7.0 m/s; burst scales with sprint speed (0.20 s min duration, 0.5 s grounded cooldown). Locks direction for free mouse look; slide-jumping preserves slide speed without double-boosting. |
+| Slide (C while sprinting) | Up to +2 m/s burst (max 11.8 m/s), 3.0 m/s^2 friction | Triggers above 7.0 m/s; burst scales with sprint speed (0.20 s min duration, 0.5 s cooldown). Locks direction for free mouse look; slide-jumping preserves slide speed and chains into another slide on landing. |
 | Run (default) | 6.5 m/s | Standard pace. Reaches full speed in ~0.27 s. |
 | Sprint (hold Shift) | 9.8 m/s forward/diagonal, 7.35 m/s sideways | Disabled backward. Builds at 5.0 m/s^2 (~0.66 s from run to full sprint). |
 | Turning | 720 deg/s walking, 360 deg/s sprinting | Gentle curves up to 90 deg/s keep full sprint speed; sharper turns bleed a little momentum. Steering >120 deg backward brakes first. |
@@ -21,7 +21,7 @@ You play as a 1.8 m tall heavy bipedal parkour robot (eye height ~1.65 m, body w
 | Normal landing | -5% speed per meter dropped | Flat landings keep full speed. Only applies above 4.5 m/s fall speed; small step-downs are free. |
 | Hard landing | Drops >4.0 m below takeoff | Keeps 50% speed and triggers 0.25 s recovery (50% speed, no jumping). |
 | Two-Tier Mantle | Quick mantle: 1.5-2.2 m walls (0.22 s). Tall mantle: 2.3 m+ walls (0.30 s) | Hold Space + W mid-air to climb straight over any ledge (1.0 m reach). Hold Space without W on tall walls (2.3 m+) to hang below the lip, then press W/Space to climb or C/S to drop. |
-| Wall-Run | 4.0-11.8 m/s, 8.0 m/s^2 leg drive, 1.2 m/s^2 excess drag | Mid-air with W held along a vertical wall (0.62 m reach). Smoothly damps vertical velocity and uses speed-based traction (0.08x-0.45x gravity) with free-look up to ~80 deg. Resets fall drop on contact; detaches on A/D away, C, or wall end. |
+| Wall-Run | 4.0-11.8 m/s, 8.0 m/s^2 leg drive toward sprint, 0.8 m/s^2 excess drag | Mid-air with W held along a vertical wall (0.62 m reach). Lets rising jumps crest naturally, damps downward fall velocity, and uses speed-based traction (0.08x-0.45x gravity) with free-look up to ~80 deg. Resets fall drop on contact; detaches on A/D away, C, or wall end. |
 | Wall-Jump | 1.6 m height, +1.0 m/s boost (max 11.8 m/s), 6.0 m/s away kick | Press Space during a wall-run (with 0.12 s coyote) to launch in your aim direction with at least ~27 deg wall clearance, or press Space near any tall/side wall for wall-to-wall ascents. Blocks same wall normal until landing or switching walls; yields to Mantle/Ledge-Hang when facing a climbable ledge. |
 
 ## Level Design Limits
