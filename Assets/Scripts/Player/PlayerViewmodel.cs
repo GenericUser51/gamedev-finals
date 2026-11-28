@@ -23,6 +23,7 @@ namespace ProjectAscent.Player
         float airBlend;
         float mantleBlend;
         float landDip;
+        float wallJumpKick;
 
         void Awake()
         {
@@ -43,6 +44,7 @@ namespace ProjectAscent.Player
             if (movement != null)
             {
                 movement.Landed += OnLanded;
+                movement.WallJumped += OnWallJumped;
             }
         }
 
@@ -51,12 +53,18 @@ namespace ProjectAscent.Player
             if (movement != null)
             {
                 movement.Landed -= OnLanded;
+                movement.WallJumped -= OnWallJumped;
             }
         }
 
         void OnLanded(float fallSpeed)
         {
             landDip = Mathf.Clamp(fallSpeed * 0.008f, 0.02f, 0.08f);
+        }
+
+        void OnWallJumped()
+        {
+            wallJumpKick = 0.06f;
         }
 
         void LateUpdate()
@@ -86,8 +94,8 @@ namespace ProjectAscent.Player
             BlendSlidePose(ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
             BlendMantlePose(state, ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
 
-            leftPos.y -= landDip;
-            rightPos.y -= landDip;
+            leftPos.y += wallJumpKick - landDip;
+            rightPos.y += wallJumpKick - landDip;
 
             leftArm.localPosition = leftPos;
             rightArm.localPosition = rightPos;
@@ -125,6 +133,7 @@ namespace ProjectAscent.Player
             airBlend = Smooth(airBlend, targetAir, smoothing, dt);
             mantleBlend = Smooth(mantleBlend, targetMantle, mantleSpeed, dt);
             landDip = Smooth(landDip, 0f, 12f, dt);
+            wallJumpKick = Smooth(wallJumpKick, 0f, 10f, dt);
 
             float strideWeight = Mathf.Clamp01(1f - slideBlend - airBlend - mantleBlend);
             float sprintRatio = movement.SprintRatio;

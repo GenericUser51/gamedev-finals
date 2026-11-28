@@ -17,6 +17,8 @@ namespace ProjectAscent.Player
         static readonly int IsSlidingHash = Animator.StringToHash("IsSliding");
         static readonly int IsLedgeHangingHash = Animator.StringToHash("IsLedgeHanging");
         static readonly int IsMantlingHash = Animator.StringToHash("IsMantling");
+        static readonly int WallRunSideHash = Animator.StringToHash("WallRunSide");
+        static readonly int WallJumpHash = Animator.StringToHash("WallJump");
 
         [SerializeField] PlayerMovement movement;
         [SerializeField] Transform lookCamera;
@@ -56,6 +58,30 @@ namespace ProjectAscent.Player
             }
         }
 
+        void OnEnable()
+        {
+            if (movement != null)
+            {
+                movement.WallJumped += OnWallJumped;
+            }
+        }
+
+        void OnDisable()
+        {
+            if (movement != null)
+            {
+                movement.WallJumped -= OnWallJumped;
+            }
+        }
+
+        void OnWallJumped()
+        {
+            if (animator != null && animator.runtimeAnimatorController != null)
+            {
+                animator.SetTrigger(WallJumpHash);
+            }
+        }
+
         void Update()
         {
             if (movement == null || animator == null || animator.runtimeAnimatorController == null)
@@ -71,6 +97,12 @@ namespace ProjectAscent.Player
             animator.SetBool(IsSlidingHash, state == MovementState.Sliding);
             animator.SetBool(IsLedgeHangingHash, state == MovementState.LedgeHanging);
             animator.SetBool(IsMantlingHash, state == MovementState.Mantling);
+            animator.SetInteger(WallRunSideHash, movement.WallRunSide);
+
+            if (movement.IsGrounded || state == MovementState.Mantling || state == MovementState.LedgeHanging)
+            {
+                animator.ResetTrigger(WallJumpHash);
+            }
         }
 
         void LateUpdate()

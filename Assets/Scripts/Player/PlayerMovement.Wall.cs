@@ -31,6 +31,8 @@ namespace ProjectAscent.Player
         float lastWallSpeed;
         float wallCoyoteTimer;
 
+        public event System.Action WallJumped;
+
         public bool IsWallRunning => isWallRunning;
         public int WallRunSide => wallRunSide;
 
@@ -261,27 +263,13 @@ namespace ProjectAscent.Player
             tangentVel.y = 0f;
 
             // Decoupled wall-kick: pushes cleanly away along wallNormal while keeping tangent flow
-            horizontalVelocity = tangentVel + normal * wallJumpAwaySpeed;
-            if (horizontalVelocity.magnitude > maxWallRunSpeed)
+            Vector3 launchVel = tangentVel + normal * wallJumpAwaySpeed;
+            if (launchVel.magnitude > maxWallRunSpeed)
             {
-                horizontalVelocity = horizontalVelocity.normalized * maxWallRunSpeed;
+                launchVel = launchVel.normalized * maxWallRunSpeed;
             }
 
-            airSpeedLimit = Mathf.Max(horizontalVelocity.magnitude, runSpeed);
-            verticalSpeed = Mathf.Sqrt(-2f * Gravity * wallJumpHeight);
-            lastGroundY = transform.position.y;
-            isJumpHeld = true;
-            jumpBufferTimer = 0f;
-            coyoteTimer = 0f;
-            wallCoyoteTimer = 0f;
-
-            hasLastWall = true;
-            lastWallNormal = normal;
-            lastWallForward = ComputeWallForward(normal);
-            lastWallSpeed = horizontalVelocity.magnitude;
-
-            CurrentState = MovementState.Airborne;
-            Jumped?.Invoke();
+            LaunchWallJump(launchVel, normal, ComputeWallForward(normal), launchVel.magnitude);
             return true;
         }
 
@@ -317,8 +305,13 @@ namespace ProjectAscent.Player
             }
 
             float launchSpeed = Mathf.Clamp(carrySpeed + wallJumpForwardBoost, runSpeed, maxWallRunSpeed);
-            horizontalVelocity = launchDir * launchSpeed;
-            airSpeedLimit = launchSpeed;
+            LaunchWallJump(launchDir * launchSpeed, flatNormal, forward, carrySpeed);
+        }
+
+        void LaunchWallJump(Vector3 launchVelocity, Vector3 normal, Vector3 forward, float carrySpeed)
+        {
+            horizontalVelocity = launchVelocity;
+            airSpeedLimit = Mathf.Max(launchVelocity.magnitude, runSpeed);
             verticalSpeed = Mathf.Sqrt(-2f * Gravity * wallJumpHeight);
             lastGroundY = transform.position.y;
             isJumpHeld = true;
@@ -327,7 +320,7 @@ namespace ProjectAscent.Player
             wallCoyoteTimer = 0f;
 
             hasLastWall = true;
-            lastWallNormal = flatNormal;
+            lastWallNormal = normal;
             lastWallForward = forward;
             lastWallSpeed = carrySpeed;
 
@@ -335,6 +328,7 @@ namespace ProjectAscent.Player
             wallRunSide = 0;
             CurrentState = MovementState.Airborne;
             Jumped?.Invoke();
+            WallJumped?.Invoke();
         }
 
         bool FindNearbyWall(out RaycastHit bestHit)
