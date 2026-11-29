@@ -746,6 +746,188 @@ public static class BuildingKitBuilder
             },
             TestPosition = new Vector3(167f, 0f, 186f),   // x 167 -> 199, z 186 -> 198; west window z 189 -> 195, bridge x 177 -> 189
         },
+
+        // BLD_21: a cluttered rooftop yard east of BLD_20. Off the short tower's roof (29 m), jump the 4 m gap and drop
+        // 2 m onto this roof (27 m). Hop the AC unit, mantle the stair housing (2.6 m), drop off its east side, slide
+        // under the pipe run, and jump off the east edge into BLD_22's high window.
+        new BuildingSpec
+        {
+            Name = "BLD_21_RooftopYard",
+            Footprint = Rect(14f, 14f),
+            Height = 27f,
+            Blocks =
+            {
+                new Block { Name = "ACUnit_1", Material = "KIT_Prop", X0 = 2f, Z0 = 4f, X1 = 3.5f, Z1 = 6f, Height = 1f },
+                new Block { Name = "ACUnit_2", Material = "KIT_Prop", X0 = 2f, Z0 = 8.5f, X1 = 3.5f, Z1 = 10.5f, Height = 1f },
+                new Block { Name = "StairHousing", Material = "KIT_Raised", X0 = 5f, Z0 = 4f, X1 = 9f, Z1 = 10f, Height = 2.6f },
+                new Block { Name = "StairHousing_Door", Material = "KIT_Post", X0 = 4.9f, Z0 = 6.2f, X1 = 5f, Z1 = 7.6f, Height = 2.1f, Decor = true },
+                new Block { Name = "StairHousing_Vent", Material = "KIT_Prop", X0 = 6f, Z0 = 8.5f, X1 = 6.6f, Z1 = 9.1f, Height = 0.6f, BaseY = 2.6f, Decor = true },
+                // A pipe run across the east half, 1.4 m up: crouch or slide under it on the way to the edge.
+                new Block { Name = "PipeRun", Material = "KIT_Beam", X0 = 12f, Z0 = 0f, X1 = 12.3f, Z1 = 10f, Height = 0.3f, BaseY = 1.4f },
+                new Block { Name = "PipeRun_Post_S", Material = "KIT_Post", X0 = 12f, Z0 = 0.2f, X1 = 12.3f, Z1 = 0.5f, Height = 1.4f, Decor = true },
+                new Block { Name = "PipeRun_Post_N", Material = "KIT_Post", X0 = 12f, Z0 = 9.5f, X1 = 12.3f, Z1 = 9.8f, Height = 1.4f, Decor = true },
+                // A water tank on stilts in the north-east corner, and a mast.
+                new Block { Name = "Tank_Leg_1", Material = "KIT_Post", X0 = 10.5f, Z0 = 10.5f, X1 = 10.8f, Z1 = 10.8f, Height = 2.5f, Decor = true },
+                new Block { Name = "Tank_Leg_2", Material = "KIT_Post", X0 = 13.2f, Z0 = 10.5f, X1 = 13.5f, Z1 = 10.8f, Height = 2.5f, Decor = true },
+                new Block { Name = "Tank_Leg_3", Material = "KIT_Post", X0 = 10.5f, Z0 = 13.2f, X1 = 10.8f, Z1 = 13.5f, Height = 2.5f, Decor = true },
+                new Block { Name = "Tank_Leg_4", Material = "KIT_Post", X0 = 13.2f, Z0 = 13.2f, X1 = 13.5f, Z1 = 13.5f, Height = 2.5f, Decor = true },
+                new Block { Name = "WaterTank", Material = "KIT_Storage", X0 = 10.5f, Z0 = 10.5f, X1 = 13.5f, Z1 = 13.5f, Height = 2.5f, BaseY = 2.5f, Decor = true },
+                new Block { Name = "Mast", Material = "KIT_Post", X0 = 1f, Z0 = 12.5f, X1 = 1.3f, Z1 = 12.8f, Height = 7f, Decor = true },
+            },
+            TestPosition = new Vector3(203f, 0f, 184f),   // x 203 -> 217, z 184 -> 198
+        },
+
+        // BLD_22: a market hall. From BLD_21's roof (27 m), jump the 4 m gap through the high west window and drop
+        // onto the west catwalk (24.5 m). Drop onto the stall canopies (23 m) and hop east along them, up onto the
+        // east catwalk, and out of the east window towards the clock tower. Fall to the hall floor (20 m) and the
+        // crate stacks at either end take you back up to a catwalk. A teal sign on the north wall can be wall-run.
+        new BuildingSpec
+        {
+            Name = "BLD_22_MarketHall",
+            Footprint = Rect(20f, 18f),
+            Height = 20f,   // the hall floor
+            Blocks =
+            {
+                // Walls round the hall (20 -> 29 m), 0.5 m thick.
+                // West: the entry window (z 5 -> 13) from catwalk level (4.5 m up) to the roof (9 m).
+                new Block { Name = "Wall_W_S", Material = "KIT_Facade", X0 = 0f, Z0 = 0f, X1 = 0.5f, Z1 = 5f, Height = 9f, Decor = true },
+                new Block { Name = "Wall_W_N", Material = "KIT_Facade", X0 = 0f, Z0 = 13f, X1 = 0.5f, Z1 = 18f, Height = 9f, Decor = true },
+                new Block { Name = "Wall_W_BelowWindow", Material = "KIT_Facade", X0 = 0f, Z0 = 5f, X1 = 0.5f, Z1 = 13f, Height = 4.5f, Decor = true },
+                // East: the exit window (z 8 -> 12) from catwalk level up.
+                new Block { Name = "Wall_E_S", Material = "KIT_Facade", X0 = 19.5f, Z0 = 0f, X1 = 20f, Z1 = 8f, Height = 9f, Decor = true },
+                new Block { Name = "Wall_E_N", Material = "KIT_Facade", X0 = 19.5f, Z0 = 12f, X1 = 20f, Z1 = 18f, Height = 9f, Decor = true },
+                new Block { Name = "Wall_E_BelowWindow", Material = "KIT_Facade", X0 = 19.5f, Z0 = 8f, X1 = 20f, Z1 = 12f, Height = 4.5f, Decor = true },
+                new Block { Name = "Wall_S", Material = "KIT_Facade", X0 = 0.5f, Z0 = 0f, X1 = 19.5f, Z1 = 0.5f, Height = 9f, Decor = true },
+                new Block { Name = "Wall_N", Material = "KIT_Facade", X0 = 0.5f, Z0 = 17.5f, X1 = 19.5f, Z1 = 18f, Height = 9f, Decor = true },
+                // The roof (29 -> 29.5 m), high enough to jump in under with a skylight strip down the middle.
+                new Block { Name = "Roof_S", Material = "KIT_Roof", X0 = 0f, Z0 = 0f, X1 = 20f, Z1 = 6.5f, Height = 0.5f, BaseY = 9f, Decor = true },
+                new Block { Name = "Roof_N", Material = "KIT_Roof", X0 = 0f, Z0 = 11.5f, X1 = 20f, Z1 = 18f, Height = 0.5f, BaseY = 9f, Decor = true },
+                new Block { Name = "Skylight_Beam_1", Material = "KIT_Post", X0 = 6.8f, Z0 = 6.5f, X1 = 7.2f, Z1 = 11.5f, Height = 0.4f, BaseY = 9.1f, Decor = true },
+                new Block { Name = "Skylight_Beam_2", Material = "KIT_Post", X0 = 12.8f, Z0 = 6.5f, X1 = 13.2f, Z1 = 11.5f, Height = 0.4f, BaseY = 9.1f, Decor = true },
+
+                // Catwalks down the west and east walls, their tops 4.5 m up (24.5 m).
+                new Block { Name = "Catwalk_W", Material = "KIT_Scaffold", X0 = 0.5f, Z0 = 0.5f, X1 = 3f, Z1 = 17.5f, Height = 0.5f, BaseY = 4f },
+                new Block { Name = "Catwalk_E", Material = "KIT_Scaffold", X0 = 17f, Z0 = 0.5f, X1 = 19.5f, Z1 = 17.5f, Height = 0.5f, BaseY = 4f },
+
+                // Market stalls: canopies to hop across, on corner posts, with counters underneath.
+                new Block { Name = "Stall_1_Canopy", Material = "KIT_Storage", X0 = 4f, Z0 = 6f, X1 = 7f, Z1 = 11f, Height = 0.3f, BaseY = 2.7f },
+                new Block { Name = "Stall_2_Canopy", Material = "KIT_Billboard", X0 = 9f, Z0 = 6f, X1 = 12f, Z1 = 10.5f, Height = 0.3f, BaseY = 2.7f },
+                new Block { Name = "Stall_3_Canopy", Material = "KIT_Ledge", X0 = 14f, Z0 = 7f, X1 = 16.5f, Z1 = 11.5f, Height = 0.3f, BaseY = 3.2f },
+                new Block { Name = "Stall_1_Counter", Material = "KIT_Prop", X0 = 4.3f, Z0 = 6.3f, X1 = 6.7f, Z1 = 7.2f, Height = 1f },
+                new Block { Name = "Stall_2_Counter", Material = "KIT_Prop", X0 = 9.3f, Z0 = 6.3f, X1 = 11.7f, Z1 = 7.2f, Height = 1f },
+                new Block { Name = "Stall_3_Counter", Material = "KIT_Prop", X0 = 14.3f, Z0 = 7.3f, X1 = 16.2f, Z1 = 8.2f, Height = 1f },
+                new Block { Name = "Stall_1_Post_SW", Material = "KIT_Post", X0 = 4f, Z0 = 6f, X1 = 4.15f, Z1 = 6.15f, Height = 2.7f, Decor = true },
+                new Block { Name = "Stall_1_Post_NE", Material = "KIT_Post", X0 = 6.85f, Z0 = 10.85f, X1 = 7f, Z1 = 11f, Height = 2.7f, Decor = true },
+                new Block { Name = "Stall_2_Post_SW", Material = "KIT_Post", X0 = 9f, Z0 = 6f, X1 = 9.15f, Z1 = 6.15f, Height = 2.7f, Decor = true },
+                new Block { Name = "Stall_2_Post_NE", Material = "KIT_Post", X0 = 11.85f, Z0 = 10.35f, X1 = 12f, Z1 = 10.5f, Height = 2.7f, Decor = true },
+                new Block { Name = "Stall_3_Post_SW", Material = "KIT_Post", X0 = 14f, Z0 = 7f, X1 = 14.15f, Z1 = 7.15f, Height = 3.2f, Decor = true },
+                new Block { Name = "Stall_3_Post_NE", Material = "KIT_Post", X0 = 16.35f, Z0 = 11.35f, X1 = 16.5f, Z1 = 11.5f, Height = 3.2f, Decor = true },
+
+                // Crate stacks back up to the catwalks from the floor: hop the low crate, mantle the tall one, mantle
+                // the catwalk beside it.
+                new Block { Name = "Crate_W_1", Material = "KIT_Storage", X0 = 4.5f, Z0 = 14f, X1 = 6f, Z1 = 15.5f, Height = 1.1f },
+                new Block { Name = "Crate_W_2", Material = "KIT_Storage", X0 = 3f, Z0 = 15.5f, X1 = 4.5f, Z1 = 17f, Height = 2.3f },
+                new Block { Name = "Crate_E_1", Material = "KIT_Storage", X0 = 14f, Z0 = 14f, X1 = 15.5f, Z1 = 15.5f, Height = 1.1f },
+                new Block { Name = "Crate_E_2", Material = "KIT_Storage", X0 = 15.5f, Z0 = 15.5f, X1 = 17f, Z1 = 17f, Height = 2.3f },
+
+                // A shop sign along the north wall to wall-run between the catwalks.
+                new Block { Name = "Sign_N", Material = "KIT_Billboard", X0 = 3f, Z0 = 17.2f, X1 = 17f, Z1 = 17.5f, Height = 3f, BaseY = 3f, Decor = true },
+                new Block { Name = "Column_S", Material = "KIT_Post", X0 = 9.7f, Z0 = 1.5f, X1 = 10.3f, Z1 = 2.1f, Height = 9f, Decor = true },
+            },
+            TestPosition = new Vector3(221f, 0f, 180f),   // x 221 -> 241, z 180 -> 198; west window z 185 -> 193, east window z 188 -> 192
+        },
+
+        // BLD_23: a clock tower climbed on the outside. Out of BLD_22's east window (24.5 m), jump the 4 m gap onto the
+        // west ledge (25 m). Jump up round the corner to the south ledge (26 m), up again to the east ledge
+        // (27 m), and mantle the last 3 m onto the roof (30 m). Jump off the north-east side onto the parkade.
+        new BuildingSpec
+        {
+            Name = "BLD_23_ClockTower",
+            Footprint = Rect(8f, 8f),
+            Height = 30f,
+            Slabs =
+            {
+                new Slab
+                {
+                    Name = "Ledge_W", Material = "KIT_Ledge", TopY = 25f, Thickness = 0.4f, Overhang = 1.5f,
+                    Outline = new[] { new Vector2(-1.5f, -1.5f), new Vector2(0f, -1.5f), new Vector2(0f, 7f), new Vector2(-1.5f, 7f) },
+                },
+                new Slab
+                {
+                    Name = "Ledge_S", Material = "KIT_Ledge", TopY = 26f, Thickness = 0.4f, Overhang = 1.5f,
+                    Outline = new[] { new Vector2(0f, -1.5f), new Vector2(8f, -1.5f), new Vector2(8f, 0f), new Vector2(0f, 0f) },
+                },
+                new Slab
+                {
+                    Name = "Ledge_E", Material = "KIT_Ledge", TopY = 27f, Thickness = 0.4f, Overhang = 1.5f,
+                    Outline = new[] { new Vector2(8f, -1.5f), new Vector2(9.5f, -1.5f), new Vector2(9.5f, 6f), new Vector2(8f, 6f) },
+                },
+            },
+            Blocks =
+            {
+                // The clock housing on the roof's north half (too tall to climb), with a face on each side, and a spire.
+                new Block { Name = "ClockHousing", Material = "KIT_Raised", X0 = 1.5f, Z0 = 4.5f, X1 = 6.5f, Z1 = 7.5f, Height = 5f, Decor = true },
+                new Block { Name = "ClockFace_S", Material = "KIT_Storage", X0 = 2.5f, Z0 = 4.4f, X1 = 5.5f, Z1 = 4.5f, Height = 3f, BaseY = 1f, Decor = true },
+                new Block { Name = "ClockFace_N", Material = "KIT_Storage", X0 = 2.5f, Z0 = 7.5f, X1 = 5.5f, Z1 = 7.6f, Height = 3f, BaseY = 1f, Decor = true },
+                new Block { Name = "Spire", Material = "KIT_Post", X0 = 3.8f, Z0 = 5.8f, X1 = 4.2f, Z1 = 6.2f, Height = 6f, BaseY = 5f, Decor = true },
+                // A low parapet along the roof's south edge (hop over it, or use it to stand on).
+                new Block { Name = "Parapet_S", Material = "KIT_Wall", X0 = 0f, Z0 = 0f, X1 = 8f, Z1 = 0.4f, Height = 0.6f },
+            },
+            TestPosition = new Vector3(245f, 0f, 186f),   // x 245 -> 253, z 186 -> 194; ledges stick out 1.5 m
+        },
+
+        // BLD_24: an open parkade, the end of the run. From the clock tower's roof (30 m), jump the 4 m gap and drop
+        // 2 m onto the top deck (28 m). Run down the ramp in its south-east corner to the middle deck (24 m), get past
+        // the parked cars, and down the ramp in the south-west corner to the lowest deck (20 m). Slide under the
+        // barrier arm to the finish at the east end.
+        //   The body is the parkade's base (16 m); the decks are blocks above it on columns, open at the sides.
+        new BuildingSpec
+        {
+            Name = "BLD_24_Parkade",
+            Footprint = Rect(20f, 18f),
+            Height = 16f,
+            Blocks =
+            {
+                // Lowest deck (top 20 m), whole.
+                new Block { Name = "Deck_Low", Material = "KIT_Roof", X0 = 0f, Z0 = 0f, X1 = 20f, Z1 = 18f, Height = 0.4f, BaseY = 3.6f },
+                // Middle deck (top 24 m), open in the south-west corner (x 0 -> 6, z 0 -> 4) for the ramp down.
+                new Block { Name = "Deck_Mid_N", Material = "KIT_Roof", X0 = 0f, Z0 = 4f, X1 = 20f, Z1 = 18f, Height = 0.4f, BaseY = 7.6f },
+                new Block { Name = "Deck_Mid_SE", Material = "KIT_Roof", X0 = 6f, Z0 = 0f, X1 = 20f, Z1 = 4f, Height = 0.4f, BaseY = 7.6f },
+                // Top deck (top 28 m), open in the south-east corner (x 14 -> 20, z 0 -> 4) for the ramp down.
+                new Block { Name = "Deck_Top_N", Material = "KIT_Raised", X0 = 0f, Z0 = 4f, X1 = 20f, Z1 = 18f, Height = 0.4f, BaseY = 11.6f },
+                new Block { Name = "Deck_Top_SW", Material = "KIT_Raised", X0 = 0f, Z0 = 0f, X1 = 14f, Z1 = 4f, Height = 0.4f, BaseY = 11.6f },
+
+                // Columns holding the decks up (base to the top deck).
+                new Block { Name = "Column_1", Material = "KIT_Post", X0 = 7f, Z0 = 8.7f, X1 = 7.6f, Z1 = 9.3f, Height = 11.6f, Decor = true },
+                new Block { Name = "Column_2", Material = "KIT_Post", X0 = 13f, Z0 = 8.7f, X1 = 13.6f, Z1 = 9.3f, Height = 11.6f, Decor = true },
+                new Block { Name = "Column_3", Material = "KIT_Post", X0 = 0.2f, Z0 = 17.2f, X1 = 0.8f, Z1 = 17.8f, Height = 11.6f, Decor = true },
+                new Block { Name = "Column_4", Material = "KIT_Post", X0 = 19.2f, Z0 = 17.2f, X1 = 19.8f, Z1 = 17.8f, Height = 11.6f, Decor = true },
+                new Block { Name = "Column_5", Material = "KIT_Post", X0 = 19.2f, Z0 = 4.2f, X1 = 19.8f, Z1 = 4.8f, Height = 11.6f, Decor = true },
+                new Block { Name = "Column_6", Material = "KIT_Post", X0 = 0.2f, Z0 = 4.2f, X1 = 0.8f, Z1 = 4.8f, Height = 11.6f, Decor = true },
+
+                // Low parapets on the north side of each deck (open to the south, where you come in).
+                new Block { Name = "Parapet_Top_N", Material = "KIT_Wall", X0 = 0f, Z0 = 17.6f, X1 = 20f, Z1 = 18f, Height = 1f, BaseY = 12f },
+                new Block { Name = "Parapet_Mid_N", Material = "KIT_Wall", X0 = 0f, Z0 = 17.6f, X1 = 20f, Z1 = 18f, Height = 1f, BaseY = 8f },
+
+                // Parked cars on the middle deck to hop or mantle (1.4 m), and a van to go round.
+                new Block { Name = "Car_1", Material = "KIT_Prop", X0 = 15f, Z0 = 6f, X1 = 17f, Z1 = 10.5f, Height = 1.4f, BaseY = 8f },
+                new Block { Name = "Car_2", Material = "KIT_Storage", X0 = 9.5f, Z0 = 2f, X1 = 14f, Z1 = 4f, Height = 1.4f, BaseY = 8f },
+                new Block { Name = "Van", Material = "KIT_Utility", X0 = 2f, Z0 = 6f, X1 = 4.5f, Z1 = 11.5f, Height = 2.2f, BaseY = 8f, Decor = true },
+                // A car on the top deck.
+                new Block { Name = "Car_Top", Material = "KIT_Utility", X0 = 4f, Z0 = 12f, X1 = 6f, Z1 = 16.5f, Height = 1.4f, BaseY = 12f },
+                // The barrier arm across the lowest deck, 1.3 m up: slide under it to the finish.
+                new Block { Name = "BarrierArm", Material = "KIT_Beam", X0 = 12f, Z0 = 0f, X1 = 12.2f, Z1 = 18f, Height = 0.15f, BaseY = 5.3f },
+                new Block { Name = "BarrierPost", Material = "KIT_Post", X0 = 11.9f, Z0 = 0f, X1 = 12.3f, Z1 = 0.4f, Height = 1.45f, BaseY = 4f, Decor = true },
+            },
+            Planks =
+            {
+                // Top deck (28 m) down to the middle deck (24 m), east along the south side: 4 m down over 5.5 m.
+                new Plank { Name = "Ramp_Top_Mid", From = new Vector3(14f, 28f, 2f), To = new Vector3(19.5f, 24f, 2f), Width = 3f },
+                // Middle deck (24 m) down to the lowest deck (20 m), west along the south side.
+                new Plank { Name = "Ramp_Mid_Low", From = new Vector3(6f, 24f, 2f), To = new Vector3(0.5f, 20f, 2f), Width = 3f },
+            },
+            TestPosition = new Vector3(257f, 0f, 180f),   // x 257 -> 277, z 180 -> 198
+        },
     };
 
     // Billboards to wall-run along (world space). Teal = wall-run surface.
@@ -781,6 +963,15 @@ public static class BuildingKitBuilder
         new CheckpointSpec { Name = "CP_BLD_20", Feet = new Vector3(170f, 23.5f, 192f), Size = new Vector3(4f, 3f, 6f), Yaw = 90f },
         // BLD_20's short-tower rooftop: the finish.
         new CheckpointSpec { Name = "CP_BLD_20_Roof", Feet = new Vector3(193f, 29f, 189f), Size = new Vector3(6f, 3f, 5f), Yaw = 90f },
+        // BLD_21's roof, west of the AC units.
+        new CheckpointSpec { Name = "CP_BLD_21", Feet = new Vector3(204.5f, 27f, 191f), Size = new Vector3(2.5f, 3f, 8f), Yaw = 90f },
+        // BLD_22's west catwalk, by the entry window.
+        new CheckpointSpec { Name = "CP_BLD_22", Feet = new Vector3(222.75f, 24.5f, 189f), Size = new Vector3(2.5f, 3f, 8f), Yaw = 90f },
+        // BLD_23's west ledge, at the foot of the climb.
+        new CheckpointSpec { Name = "CP_BLD_23", Feet = new Vector3(244.25f, 25f, 190f), Size = new Vector3(1.5f, 3f, 6f), Yaw = 180f },
+        // BLD_24's top deck, then the finish past the barrier on the lowest deck.
+        new CheckpointSpec { Name = "CP_BLD_24", Feet = new Vector3(260f, 28f, 190f), Size = new Vector3(4f, 3f, 8f), Yaw = 90f },
+        new CheckpointSpec { Name = "CP_BLD_24_Finish", Feet = new Vector3(273f, 20f, 189f), Size = new Vector3(6f, 3f, 10f), Yaw = 90f },
     };
 
     static Vector2[] Rect(float width, float depth) =>
@@ -1197,6 +1388,14 @@ public static class BuildingKitBuilder
         Shot(folder, "21_skybridge_outside", new Vector3(183f, 18f, 168f), new Vector3(183f, 26f, 192f), 70f);
         Shot(folder, "22_skybridge_towers_from_above", new Vector3(205f, 60f, 160f), new Vector3(183f, 25f, 192f), 60f);
         Shot(folder, "23_short_tower_ramp", new Vector3(23.5f + 167f, 25f, 192f + 0f), new Vector3(197f, 28f, 196f), 80f);
+        Shot(folder, "24_BLD_21_from_BLD_20_roof", new Vector3(196f, 30.6f, 191f), new Vector3(210f, 28f, 191f), 80f);
+        Shot(folder, "25_BLD_22_window_from_BLD_21", new Vector3(213f, 28.6f, 189f), new Vector3(222f, 25.5f, 189f), 80f);
+        Shot(folder, "26_BLD_22_hall_from_catwalk", new Vector3(222.5f, 26.1f, 188f), new Vector3(234f, 23f, 190f), 80f);
+        Shot(folder, "27_BLD_23_ledges_from_hall", new Vector3(239.5f, 26.1f, 190f), new Vector3(248f, 27f, 188f), 80f);
+        Shot(folder, "28_BLD_23_outside", new Vector3(236f, 24f, 174f), new Vector3(249f, 28f, 190f), 70f);
+        Shot(folder, "29_BLD_24_from_clock_tower", new Vector3(251f, 31.6f, 190f), new Vector3(265f, 27f, 188f), 80f);
+        Shot(folder, "30_BLD_24_ramps", new Vector3(268f, 22f, 170f), new Vector3(267f, 23f, 186f), 75f);
+        Shot(folder, "31_new_buildings_from_above", new Vector3(236f, 80f, 140f), new Vector3(238f, 24f, 189f), 60f);
     }
 
     static void Shot(string folder, string name, Vector3 from, Vector3 at, float fov, float ortho = 0f)

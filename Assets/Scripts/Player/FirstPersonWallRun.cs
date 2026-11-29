@@ -70,6 +70,10 @@ public class FirstPersonWallRun : MonoBehaviour
     public bool IsWallRunning => running;
     /// <summary>Which side the wall is on: +1 right, -1 left, 0 not wall running.</summary>
     public int WallSide => running ? side : 0;
+    /// <summary>The wall's outward normal while wall running.</summary>
+    public Vector3 WallNormal => wallNormal;
+    /// <summary>Along the wall, the way you're running, while wall running.</summary>
+    public Vector3 WallForward => wallForward;
     public event Action WallRunStarted;
     public event Action WallRunEnded;
     public event Action WallJumped;

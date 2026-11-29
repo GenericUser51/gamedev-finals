@@ -43,6 +43,12 @@ public class FirstPersonMantle : MonoBehaviour
     public bool IsMantling => phase != Phase.None;
     /// <summary>True during the grab pause, before the pull-up starts.</summary>
     public bool IsGrabbing => phase == Phase.Grab;
+    /// <summary>The top edge of the ledge being climbed, in front of the player (valid while mantling).</summary>
+    public Vector3 LedgePoint { get; private set; }
+    /// <summary>The ledge wall's outward normal, flat (valid while mantling).</summary>
+    public Vector3 LedgeNormal { get; private set; }
+    /// <summary>0 while hanging, then 0 → 1 over the pull-up.</summary>
+    public float ClimbProgress => phase == Phase.Climb ? Mathf.Clamp01(climbTime / climbDuration) : 0f;
     public event Action MantleStarted;
     public event Action MantleEnded;
 
@@ -132,6 +138,8 @@ public class FirstPersonMantle : MonoBehaviour
         if (!CapsuleIsClear(raisedFeet)) return false;
 
         feetOnLedge = standFeet;
+        LedgePoint = new Vector3(wallHit.point.x, topHit.point.y, wallHit.point.z);
+        LedgeNormal = Vector3.ProjectOnPlane(wallHit.normal, Vector3.up).normalized;
         return true;
     }
 
