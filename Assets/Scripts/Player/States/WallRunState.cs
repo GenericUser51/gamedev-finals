@@ -8,6 +8,7 @@ namespace ProjectAscent.Player
         const float WallJumpCheckDistance = 0.72f;
         const float WallVerticalDamping = 10f;
         const float WallStickForce = 0.4f;
+        const float CornerCheckExtra = 0.3f;
 
         int wallRunSide;
         Vector3 wallNormal;
@@ -48,7 +49,7 @@ namespace ProjectAscent.Player
 
         public bool TryStartWallRun()
         {
-            if (player.RecoveryTimer > 0f || player.MoveInput.y <= 0.1f || player.VerticalSpeed < -player.Config.WallRunMaxFallSpeed)
+            if (player.RecoveryTimer > 0f || player.IsCrouchHeld || player.MoveInput.y <= 0.1f || player.VerticalSpeed < -player.Config.WallRunMaxFallSpeed)
             {
                 return false;
             }
@@ -77,7 +78,6 @@ namespace ProjectAscent.Player
             wallNormal = hit.normal;
             wallForward = forwardAlongWall;
             wallRunSpeed = Mathf.Clamp(Mathf.Max(speedAlongWall, horizSpeed * 0.9f), player.Config.minWallRunSpeed, player.Config.maxWallRunSpeed);
-            player.SwitchState(this);
             return true;
         }
 
@@ -90,32 +90,30 @@ namespace ProjectAscent.Player
             player.LastGroundY = player.transform.position.y;
         }
 
-        public override void Tick(float dt)
+        public override PlayerMovementState Tick(float dt)
         {
             if (player.JumpBufferTimer > 0f)
             {
-                PerformAimedWallJump(wallNormal, wallForward, wallRunSpeed);
-                return;
+                return PerformAimedWallJump(wallNormal, wallForward, wallRunSpeed);
             }
 
-            if (player.MantleState.TryDetectLedge())
+            PlayerMovementState ledgeState = player.MantleState.TryDetectLedge();
+            if (ledgeState != null)
             {
-                return;
+                return ledgeState;
             }
 
             bool steeringAway = (wallRunSide > 0 && player.MoveInput.x < -0.25f) || (wallRunSide < 0 && player.MoveInput.x > 0.25f);
             if (player.MoveInput.y <= 0.1f || steeringAway || player.IsCrouchHeld)
             {
-                DetachToAirborne(true);
-                return;
+                return DetachToAirborne();
             }
 
             Vector3 origin = player.transform.position + Vector3.up * 1.0f;
             RaycastHit hit;
-            if (!Physics.Raycast(origin, -wallNormal, out hit, WallCheckDistance + 0.20f, ~0, QueryTriggerInteraction.Ignore) || Mathf.Abs(hit.normal.y) >= 0.25f)
+            if (!player.Raycast(origin, -wallNormal, out hit, WallCheckDistance + 0.20f) || Mathf.Abs(hit.normal.y) >= 0.25f)
             {
-                DetachToAirborne(true);
-                return;
+                return DetachToAirborne();
             }
 
             wallNormal = hit.normal;
@@ -128,8 +126,12 @@ namespace ProjectAscent.Player
 
             if (Vector3.Dot(player.transform.forward, wallForward) < -0.15f)
             {
-                DetachToAirborne(true);
-                return;
+                return DetachToAirborne();
+            }
+
+            if (IsBlockedAhead(origin))
+            {
+                return DetachToAirborne();
             }
 
             float targetWallSpeed = player.Config.sprintSpeed;
@@ -144,8 +146,7 @@ namespace ProjectAscent.Player
 
             if (wallRunSpeed < player.Config.minWallRunSpeed)
             {
-                DetachToAirborne(true);
-                return;
+                return DetachToAirborne();
             }
 
             player.HorizontalVelocity = wallForward * wallRunSpeed;
@@ -171,8 +172,20 @@ namespace ProjectAscent.Player
 
             if (player.Controller.isGrounded)
             {
-                player.SwitchState(player.GroundedState);
+                return player.GroundedState;
             }
+            return this;
+        }
+
+        bool IsBlockedAhead(Vector3 origin)
+        {
+            float distance = player.Controller.radius + CornerCheckExtra;
+            RaycastHit hit;
+            if (!player.Raycast(origin, wallForward, out hit, distance))
+            {
+                return false;
+            }
+            return Mathf.Abs(hit.normal.y) < 0.25f && Vector3.Dot(hit.normal, wallForward) < -0.5f;
         }
 
         public override void Exit()
@@ -222,7 +235,7 @@ namespace ProjectAscent.Player
             return true;
         }
 
-        void PerformAimedWallJump(Vector3 normal, Vector3 forward, float carrySpeed)
+        PlayerMovementState PerformAimedWallJump(Vector3 normal, Vector3 forward, float carrySpeed)
         {
             Vector3 flatNormal = new Vector3(normal.x, 0f, normal.z).normalized;
             Vector3 aimDir = new Vector3(player.transform.forward.x, 0f, player.transform.forward.z);
@@ -253,6 +266,7 @@ namespace ProjectAscent.Player
 
             float launchSpeed = Mathf.Clamp(carrySpeed + player.Config.wallJumpForwardBoost, player.Config.runSpeed, player.Config.maxWallRunSpeed);
             LaunchWallJump(launchDir * launchSpeed, flatNormal, forward, carrySpeed);
+            return player.AirborneState;
         }
 
         void LaunchWallJump(Vector3 launchVelocity, Vector3 normal, Vector3 forward, float carrySpeed)
@@ -271,23 +285,18 @@ namespace ProjectAscent.Player
             lastWallForward = forward;
             lastWallSpeed = carrySpeed;
 
-            player.SwitchState(player.AirborneState);
             player.NotifyJumped();
             player.NotifyWallJumped();
         }
 
-        void DetachToAirborne(bool allowCoyote)
+        PlayerMovementState DetachToAirborne()
         {
-            if (allowCoyote)
-            {
-                hasLastWall = true;
-                lastWallNormal = wallNormal;
-                lastWallForward = wallForward;
-                lastWallSpeed = wallRunSpeed;
-                wallCoyoteTimer = player.Config.coyoteTime;
-            }
-
-            player.SwitchState(player.AirborneState);
+            hasLastWall = true;
+            lastWallNormal = wallNormal;
+            lastWallForward = wallForward;
+            lastWallSpeed = wallRunSpeed;
+            wallCoyoteTimer = player.Config.coyoteTime;
+            return player.AirborneState;
         }
 
         int DetectWallRunSide(out RaycastHit bestHit)
@@ -322,7 +331,7 @@ namespace ProjectAscent.Player
 
         bool CastValidWall(Vector3 origin, Vector3 dir, float dist, out RaycastHit hit)
         {
-            if (Physics.Raycast(origin, dir, out hit, dist, ~0, QueryTriggerInteraction.Ignore))
+            if (player.Raycast(origin, dir, out hit, dist))
             {
                 return IsValidWall(hit);
             }
@@ -333,21 +342,19 @@ namespace ProjectAscent.Player
         {
             bestHit = new RaycastHit();
             Vector3 origin = player.transform.position + Vector3.up * 1.0f;
-            Vector3[] dirs = { player.transform.right, -player.transform.right };
+            Vector3 right = player.transform.right;
 
             float bestDist = float.MaxValue;
             bool found = false;
-            for (int i = 0; i < dirs.Length; i++)
+            for (int i = 0; i < 2; i++)
             {
+                Vector3 dir = i == 0 ? right : -right;
                 RaycastHit hit;
-                if (Physics.Raycast(origin, dirs[i], out hit, WallJumpCheckDistance, ~0, QueryTriggerInteraction.Ignore))
+                if (player.Raycast(origin, dir, out hit, WallJumpCheckDistance) && IsValidWall(hit) && hit.distance < bestDist)
                 {
-                    if (IsValidWall(hit) && hit.distance < bestDist)
-                    {
-                        bestDist = hit.distance;
-                        bestHit = hit;
-                        found = true;
-                    }
+                    bestDist = hit.distance;
+                    bestHit = hit;
+                    found = true;
                 }
             }
             return found;
@@ -370,7 +377,7 @@ namespace ProjectAscent.Player
             float maxLedgeHeight = player.Config.mantleMaxClimbHeight;
             Vector3 downOrigin = new Vector3(wallHit.point.x, player.transform.position.y + maxLedgeHeight + 0.1f, wallHit.point.z) + intoWall * player.Config.mantleForwardOffset;
             RaycastHit topHit;
-            if (!Physics.Raycast(downOrigin, Vector3.down, out topHit, maxLedgeHeight + 0.1f, ~0, QueryTriggerInteraction.Ignore))
+            if (!player.Raycast(downOrigin, Vector3.down, out topHit, maxLedgeHeight + 0.1f))
             {
                 return false;
             }

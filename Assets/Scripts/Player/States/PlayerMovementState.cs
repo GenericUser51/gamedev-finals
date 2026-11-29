@@ -13,7 +13,9 @@ namespace ProjectAscent.Player
         }
 
         public virtual void Enter() { }
-        public abstract void Tick(float dt);
+
+        public abstract PlayerMovementState Tick(float dt);
+
         public virtual void Exit() { }
     }
 }

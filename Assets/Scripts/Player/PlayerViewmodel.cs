@@ -197,7 +197,7 @@ namespace ProjectAscent.Player
             float pumpRate = Mathf.Lerp(runPumpRate, sprintPumpRate, sprintRatio);
             if (runBlend > 0.02f)
             {
-                pumpPhase += pumpRate * dt;
+                pumpPhase = (pumpPhase + pumpRate * dt) % (Mathf.PI * 4f);
             }
         }
 
@@ -319,7 +319,7 @@ namespace ProjectAscent.Player
         void ApplyBreathing(ref Vector3 leftPos, ref Vector3 rightPos, float dt)
         {
             float idleWeight = Mathf.Clamp01(1f - runBlend - airBlend - mantleBlend - rollBlend - slideBlend - wallBlend);
-            breathPhase += breathRate * dt;
+            breathPhase = (breathPhase + breathRate * dt) % (Mathf.PI * 2f);
             float breath = Mathf.Sin(breathPhase) * breathAmount * idleWeight;
             leftPos.y += breath;
             rightPos.y += breath;

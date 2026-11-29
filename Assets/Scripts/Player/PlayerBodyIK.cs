@@ -15,10 +15,8 @@ namespace ProjectAscent.Player
         static readonly string[] UpperArmNames = { "UpperArm_L", "UpperArm_R" };
         static readonly string[] LowerArmNames = { "LowerArm_L", "LowerArm_R" };
         static readonly string[] HandNames = { "Hand_L", "Hand_R" };
-        static readonly float[] LedgeProbeHeights = { 0.4f, 0.9f, 1.4f, 1.9f };
 
         [SerializeField] PlayerMovement movement;
-        [SerializeField] LayerMask groundMask = Physics.DefaultRaycastLayers;
 
         [Header("Feet")]
         [SerializeField, Min(0f)] float footRayHeight = 0.5f;
@@ -51,6 +49,8 @@ namespace ProjectAscent.Player
         readonly Transform[] lowerArms = new Transform[2];
         readonly Transform[] hands = new Transform[2];
 
+        readonly Vector3[] animatedFeet = new Vector3[2];
+        readonly Quaternion[] animatedFootRotations = new Quaternion[2];
         readonly float[] footOffsets = new float[2];
         readonly Vector3[] footNormals = { Vector3.up, Vector3.up };
         readonly float[] footRestHeights = new float[2];
@@ -154,8 +154,11 @@ namespace ProjectAscent.Player
             landingDip = Smooth(landingDip, planted ? landingDipTarget : 0f, 30f, dt);
 
             float rootY = transform.position.y;
-            Vector3[] animatedFeet = { feet[Left].position, feet[Right].position };
-            Quaternion[] animatedFootRotations = { feet[Left].rotation, feet[Right].rotation };
+            for (int i = 0; i < 2; i++)
+            {
+                animatedFeet[i] = feet[i].position;
+                animatedFootRotations[i] = feet[i].rotation;
+            }
 
             for (int i = 0; i < 2; i++)
             {
@@ -167,7 +170,7 @@ namespace ProjectAscent.Player
                 {
                     Vector3 origin = new Vector3(animatedFeet[i].x, rootY + footRayHeight, animatedFeet[i].z);
                     RaycastHit hit;
-                    if (Physics.Raycast(origin, Vector3.down, out hit, footRayHeight + footRayDepth, groundMask, QueryTriggerInteraction.Ignore))
+                    if (Physics.Raycast(origin, Vector3.down, out hit, footRayHeight + footRayDepth, movement.EnvironmentMask, QueryTriggerInteraction.Ignore))
                     {
                         offset = Mathf.Clamp(hit.point.y - rootY, -maxFootOffset, maxFootOffset);
                         normal = hit.normal;
@@ -223,7 +226,9 @@ namespace ProjectAscent.Player
             bool wasOnLedge = previousState == MovementState.LedgeHanging || previousState == MovementState.Mantling;
             if (onLedge && !wasOnLedge)
             {
-                hasLedge = TryFindLedge(out ledgePoint, out ledgeIntoWall);
+                ledgeIntoWall = movement.MantleState.LedgeIntoWall;
+                ledgePoint = movement.MantleState.LedgeEdge + Vector3.up * 0.02f + ledgeIntoWall * 0.04f;
+                hasLedge = ledgeIntoWall.sqrMagnitude > 0.5f;
             }
             else if (!onLedge)
             {
@@ -288,51 +293,6 @@ namespace ProjectAscent.Player
             {
                 hips.position += pull * (Mathf.Min(worstShortfall, maxReachPull) * handWeight);
             }
-        }
-
-        bool TryFindLedge(out Vector3 point, out Vector3 intoWall)
-        {
-            Transform root = movement.transform;
-            point = Vector3.zero;
-            intoWall = root.forward;
-
-            float reach = 1.4f;
-            float searchTop = 2.6f;
-            if (movement.Config != null)
-            {
-                reach = movement.Config.mantleReach + 0.4f;
-                searchTop = movement.Config.mantleMaxClimbHeight + 0.6f;
-            }
-
-            Vector3 forward = new Vector3(root.forward.x, 0f, root.forward.z).normalized;
-            RaycastHit wallHit = default;
-            bool hitWall = false;
-            for (int i = 0; i < LedgeProbeHeights.Length && !hitWall; i++)
-            {
-                Vector3 origin = root.position + Vector3.up * LedgeProbeHeights[i];
-                hitWall = Physics.Raycast(origin, forward, out wallHit, reach, groundMask, QueryTriggerInteraction.Ignore) && wallHit.normal.y < 0.3f;
-            }
-            if (!hitWall)
-            {
-                return false;
-            }
-
-            intoWall = new Vector3(-wallHit.normal.x, 0f, -wallHit.normal.z);
-            if (intoWall.sqrMagnitude < 0.01f)
-            {
-                return false;
-            }
-            intoWall.Normalize();
-
-            Vector3 downOrigin = new Vector3(wallHit.point.x, root.position.y + searchTop, wallHit.point.z) + intoWall * 0.08f;
-            RaycastHit topHit;
-            if (!Physics.Raycast(downOrigin, Vector3.down, out topHit, searchTop + 0.2f, groundMask, QueryTriggerInteraction.Ignore) || topHit.normal.y < 0.7f)
-            {
-                return false;
-            }
-
-            point = new Vector3(wallHit.point.x, topHit.point.y + 0.02f, wallHit.point.z) + intoWall * 0.04f;
-            return true;
         }
 
         static void SolveTwoBone(Transform upper, Transform lower, Transform end, Vector3 target, Vector3 hint)

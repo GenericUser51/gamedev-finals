@@ -11,24 +11,21 @@ namespace ProjectAscent.Player
             player.SetCapsuleHeight(player.Config.crouchHeight);
         }
 
-        public override void Tick(float dt)
+        public override PlayerMovementState Tick(float dt)
         {
             if (!player.Controller.isGrounded)
             {
-                player.SwitchState(player.AirborneState);
-                return;
+                return player.AirborneState;
             }
 
             if (player.RecoveryTimer > 0f)
             {
-                player.SwitchState(player.RecoveringState);
-                return;
+                return player.RecoveringState;
             }
 
             if (!player.IsCrouchHeld && player.CanStandUp())
             {
-                player.SwitchState(player.GroundedState);
-                return;
+                return player.GroundedState;
             }
 
             player.SetCapsuleHeight(player.Config.crouchHeight);
@@ -39,13 +36,7 @@ namespace ProjectAscent.Player
                 player.VerticalSpeed = player.Config.groundedVerticalSpeed;
             }
 
-            if (player.TryGroundJump(false))
-            {
-                player.SwitchState(player.AirborneState);
-            }
-
-            player.UpdateJumpCut();
-            player.ApplyGravityAndMove(player.Controller.isGrounded && player.CurrentState != MovementState.Airborne, dt);
+            return player.JumpOrMoveOnGround(this, false, dt);
         }
     }
 }

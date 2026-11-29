@@ -77,6 +77,7 @@ namespace ProjectAscent.Player
                 movement.LedgeGrabbed += OnLedgeGrabbed;
                 movement.Mantled += OnMantled;
                 movement.SlideStarted += OnSlideStarted;
+                movement.AirCrouchShifted += OnAirCrouchShifted;
             }
         }
 
@@ -90,6 +91,7 @@ namespace ProjectAscent.Player
                 movement.LedgeGrabbed -= OnLedgeGrabbed;
                 movement.Mantled -= OnMantled;
                 movement.SlideStarted -= OnSlideStarted;
+                movement.AirCrouchShifted -= OnAirCrouchShifted;
             }
         }
 
@@ -139,6 +141,11 @@ namespace ProjectAscent.Player
         {
             mantleRollSide = -mantleRollSide;
             dipVelocity -= config.mantleStartDip;
+        }
+
+        void OnAirCrouchShifted(float bodyDelta)
+        {
+            currentCrouchDrop -= bodyDelta;
         }
 
         void OnSlideStarted()

@@ -5,15 +5,24 @@ namespace ProjectAscent.Player
     public class SlideState : PlayerMovementState
     {
         float slideTimer;
+        float cooldownTimer;
 
         public override MovementState StateType => MovementState.Sliding;
 
         public SlideState(PlayerMovement player) : base(player) { }
 
+        public void UpdateCooldown(float dt)
+        {
+            if (!player.IsSliding && cooldownTimer > 0f)
+            {
+                cooldownTimer -= dt;
+            }
+        }
+
         public bool CanEnter()
         {
             return player.IsCrouchHeld
-                && player.SlideCooldownTimer <= 0f
+                && cooldownTimer <= 0f
                 && player.HorizontalVelocity.magnitude >= player.Config.slideMinSpeed;
         }
 
@@ -34,19 +43,17 @@ namespace ProjectAscent.Player
             player.NotifySlideStarted();
         }
 
-        public override void Tick(float dt)
+        public override PlayerMovementState Tick(float dt)
         {
             if (!player.Controller.isGrounded)
             {
                 player.SlidOffLedge = true;
-                player.SwitchState(player.AirborneState);
-                return;
+                return player.AirborneState;
             }
 
             if (player.RecoveryTimer > 0f)
             {
-                player.SwitchState(player.RecoveringState);
-                return;
+                return player.RecoveringState;
             }
 
             slideTimer += dt;
@@ -55,13 +62,9 @@ namespace ProjectAscent.Player
             {
                 if (player.IsCrouchHeld || !player.CanStandUp())
                 {
-                    player.SwitchState(player.CrouchState);
+                    return player.CrouchState;
                 }
-                else
-                {
-                    player.SwitchState(player.GroundedState);
-                }
-                return;
+                return player.GroundedState;
             }
 
             player.HorizontalVelocity = Vector3.MoveTowards(player.HorizontalVelocity, Vector3.zero, player.Config.slideFriction * dt);
@@ -73,18 +76,12 @@ namespace ProjectAscent.Player
                 player.VerticalSpeed = player.Config.groundedVerticalSpeed;
             }
 
-            if (player.TryGroundJump(true))
-            {
-                player.SwitchState(player.AirborneState);
-            }
-
-            player.UpdateJumpCut();
-            player.ApplyGravityAndMove(player.Controller.isGrounded && player.CurrentState != MovementState.Airborne, dt);
+            return player.JumpOrMoveOnGround(this, true, dt);
         }
 
         public override void Exit()
         {
-            player.SlideCooldownTimer = player.Config.slideCooldown;
+            cooldownTimer = player.Config.slideCooldown;
         }
     }
 }

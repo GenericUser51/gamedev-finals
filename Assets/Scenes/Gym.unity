@@ -20082,11 +20082,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!4 &744014934 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4467911043620424613, guid: c42321f4eecdd394d9b57055e09b67c3, type: 3}
-  m_PrefabInstance: {fileID: 4045182753751860160}
-  m_PrefabAsset: {fileID: 0}
 --- !u!43 &745199032
 Mesh:
   m_ObjectHideFlags: 0
@@ -27271,7 +27266,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectAscent.Player.PlayerAnimator
   movement: {fileID: 565131488}
-  lookCamera: {fileID: 744014934}
+  lookCamera: {fileID: 4045182753751860161}
   isFirstPerson: 0
 --- !u!114 &1015663371
 MonoBehaviour:
@@ -27298,8 +27293,10 @@ MonoBehaviour:
   maxLandingDip: 0.14
   landingDipRecovery: 7
   handSpacing: 0.22
-  handSmoothing: 14
+  handGripSpeed: 30
+  handReleaseSpeed: 14
   mantleHandRelease: 0.55
+  maxReachPull: 0.35
   footstepMinSpeed: 0.6
 --- !u!1 &1024666958
 GameObject:
@@ -61928,6 +61925,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c42321f4eecdd394d9b57055e09b67c3, type: 3}
+--- !u!4 &4045182753751860161 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8408589028774702934, guid: c42321f4eecdd394d9b57055e09b67c3, type: 3}
+  m_PrefabInstance: {fileID: 4045182753751860160}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6667244602557483398
 PrefabInstance:
   m_ObjectHideFlags: 0

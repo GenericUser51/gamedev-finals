@@ -8,6 +8,11 @@ namespace ProjectAscent.Player
         Vector3 rollDirection;
         float rollSpeed;
 
+        float bufferTimer;
+        float graceTimer;
+        bool landingRollQueued;
+        Vector3 preLandingVelocity;
+
         public override MovementState StateType => MovementState.Rolling;
 
         public float Progress
@@ -22,9 +27,61 @@ namespace ProjectAscent.Player
             }
         }
 
+        public bool WantsRollOnLanding => bufferTimer > 0f || player.WasCrouchPressed;
+
         public RollState(PlayerMovement player) : base(player) { }
 
-        public void BeginRoll()
+        public void UpdateTimers(bool isGrounded, float dt)
+        {
+            if (!isGrounded && player.WasCrouchPressed)
+            {
+                bufferTimer = player.Config.rollBufferTime;
+            }
+            else if (bufferTimer > 0f)
+            {
+                bufferTimer -= dt;
+            }
+
+            if (graceTimer > 0f)
+            {
+                graceTimer -= dt;
+            }
+        }
+
+        public void QueueLandingRoll()
+        {
+            landingRollQueued = true;
+        }
+
+        public bool ConsumeLandingRoll()
+        {
+            bool queued = landingRollQueued;
+            landingRollQueued = false;
+            return queued;
+        }
+
+        public void OpenGraceWindow(Vector3 velocityBeforeLanding, bool allowRoll)
+        {
+            preLandingVelocity = velocityBeforeLanding;
+            if (allowRoll)
+            {
+                graceTimer = player.Config.rollGraceTime;
+            }
+        }
+
+        public bool TryGraceRoll()
+        {
+            if (graceTimer <= 0f || !player.WasCrouchPressed)
+            {
+                return false;
+            }
+
+            graceTimer = 0f;
+            player.HorizontalVelocity = preLandingVelocity;
+            return true;
+        }
+
+        public PlayerMovementState BeginRoll()
         {
             float currentSpeed = player.HorizontalVelocity.magnitude;
             rollSpeed = Mathf.Max(currentSpeed * player.Config.rollSpeedKept, player.Config.RollMinSpeed);
@@ -40,25 +97,25 @@ namespace ProjectAscent.Player
 
             player.HorizontalVelocity = rollDirection * rollSpeed;
             player.AirSpeedLimit = Mathf.Max(player.Config.runSpeed, rollSpeed);
-            player.SwitchState(this);
             player.NotifyRolled();
+            return this;
         }
 
         public override void Enter()
         {
             rollElapsed = 0f;
-            player.RollBufferTimer = 0f;
+            bufferTimer = 0f;
+            landingRollQueued = false;
             player.RecoveryTimer = 0f;
             player.IsJumpHeld = false;
             player.SetCapsuleHeight(player.Config.crouchHeight);
         }
 
-        public override void Tick(float dt)
+        public override PlayerMovementState Tick(float dt)
         {
             if (!player.Controller.isGrounded)
             {
-                player.SwitchState(player.AirborneState);
-                return;
+                return player.AirborneState;
             }
 
             rollElapsed += dt;
@@ -66,13 +123,9 @@ namespace ProjectAscent.Player
             {
                 if (player.IsCrouchHeld || !player.CanStandUp())
                 {
-                    player.SwitchState(player.CrouchState);
+                    return player.CrouchState;
                 }
-                else
-                {
-                    player.SwitchState(player.GroundedState);
-                }
-                return;
+                return player.GroundedState;
             }
 
             player.SetCapsuleHeight(player.Config.crouchHeight);
@@ -85,6 +138,7 @@ namespace ProjectAscent.Player
             }
 
             player.ApplyGravityAndMove(true, dt);
+            return this;
         }
     }
 }

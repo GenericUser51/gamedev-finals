@@ -11,11 +11,11 @@ namespace ProjectAscent.Player
 
         public LedgeHangState(PlayerMovement player) : base(player) { }
 
-        public void BeginHang(Vector3 position)
+        public PlayerMovementState BeginHang(Vector3 position)
         {
             hangPosition = position;
-            player.SwitchState(this);
             player.NotifyLedgeGrabbed();
+            return this;
         }
 
         public override void Enter()
@@ -30,25 +30,26 @@ namespace ProjectAscent.Player
             player.SetCapsuleHeight(player.Config.standingHeight);
         }
 
-        public override void Tick(float dt)
+        public override PlayerMovementState Tick(float dt)
         {
             player.transform.position = Vector3.Lerp(player.transform.position, hangPosition, 1f - Mathf.Exp(-18f * dt));
 
             bool dropPressed = player.MoveInput.y < -0.5f || player.WasCrouchPressed;
             if (dropPressed)
             {
-                player.LedgeCooldownTimer = player.Config.ledgeGrabCooldown;
+                player.MantleState.StartLedgeCooldown();
                 player.VerticalSpeed = -1f;
                 player.WasGrounded = false;
                 player.LastGroundY = player.transform.position.y;
-                player.SwitchState(player.AirborneState);
-                return;
+                return player.AirborneState;
             }
 
             if (player.MoveInput.y > 0.1f || player.WasJumpPressed)
             {
-                player.MantleState.StartClimb(player.Config.tallMantleDuration);
+                return player.MantleState.StartClimb(player.Config.tallMantleDuration);
             }
+
+            return this;
         }
 
         public override void Exit()

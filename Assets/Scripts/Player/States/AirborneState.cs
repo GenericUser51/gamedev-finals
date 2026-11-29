@@ -6,51 +6,25 @@ namespace ProjectAscent.Player
 
         public AirborneState(PlayerMovement player) : base(player) { }
 
-        public override void Enter()
-        {
-            player.SetCapsuleHeight(player.Config.standingHeight);
-        }
-
-        public override void Tick(float dt)
+        public override PlayerMovementState Tick(float dt)
         {
             if (player.Controller.isGrounded)
             {
-                bool isLow = player.Controller.height < player.Config.standingHeight - 0.01f;
-                if (player.PendingRoll)
-                {
-                    player.PendingRoll = false;
-                    player.RollState.BeginRoll();
-                }
-                else if (player.RecoveryTimer > 0f)
-                {
-                    player.SwitchState(player.RecoveringState);
-                }
-                else if (player.SlideState.CanEnter())
-                {
-                    player.SwitchState(player.SlideState);
-                }
-                else if (player.IsCrouchHeld || (isLow && !player.CanStandUp()))
-                {
-                    player.SwitchState(player.CrouchState);
-                }
-                else
-                {
-                    player.SwitchState(player.GroundedState);
-                }
-                return;
+                return ChooseLandingState();
             }
 
-            if (player.MantleState.TryDetectLedge())
+            PlayerMovementState ledgeState = player.MantleState.TryDetectLedge();
+            if (ledgeState != null)
             {
-                return;
+                return ledgeState;
             }
 
             if (player.WallRunState.TryStartWallRun())
             {
-                return;
+                return player.WallRunState;
             }
 
-            player.SetCapsuleHeight(player.Config.standingHeight);
+            player.UpdateAirCrouch();
             player.UpdateAirMovement(dt);
 
             if (!player.WallRunState.TryAirWallJump())
@@ -60,6 +34,33 @@ namespace ProjectAscent.Player
 
             player.UpdateJumpCut();
             player.ApplyGravityAndMove(false, dt);
+            return this;
+        }
+
+        PlayerMovementState ChooseLandingState()
+        {
+            if (player.RollState.ConsumeLandingRoll())
+            {
+                return player.RollState.BeginRoll();
+            }
+
+            if (player.RecoveryTimer > 0f)
+            {
+                return player.RecoveringState;
+            }
+
+            if (player.SlideState.CanEnter())
+            {
+                return player.SlideState;
+            }
+
+            bool isLow = player.Controller.height < player.Config.standingHeight - 0.01f;
+            if (player.IsCrouchHeld || (isLow && !player.CanStandUp()))
+            {
+                return player.CrouchState;
+            }
+
+            return player.GroundedState;
         }
     }
 }

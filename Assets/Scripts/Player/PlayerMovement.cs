@@ -28,7 +28,7 @@ namespace ProjectAscent.Player
         [SerializeField] InputActionReference walkAction;
         [SerializeField] InputActionReference crouchAction;
 
-        readonly Collider[] headroomHits = new Collider[8];
+        readonly Collider[] overlapHits = new Collider[8];
 
         CharacterController controller;
         PlayerMovementState activeState;
@@ -46,16 +46,17 @@ namespace ProjectAscent.Player
 
         internal MovementConfig Config => config;
         internal CharacterController Controller => controller;
+        internal LayerMask EnvironmentMask => config.environmentMask;
 
-        internal Vector2 MoveInput;
-        internal Vector3 MoveDirection;
-        internal bool IsSprintHeld;
-        internal bool IsWalkHeld;
-        internal bool IsCrouchHeld;
-        internal bool WasCrouchPressed;
-        internal bool IsJumpHeldInput;
-        internal bool WasJumpPressed;
-        internal bool LandedThisFrame;
+        internal Vector2 MoveInput { get; private set; }
+        internal Vector3 MoveDirection { get; private set; }
+        internal bool IsSprintHeld { get; private set; }
+        internal bool IsWalkHeld { get; private set; }
+        internal bool IsCrouchHeld { get; private set; }
+        internal bool WasCrouchPressed { get; private set; }
+        internal bool IsJumpHeldInput { get; private set; }
+        internal bool WasJumpPressed { get; private set; }
+        internal bool LandedThisFrame { get; private set; }
 
         public Vector3 HorizontalVelocity { get; internal set; }
         public float VerticalSpeed { get; internal set; }
@@ -65,12 +66,6 @@ namespace ProjectAscent.Player
         internal float RecoveryTimer;
         internal float CoyoteTimer;
         internal float JumpBufferTimer;
-        internal float SlideCooldownTimer;
-        internal float LedgeCooldownTimer;
-        internal float RollBufferTimer;
-        internal float RollGraceTimer;
-        internal bool PendingRoll;
-        internal Vector3 PreHardLandingVelocity;
         internal bool IsJumpHeld;
         internal bool WasGrounded;
         internal bool SlidOffLedge;
@@ -83,6 +78,9 @@ namespace ProjectAscent.Player
         public event System.Action Mantled;
         public event System.Action WallJumped;
         public event System.Action Rolled;
+
+        public event System.Action<float> AirCrouchShifted;
+        public float AirTuckHeight { get; private set; }
 
         public MovementState CurrentState { get; private set; }
         public float Speed => HorizontalVelocity.magnitude;
@@ -234,33 +232,37 @@ namespace ProjectAscent.Player
                 bool isGrounded = controller.isGrounded;
                 LandedThisFrame = HandleLanding(isGrounded);
                 UpdateTimers(isGrounded, dt);
-                WallRunState.UpdateWallTimers(isGrounded, dt);
             }
 
             movedThisFrame = false;
-            PlayerMovementState before = activeState;
-            activeState.Tick(dt);
-
-            if (!movedThisFrame && activeState != before && activeState.UsesCharacterController)
-            {
-                activeState.Tick(dt);
-            }
-        }
-
-        internal void SwitchState(PlayerMovementState next)
-        {
-            if (activeState == next)
+            PlayerMovementState next = activeState.Tick(dt);
+            if (next == activeState)
             {
                 return;
             }
 
-            if (activeState != null)
+            SwitchState(next);
+
+            if (!movedThisFrame && activeState.UsesCharacterController)
             {
-                activeState.Exit();
+                SwitchState(activeState.Tick(dt));
+            }
+        }
+
+        void SwitchState(PlayerMovementState next)
+        {
+            if (next == null || activeState == next)
+            {
+                return;
             }
 
+            activeState.Exit();
             activeState = next;
             CurrentState = activeState.StateType;
+            if (activeState != AirborneState)
+            {
+                AirTuckHeight = 0f;
+            }
             activeState.Enter();
         }
 
@@ -294,19 +296,15 @@ namespace ProjectAscent.Player
                 if (drop > config.hardLandingDrop)
                 {
                     bool withinRollDrop = drop <= config.rollMaxDrop;
-                    if (withinRollDrop && (RollBufferTimer > 0f || WasCrouchPressed))
+                    if (withinRollDrop && activeState == AirborneState && RollState.WantsRollOnLanding)
                     {
-                        PendingRoll = true;
+                        RollState.QueueLandingRoll();
                     }
                     else
                     {
-                        PreHardLandingVelocity = HorizontalVelocity;
+                        RollState.OpenGraceWindow(HorizontalVelocity, withinRollDrop);
                         HorizontalVelocity *= config.hardLandingSpeedKept;
                         RecoveryTimer = config.landingRecoveryTime;
-                        if (withinRollDrop)
-                        {
-                            RollGraceTimer = config.rollGraceTime;
-                        }
                         HardLanded?.Invoke(fallSpeed);
                     }
                 }
@@ -333,16 +331,6 @@ namespace ProjectAscent.Player
                 RecoveryTimer -= dt;
             }
 
-            if (!IsSliding && SlideCooldownTimer > 0f)
-            {
-                SlideCooldownTimer -= dt;
-            }
-
-            if (LedgeCooldownTimer > 0f)
-            {
-                LedgeCooldownTimer -= dt;
-            }
-
             if (isGrounded)
             {
                 CoyoteTimer = config.coyoteTime;
@@ -361,19 +349,10 @@ namespace ProjectAscent.Player
                 JumpBufferTimer -= dt;
             }
 
-            if (!isGrounded && WasCrouchPressed)
-            {
-                RollBufferTimer = config.rollBufferTime;
-            }
-            else if (RollBufferTimer > 0f)
-            {
-                RollBufferTimer -= dt;
-            }
-
-            if (RollGraceTimer > 0f)
-            {
-                RollGraceTimer -= dt;
-            }
+            SlideState.UpdateCooldown(dt);
+            MantleState.UpdateCooldown(dt);
+            RollState.UpdateTimers(isGrounded, dt);
+            WallRunState.UpdateWallTimers(isGrounded, dt);
         }
 
         internal void UpdateGroundMovement(bool isCrouching, bool isRecovering, float dt)
@@ -457,7 +436,8 @@ namespace ProjectAscent.Player
                 }
             }
 
-            AirSpeedLimit = Mathf.Max(config.runSpeed, HorizontalVelocity.magnitude);
+            float airFloor = Mathf.Min(TierSpeed, config.runSpeed);
+            AirSpeedLimit = Mathf.Max(airFloor, HorizontalVelocity.magnitude);
         }
 
         internal void UpdateAirMovement(float dt)
@@ -467,8 +447,61 @@ namespace ProjectAscent.Player
                 return;
             }
 
-            Vector3 targetVelocity = MoveDirection * AirSpeedLimit;
-            HorizontalVelocity = Vector3.MoveTowards(HorizontalVelocity, targetVelocity, config.airAcceleration * dt);
+            float inputMagnitude = MoveDirection.magnitude;
+            Vector3 wishDirection = MoveDirection / inputMagnitude;
+            float speed = HorizontalVelocity.magnitude;
+            float targetSpeed = Mathf.Min(Mathf.Max(AirSpeedLimit * inputMagnitude, speed), AirSpeedLimit);
+            Vector3 targetVelocity = wishDirection * targetSpeed;
+
+            if (speed < 0.1f || Vector3.Angle(HorizontalVelocity, wishDirection) > config.reverseAngle)
+            {
+                HorizontalVelocity = Vector3.MoveTowards(HorizontalVelocity, targetVelocity, config.airAcceleration * dt);
+                return;
+            }
+
+            float turnRate = config.airAcceleration / speed;
+            HorizontalVelocity = Vector3.RotateTowards(HorizontalVelocity, targetVelocity, turnRate * dt, config.airBuildAcceleration * dt);
+        }
+
+        internal void UpdateAirCrouch()
+        {
+            float standing = config.standingHeight;
+            float crouch = config.crouchHeight;
+            float shift = standing - crouch;
+            bool isTucked = controller.height < standing - 0.01f;
+
+            if (IsCrouchHeld && !isTucked)
+            {
+                float startY = transform.position.y;
+                SetCapsuleHeight(crouch);
+                controller.Move(Vector3.up * shift);
+                AirTuckHeight = transform.position.y - startY;
+                AirCrouchShifted?.Invoke(AirTuckHeight);
+            }
+            else if (!IsCrouchHeld && isTucked)
+            {
+                AirTuckHeight = 0f;
+                if (HasRoomBelow(shift))
+                {
+                    float startY = transform.position.y;
+                    controller.Move(Vector3.down * shift);
+                    SetCapsuleHeight(standing);
+                    AirCrouchShifted?.Invoke(transform.position.y - startY);
+                }
+                else
+                {
+                    SetCapsuleHeight(standing);
+                }
+            }
+        }
+
+        bool HasRoomBelow(float distance)
+        {
+            float radius = controller.radius * 0.9f;
+            Vector3 feet = transform.position + Vector3.up * controller.skinWidth;
+            Vector3 bottom = feet + Vector3.up * (radius - distance);
+            Vector3 top = feet + Vector3.up * radius;
+            return !OverlapsEnvironment(bottom, top, radius);
         }
 
         internal bool TryGroundJump(bool wasSliding)
@@ -513,6 +546,20 @@ namespace ProjectAscent.Player
             }
         }
 
+        internal PlayerMovementState JumpOrMoveOnGround(PlayerMovementState current, bool wasSliding, float dt)
+        {
+            if (TryGroundJump(wasSliding))
+            {
+                UpdateJumpCut();
+                ApplyGravityAndMove(false, dt);
+                return AirborneState;
+            }
+
+            UpdateJumpCut();
+            ApplyGravityAndMove(true, dt);
+            return current;
+        }
+
         internal void ApplyGravityAndMove(bool isGrounded, float dt)
         {
             float startVerticalSpeed = VerticalSpeed;
@@ -540,6 +587,35 @@ namespace ProjectAscent.Player
             {
                 VerticalSpeed = 0f;
             }
+
+            if (isGrounded && VerticalSpeed <= 0f && !controller.isGrounded)
+            {
+                SnapToGround();
+            }
+        }
+
+        void SnapToGround()
+        {
+            float snapDistance = config.groundSnapDistance;
+            if (snapDistance <= 0f)
+            {
+                return;
+            }
+
+            float radius = controller.radius * 0.95f;
+            Vector3 origin = transform.position + Vector3.up * (controller.skinWidth + controller.radius);
+            RaycastHit hit;
+            if (!Physics.SphereCast(origin, radius, Vector3.down, out hit, snapDistance + controller.skinWidth, EnvironmentMask, QueryTriggerInteraction.Ignore))
+            {
+                return;
+            }
+
+            if (Vector3.Angle(hit.normal, Vector3.up) > controller.slopeLimit)
+            {
+                return;
+            }
+
+            controller.Move(Vector3.down * (hit.distance + controller.skinWidth));
         }
 
         internal void SetCapsuleHeight(float targetHeight)
@@ -566,15 +642,25 @@ namespace ProjectAscent.Player
             float radius = controller.radius * 0.9f;
             Vector3 bottom = transform.position + Vector3.up * (config.crouchHeight + radius + controller.skinWidth);
             Vector3 top = transform.position + Vector3.up * (config.standingHeight - radius + controller.skinWidth);
-            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, headroomHits, ~0, QueryTriggerInteraction.Ignore);
+            return !OverlapsEnvironment(bottom, top, radius);
+        }
+
+        internal bool OverlapsEnvironment(Vector3 bottom, Vector3 top, float radius)
+        {
+            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, overlapHits, EnvironmentMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                if (headroomHits[i] != controller)
+                if (overlapHits[i] != controller)
                 {
-                    return false;
+                    return true;
                 }
             }
-            return true;
+            return false;
+        }
+
+        internal bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hit, float distance)
+        {
+            return Physics.Raycast(origin, direction, out hit, distance, EnvironmentMask, QueryTriggerInteraction.Ignore);
         }
 
         internal void MarkMoved() { movedThisFrame = true; }
@@ -585,9 +671,33 @@ namespace ProjectAscent.Player
         internal void NotifyWallJumped() { WallJumped?.Invoke(); }
         internal void NotifyRolled() { Rolled?.Invoke(); }
 
+        bool IsStepHit(ControllerColliderHit hit, Vector3 hitNormal)
+        {
+            float stepOffset = controller.stepOffset;
+            float feetY = transform.position.y;
+            if (hit.point.y - feetY > stepOffset)
+            {
+                return false;
+            }
+
+            Vector3 origin = new Vector3(hit.point.x, feetY + stepOffset + 0.05f, hit.point.z) - hitNormal * 0.05f;
+            RaycastHit top;
+            if (!Raycast(origin, Vector3.down, out top, stepOffset + 0.05f))
+            {
+                return false;
+            }
+
+            return top.normal.y > 0.7f && top.point.y > feetY + 0.02f;
+        }
+
         void OnControllerColliderHit(ControllerColliderHit hit)
         {
             if (IsMantling || IsLedgeHanging || IsWallRunning)
+            {
+                return;
+            }
+
+            if ((EnvironmentMask.value & (1 << hit.gameObject.layer)) == 0)
             {
                 return;
             }
@@ -609,6 +719,11 @@ namespace ProjectAscent.Player
                 return;
             }
             hitNormal.Normalize();
+
+            if (IsStepHit(hit, hitNormal))
+            {
+                return;
+            }
 
             float intoWall = Vector3.Dot(HorizontalVelocity / speed, -hitNormal);
             if (intoWall <= 0f)

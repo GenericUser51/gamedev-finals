@@ -41,6 +41,8 @@ namespace ProjectAscent.EditorTools
                 return;
             }
 
+            EnsureFolder(OutputFolder);
+
             GameObject rig = Object.Instantiate(model);
             rig.hideFlags = HideFlags.HideAndDontSave;
             try
@@ -69,6 +71,19 @@ namespace ProjectAscent.EditorTools
 
             AssetDatabase.SaveAssets();
             Debug.Log("RobotClipBuilder: built CrouchWalk and Land in " + OutputFolder);
+        }
+
+        static void EnsureFolder(string folder)
+        {
+            if (AssetDatabase.IsValidFolder(folder))
+            {
+                return;
+            }
+
+            int slash = folder.LastIndexOf('/');
+            string parent = folder.Substring(0, slash);
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
         }
 
         static Dictionary<string, AnimationClip> LoadClips()

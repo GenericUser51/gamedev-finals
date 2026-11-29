@@ -3,12 +3,14 @@ using UnityEngine.InputSystem;
 
 namespace ProjectAscent.Player
 {
+    [DefaultExecutionOrder(-50)]
     public class PlayerLook : MonoBehaviour
     {
         [SerializeField] InputActionReference lookAction;
         [SerializeField] Transform cameraTransform;
 
         [SerializeField, Min(0f)] float sensitivity = 0.1f;
+        [SerializeField, Min(0f)] float stickSensitivity = 200f;
         [SerializeField, Range(0f, 90f)] float pitchLimit = 85f;
         [SerializeField] bool invertY = false;
 
@@ -35,7 +37,17 @@ namespace ProjectAscent.Player
                 return;
             }
 
-            Vector2 delta = lookAction.action.ReadValue<Vector2>() * sensitivity;
+            Vector2 input = lookAction.action.ReadValue<Vector2>();
+            InputControl control = lookAction.action.activeControl;
+            Vector2 delta;
+            if (control != null && control.device is Gamepad)
+            {
+                delta = input * (stickSensitivity * Time.deltaTime);
+            }
+            else
+            {
+                delta = input * sensitivity;
+            }
 
             transform.Rotate(0f, delta.x, 0f);
 

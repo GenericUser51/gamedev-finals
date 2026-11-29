@@ -11,6 +11,7 @@ namespace ProjectAscent.Player
         Vector3 mantleForward;
         float mantleElapsed;
         float activeDuration;
+        float ledgeCooldownTimer;
 
         public override MovementState StateType => MovementState.Mantling;
         public override bool UsesCharacterController => false;
@@ -27,111 +28,135 @@ namespace ProjectAscent.Player
             }
         }
 
+        public Vector3 LedgeEdge { get; private set; }
+        public Vector3 LedgeIntoWall { get; private set; }
+
         public MantleState(PlayerMovement player) : base(player) { }
 
-        public bool TryDetectLedge()
+        public void UpdateCooldown(float dt)
+        {
+            if (ledgeCooldownTimer > 0f)
+            {
+                ledgeCooldownTimer -= dt;
+            }
+        }
+
+        public void StartLedgeCooldown()
+        {
+            ledgeCooldownTimer = player.Config.ledgeGrabCooldown;
+        }
+
+        public PlayerMovementState TryDetectLedge()
         {
             bool pushingForward = player.MoveInput.y > 0.1f;
             bool wantsHang = !pushingForward && player.IsJumpHeldInput;
-            if (player.RecoveryTimer > 0f || player.LedgeCooldownTimer > 0f || player.VerticalSpeed > 4.5f)
+            if (player.RecoveryTimer > 0f || ledgeCooldownTimer > 0f || player.VerticalSpeed > 4.5f)
             {
-                return false;
+                return null;
             }
             if (!pushingForward && !wantsHang)
             {
-                return false;
+                return null;
             }
 
-            Vector3 headOrigin = player.transform.position + Vector3.up * 1.65f;
-            Vector3 chestOrigin = player.transform.position + Vector3.up * 1.0f;
-            Vector3 lowOrigin = player.transform.position + Vector3.up * 0.25f;
+            Vector3 position = player.transform.position;
+            Vector3 forward = player.transform.forward;
+            float reach = player.Config.mantleReach;
             RaycastHit wallHit;
-            bool hitWall = Physics.Raycast(headOrigin, player.transform.forward, out wallHit, player.Config.mantleReach, ~0, QueryTriggerInteraction.Ignore);
-            if (!hitWall)
-            {
-                hitWall = Physics.Raycast(chestOrigin, player.transform.forward, out wallHit, player.Config.mantleReach, ~0, QueryTriggerInteraction.Ignore);
-            }
-            if (!hitWall)
-            {
-                hitWall = Physics.Raycast(lowOrigin, player.transform.forward, out wallHit, player.Config.mantleReach, ~0, QueryTriggerInteraction.Ignore);
-            }
+            bool hitWall = player.Raycast(position + Vector3.up * 1.65f, forward, out wallHit, reach)
+                || player.Raycast(position + Vector3.up * 1.0f, forward, out wallHit, reach)
+                || player.Raycast(position + Vector3.up * 0.25f, forward, out wallHit, reach);
             if (!hitWall || wallHit.normal.y >= 0.3f)
             {
-                return false;
+                return null;
             }
 
             Vector3 intoWall = new Vector3(-wallHit.normal.x, 0f, -wallHit.normal.z);
             if (intoWall.sqrMagnitude < 0.01f)
             {
-                return false;
+                return null;
             }
             intoWall.Normalize();
 
-            if (Vector3.Dot(player.transform.forward, intoWall) < 0.5f)
+            if (Vector3.Dot(forward, intoWall) < 0.5f)
             {
-                return false;
+                return null;
             }
 
-            Vector3 downOrigin = new Vector3(wallHit.point.x, player.transform.position.y + player.Config.mantleMaxClimbHeight + 0.1f, wallHit.point.z) + intoWall * player.Config.mantleForwardOffset;
+            Vector3 downOrigin = new Vector3(wallHit.point.x, position.y + player.Config.mantleMaxClimbHeight + 0.1f, wallHit.point.z) + intoWall * player.Config.mantleForwardOffset;
             float downDistance = player.Config.mantleMaxClimbHeight - player.Config.mantleMinClimbHeight + 0.25f;
             RaycastHit topHit;
-            if (!Physics.Raycast(downOrigin, Vector3.down, out topHit, downDistance, ~0, QueryTriggerInteraction.Ignore))
+            if (!player.Raycast(downOrigin, Vector3.down, out topHit, downDistance))
             {
-                return false;
+                return null;
             }
             if (topHit.normal.y <= 0.7f)
             {
-                return false;
+                return null;
             }
 
-            float climbHeight = topHit.point.y - player.transform.position.y;
+            float climbHeight = topHit.point.y - position.y;
             if (climbHeight < player.Config.mantleMinClimbHeight || climbHeight > player.Config.mantleMaxClimbHeight)
             {
-                return false;
+                return null;
             }
 
             Vector3 targetPos = new Vector3(downOrigin.x, topHit.point.y, downOrigin.z);
             float checkRadius = player.Controller.radius * 0.9f;
-            Vector3 bottomSphere = targetPos + Vector3.up * (checkRadius + player.Controller.skinWidth + 0.05f);
-            Vector3 topSphere = targetPos + Vector3.up * (player.Config.crouchHeight - checkRadius + player.Controller.skinWidth);
-            if (Physics.CheckCapsule(bottomSphere, topSphere, checkRadius, ~0, QueryTriggerInteraction.Ignore))
+            float skin = player.Controller.skinWidth;
+            Vector3 bottomSphere = targetPos + Vector3.up * (checkRadius + skin + 0.05f);
+            Vector3 topSphere = targetPos + Vector3.up * (player.Config.crouchHeight - checkRadius + skin);
+            if (player.OverlapsEnvironment(bottomSphere, topSphere, checkRadius))
             {
-                return false;
+                return null;
             }
 
+            LedgeEdge = new Vector3(wallHit.point.x, topHit.point.y, wallHit.point.z);
+            LedgeIntoWall = intoWall;
             bool isTallClimb = climbHeight >= TallMantleClimbThreshold;
-            if (wantsHang && !isTallClimb)
+            if (wantsHang)
             {
-                return false;
+                if (!isTallClimb)
+                {
+                    return null;
+                }
+
+                Vector3 hangPos = new Vector3(wallHit.point.x, topHit.point.y - player.Config.ledgeHangDrop, wallHit.point.z) - intoWall * player.Config.ledgeHangWallOffset;
+                if (!HasRoomToHang(hangPos))
+                {
+                    return null;
+                }
+
+                mantleEnd = targetPos;
+                mantleForward = intoWall;
+                return player.LedgeHangState.BeginHang(hangPos);
             }
 
             mantleEnd = targetPos;
             mantleForward = intoWall;
-
-            if (wantsHang)
+            if (isTallClimb)
             {
-                Vector3 hangPos = new Vector3(wallHit.point.x, topHit.point.y - player.Config.ledgeHangDrop, wallHit.point.z) - intoWall * player.Config.ledgeHangWallOffset;
-                player.LedgeHangState.BeginHang(hangPos);
+                return StartClimb(player.Config.tallMantleDuration);
             }
-            else if (isTallClimb)
-            {
-                StartClimb(player.Config.tallMantleDuration);
-            }
-            else
-            {
-                StartClimb(player.Config.quickMantleDuration);
-            }
-
-            return true;
+            return StartClimb(player.Config.quickMantleDuration);
         }
 
-        public void StartClimb(float duration)
+        bool HasRoomToHang(Vector3 hangPos)
+        {
+            float radius = player.Controller.radius * 0.9f;
+            float skin = player.Controller.skinWidth;
+            Vector3 bottom = hangPos + Vector3.up * (radius + skin + 0.05f);
+            Vector3 top = hangPos + Vector3.up * (player.Config.standingHeight - radius + skin - 0.05f);
+            return !player.OverlapsEnvironment(bottom, top, radius);
+        }
+
+        public PlayerMovementState StartClimb(float duration)
         {
             mantleStart = player.transform.position;
             mantleElapsed = 0f;
             activeDuration = duration;
-            player.SwitchState(this);
             player.NotifyMantled();
+            return this;
         }
 
         public override void Enter()
@@ -145,7 +170,7 @@ namespace ProjectAscent.Player
             player.SetCapsuleHeight(player.Config.crouchHeight);
         }
 
-        public override void Tick(float dt)
+        public override PlayerMovementState Tick(float dt)
         {
             mantleElapsed += dt;
             float u = Mathf.Clamp01(mantleElapsed / activeDuration);
@@ -168,32 +193,37 @@ namespace ProjectAscent.Player
 
             if (u >= 1f)
             {
-                if (player.CanStandUp())
-                {
-                    player.SwitchState(player.GroundedState);
-                }
-                else
-                {
-                    player.SwitchState(player.CrouchState);
-                }
-
-                player.Controller.Move(Vector3.down * 0.05f);
-                player.LastGroundY = player.transform.position.y;
-                player.WasGrounded = true;
-                player.VerticalSpeed = player.Config.groundedVerticalSpeed;
-
-                if (player.MoveInput.y > 0.1f)
-                {
-                    float exitSpeed = Mathf.Max(player.HorizontalVelocity.magnitude, player.Config.mantleExitSpeed);
-                    player.HorizontalVelocity = mantleForward * exitSpeed;
-                }
-                else
-                {
-                    player.HorizontalVelocity = Vector3.zero;
-                }
-
-                player.AirSpeedLimit = Mathf.Max(player.Config.runSpeed, player.HorizontalVelocity.magnitude);
+                return FinishClimb();
             }
+            return this;
+        }
+
+        PlayerMovementState FinishClimb()
+        {
+            if (player.MoveInput.y > 0.1f)
+            {
+                float exitSpeed = Mathf.Max(player.HorizontalVelocity.magnitude, player.Config.mantleExitSpeed);
+                player.HorizontalVelocity = mantleForward * exitSpeed;
+            }
+            else
+            {
+                player.HorizontalVelocity = Vector3.zero;
+            }
+
+            player.AirSpeedLimit = Mathf.Max(player.Config.runSpeed, player.HorizontalVelocity.magnitude);
+            player.VerticalSpeed = player.Config.groundedVerticalSpeed;
+
+            player.Controller.enabled = true;
+            player.Controller.Move(Vector3.down * 0.05f);
+            player.MarkMoved();
+            player.LastGroundY = player.transform.position.y;
+            player.WasGrounded = true;
+
+            if (player.CanStandUp())
+            {
+                return player.GroundedState;
+            }
+            return player.CrouchState;
         }
 
         public override void Exit()

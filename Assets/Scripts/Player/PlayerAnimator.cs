@@ -30,10 +30,14 @@ namespace ProjectAscent.Player
         Animator animator;
         Transform neck;
         Transform head;
+        Vector3 basePosition;
+        bool followsMovement;
 
         void Awake()
         {
             animator = GetComponent<Animator>();
+            basePosition = transform.localPosition;
+            followsMovement = movement != null && transform.parent == movement.transform;
             neck = FindChildRecursive(transform, NeckBoneName);
             head = FindChildRecursive(transform, HeadBoneName);
 
@@ -87,7 +91,14 @@ namespace ProjectAscent.Player
 
         void Update()
         {
-            if (movement == null || animator == null || animator.runtimeAnimatorController == null)
+            if (movement == null)
+            {
+                return;
+            }
+
+            UpdateTuckOffset();
+
+            if (animator == null || animator.runtimeAnimatorController == null)
             {
                 return;
             }
@@ -110,9 +121,30 @@ namespace ProjectAscent.Player
             }
         }
 
+        void UpdateTuckOffset()
+        {
+            if (!followsMovement)
+            {
+                return;
+            }
+
+            float offset = movement.AirTuckHeight;
+            if (offset > 0f)
+            {
+                RaycastHit hit;
+                Vector3 origin = movement.transform.position + Vector3.up * 0.05f;
+                if (Physics.Raycast(origin, Vector3.down, out hit, offset + 0.05f, movement.EnvironmentMask, QueryTriggerInteraction.Ignore))
+                {
+                    offset = Mathf.Max(0f, hit.distance - 0.05f);
+                }
+            }
+
+            transform.localPosition = basePosition + Vector3.down * offset;
+        }
+
         static bool IsGroundedState(MovementState state)
         {
-            return state != MovementState.Airborne && state != MovementState.LedgeHanging && state != MovementState.Mantling;
+            return state != MovementState.Airborne && state != MovementState.LedgeHanging && state != MovementState.Mantling && state != MovementState.WallRunning;
         }
 
         void LateUpdate()

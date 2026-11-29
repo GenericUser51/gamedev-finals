@@ -6,20 +6,16 @@ namespace ProjectAscent.Player
 
         public RecoveringState(PlayerMovement player) : base(player) { }
 
-        public override void Tick(float dt)
+        public override PlayerMovementState Tick(float dt)
         {
             if (!player.Controller.isGrounded)
             {
-                player.SwitchState(player.AirborneState);
-                return;
+                return player.AirborneState;
             }
 
-            if (player.RollGraceTimer > 0f && player.WasCrouchPressed)
+            if (player.RollState.TryGraceRoll())
             {
-                player.RollGraceTimer = 0f;
-                player.HorizontalVelocity = player.PreHardLandingVelocity;
-                player.RollState.BeginRoll();
-                return;
+                return player.RollState.BeginRoll();
             }
 
             if (player.RecoveryTimer <= 0f)
@@ -27,13 +23,9 @@ namespace ProjectAscent.Player
                 bool isLow = player.Controller.height < player.Config.standingHeight - 0.01f;
                 if (player.IsCrouchHeld || (isLow && !player.CanStandUp()))
                 {
-                    player.SwitchState(player.CrouchState);
+                    return player.CrouchState;
                 }
-                else
-                {
-                    player.SwitchState(player.GroundedState);
-                }
-                return;
+                return player.GroundedState;
             }
 
             player.SetCapsuleHeight(player.Config.standingHeight);
@@ -45,6 +37,7 @@ namespace ProjectAscent.Player
             }
 
             player.ApplyGravityAndMove(true, dt);
+            return this;
         }
     }
 }

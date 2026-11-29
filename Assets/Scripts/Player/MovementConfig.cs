@@ -5,6 +5,8 @@ namespace ProjectAscent.Player
     [CreateAssetMenu(fileName = "MovementConfig", menuName = "Project Ascent/Movement Config")]
     public class MovementConfig : ScriptableObject
     {
+        public LayerMask environmentMask = Physics.DefaultRaycastLayers;
+
         // Speeds
         [Min(0f)] public float walkSpeed = 3.2f;
         [Min(0f)] public float runSpeed = 6.5f;
@@ -19,6 +21,7 @@ namespace ProjectAscent.Player
         [Range(0f, 1f)] public float jumpCutMultiplier = 0.5f;
         [Range(0f, 1f)] public float jumpForwardBoost = 0.15f;
         public float groundedVerticalSpeed = -4f;
+        [Min(0f)] public float groundSnapDistance = 0.35f;
         [Min(0f)] public float coyoteTime = 0.1f;
         [Min(0f)] public float jumpBufferTime = 0.1f;
 
@@ -30,6 +33,7 @@ namespace ProjectAscent.Player
         [Min(0f)] public float turnMomentumLoss = 0.25f;
         [Min(0f)] public float freeTurnRate = 90f;
         [Min(0f)] public float airAcceleration = 14f;
+        [Min(0f)] public float airBuildAcceleration = 14f;
         [Min(0f)] public float walkTurnRate = 720f;
         [Min(0f)] public float sprintTurnRate = 360f;
         [Range(90f, 180f)] public float reverseAngle = 120f;

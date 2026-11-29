@@ -225,6 +225,7 @@ MonoBehaviour:
   lookAction: {fileID: -5630151704836100654, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   cameraTransform: {fileID: 8408589028774702934}
   sensitivity: 0.1
+  stickSensitivity: 200
   pitchLimit: 85
   invertY: 0
 --- !u!143 &781275141818169069
@@ -536,7 +537,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectAscent.Player.PlayerAnimator
   movement: {fileID: 8373353970063330582}
-  lookCamera: {fileID: 4467911043620424613}
+  lookCamera: {fileID: 8408589028774702934}
   isFirstPerson: 1
 --- !u!114 &3858180554193035001
 MonoBehaviour:
@@ -563,8 +564,10 @@ MonoBehaviour:
   maxLandingDip: 0.14
   landingDipRecovery: 7
   handSpacing: 0.22
-  handSmoothing: 14
+  handGripSpeed: 30
+  handReleaseSpeed: 14
   mantleHandRelease: 0.55
+  maxReachPull: 0.35
   footstepMinSpeed: 0.6
 --- !u!1001 &3449679073016521302
 PrefabInstance:
