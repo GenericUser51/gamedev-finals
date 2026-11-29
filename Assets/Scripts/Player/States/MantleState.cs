@@ -4,6 +4,8 @@ namespace ProjectAscent.Player
 {
     public class MantleState : PlayerMovementState
     {
+        const float TallMantleClimbThreshold = 1.2f;
+
         Vector3 mantleStart;
         Vector3 mantleEnd;
         Vector3 mantleForward;
@@ -29,7 +31,13 @@ namespace ProjectAscent.Player
 
         public bool TryDetectLedge()
         {
-            if (player.RecoveryTimer > 0f || player.LedgeCooldownTimer > 0f || player.VerticalSpeed > 4.5f || !player.IsJumpHeldInput)
+            bool pushingForward = player.MoveInput.y > 0.1f;
+            bool wantsHang = !pushingForward && player.IsJumpHeldInput;
+            if (player.RecoveryTimer > 0f || player.LedgeCooldownTimer > 0f || player.VerticalSpeed > 4.5f)
+            {
+                return false;
+            }
+            if (!pushingForward && !wantsHang)
             {
                 return false;
             }
@@ -91,14 +99,8 @@ namespace ProjectAscent.Player
                 return false;
             }
 
-            float wallHeight = MeasureWallHeight(topHit.point.y);
-            if (wallHeight < player.Config.QuickMantleMinWallHeight)
-            {
-                return false;
-            }
-
-            bool pushingForward = player.MoveInput.y > 0.1f;
-            if (wallHeight < player.Config.HangMinWallHeight && !pushingForward)
+            bool isTallClimb = climbHeight >= TallMantleClimbThreshold;
+            if (wantsHang && !isTallClimb)
             {
                 return false;
             }
@@ -106,12 +108,12 @@ namespace ProjectAscent.Player
             mantleEnd = targetPos;
             mantleForward = intoWall;
 
-            if (wallHeight >= player.Config.HangMinWallHeight && !pushingForward)
+            if (wantsHang)
             {
                 Vector3 hangPos = new Vector3(wallHit.point.x, topHit.point.y - player.Config.ledgeHangDrop, wallHit.point.z) - intoWall * player.Config.ledgeHangWallOffset;
                 player.LedgeHangState.BeginHang(hangPos);
             }
-            else if (wallHeight >= player.Config.HangMinWallHeight)
+            else if (isTallClimb)
             {
                 StartClimb(player.Config.tallMantleDuration);
             }
@@ -197,17 +199,6 @@ namespace ProjectAscent.Player
         public override void Exit()
         {
             player.Controller.enabled = true;
-        }
-
-        float MeasureWallHeight(float ledgeY)
-        {
-            RaycastHit floorHit;
-            Vector3 probeOrigin = player.transform.position + Vector3.up * 0.2f;
-            if (Physics.Raycast(probeOrigin, Vector3.down, out floorHit, 5f, ~0, QueryTriggerInteraction.Ignore))
-            {
-                return ledgeY - floorHit.point.y;
-            }
-            return player.Config.HangMinWallHeight + 1f;
         }
     }
 }

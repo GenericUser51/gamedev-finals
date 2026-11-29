@@ -56,7 +56,7 @@ MonoBehaviour:
   slideCooldown: 0.5
   mantleReach: 1
   mantleMinClimbHeight: 0.25
-  mantleMaxClimbHeight: 2.1
+  mantleMaxClimbHeight: 2.4
   ledgeHangDrop: 1.8
   ledgeHangWallOffset: 0.4
   ledgeGrabCooldown: 0.35
