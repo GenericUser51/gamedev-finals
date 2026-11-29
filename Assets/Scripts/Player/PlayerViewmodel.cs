@@ -11,6 +11,10 @@ namespace ProjectAscent.Player
         [SerializeField, Min(0f)] float runPumpRate = 9.5f;
         [SerializeField, Min(0f)] float sprintPumpRate = 13.5f;
         [SerializeField, Min(0f)] float smoothing = 14f;
+        [SerializeField, Min(0f)] float lookSwayPerDegree = 0.00035f;
+        [SerializeField, Min(0f)] float maxLookSway = 0.035f;
+        [SerializeField, Min(0f)] float breathRate = 1.7f;
+        [SerializeField, Min(0f)] float breathAmount = 0.004f;
 
         Vector3 leftBasePos;
         Vector3 rightBasePos;
@@ -25,9 +29,17 @@ namespace ProjectAscent.Player
         float rollBlend;
         float landDip;
         float wallJumpKick;
+        float jumpKick;
+        float crouchBlend;
+        float wallBlend;
+        int wallSide;
+        float breathPhase;
+        Vector2 lookSway;
+        Quaternion previousLook;
 
         void Awake()
         {
+            previousLook = transform.rotation;
             if (leftArm != null)
             {
                 leftBasePos = leftArm.localPosition;
@@ -46,7 +58,9 @@ namespace ProjectAscent.Player
             {
                 movement.Landed += OnLanded;
                 movement.WallJumped += OnWallJumped;
+                movement.Jumped += OnJumped;
             }
+            previousLook = transform.rotation;
         }
 
         void OnDisable()
@@ -55,7 +69,13 @@ namespace ProjectAscent.Player
             {
                 movement.Landed -= OnLanded;
                 movement.WallJumped -= OnWallJumped;
+                movement.Jumped -= OnJumped;
             }
+        }
+
+        void OnJumped()
+        {
+            jumpKick = 0.035f;
         }
 
         void OnLanded(float fallSpeed)
@@ -94,9 +114,14 @@ namespace ProjectAscent.Player
             BlendSlidePose(ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
             BlendRollPose(ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
             BlendMantlePose(state, ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
+            BlendCrouchPose(ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
+            BlendWallRunPose(ref leftPos, ref rightPos, ref leftEuler, ref rightEuler);
+            ApplyBreathing(ref leftPos, ref rightPos, dt);
+            ApplyLookSway(ref leftPos, ref rightPos, ref leftEuler, ref rightEuler, dt);
 
-            leftPos.y += wallJumpKick - landDip;
-            rightPos.y += wallJumpKick - landDip;
+            float kick = wallJumpKick + jumpKick - landDip;
+            leftPos.y += kick;
+            rightPos.y += kick;
 
             leftArm.localPosition = leftPos;
             rightArm.localPosition = rightPos;
@@ -129,6 +154,23 @@ namespace ProjectAscent.Player
             {
                 targetRoll = 1f;
             }
+
+            float targetCrouch = 0f;
+            if (state == MovementState.Crouching)
+            {
+                targetCrouch = 1f;
+            }
+
+            float targetWall = 0f;
+            if (state == MovementState.WallRunning && movement.WallRunSide != 0)
+            {
+                targetWall = 1f;
+                wallSide = movement.WallRunSide;
+            }
+
+            crouchBlend = Smooth(crouchBlend, targetCrouch, smoothing, dt);
+            wallBlend = Smooth(wallBlend, targetWall, smoothing, dt);
+            jumpKick = Smooth(jumpKick, 0f, 9f, dt);
 
             float mantleSpeed = smoothing;
             if (targetMantle > mantleBlend)
@@ -242,6 +284,66 @@ namespace ProjectAscent.Player
             rightPos = Vector3.Lerp(rightPos, rightMantlePos, mantleBlend);
             leftEuler = Vector3.Lerp(leftEuler, leftMantleEuler, mantleBlend);
             rightEuler = Vector3.Lerp(rightEuler, rightMantleEuler, mantleBlend);
+        }
+
+        void BlendCrouchPose(ref Vector3 leftPos, ref Vector3 rightPos, ref Vector3 leftEuler, ref Vector3 rightEuler)
+        {
+            leftPos = Vector3.Lerp(leftPos, leftPos + new Vector3(0.025f, -0.05f, -0.02f), crouchBlend);
+            rightPos = Vector3.Lerp(rightPos, rightPos + new Vector3(-0.025f, -0.05f, -0.02f), crouchBlend);
+            leftEuler = Vector3.Lerp(leftEuler, leftEuler + new Vector3(8f, 6f, 0f), crouchBlend);
+            rightEuler = Vector3.Lerp(rightEuler, rightEuler + new Vector3(8f, -6f, 0f), crouchBlend);
+        }
+
+        void BlendWallRunPose(ref Vector3 leftPos, ref Vector3 rightPos, ref Vector3 leftEuler, ref Vector3 rightEuler)
+        {
+            if (wallBlend <= 0.001f || wallSide == 0)
+            {
+                return;
+            }
+
+            float brace = Mathf.Sin(pumpPhase * 0.5f) * 0.01f;
+            if (wallSide < 0)
+            {
+                Vector3 reachPos = leftBasePos + new Vector3(-0.13f, 0.07f + brace, 0.06f);
+                leftPos = Vector3.Lerp(leftPos, reachPos, wallBlend);
+                leftEuler = Vector3.Lerp(leftEuler, new Vector3(-10f, -22f, 12f), wallBlend);
+            }
+            else
+            {
+                Vector3 reachPos = rightBasePos + new Vector3(0.13f, 0.07f + brace, 0.06f);
+                rightPos = Vector3.Lerp(rightPos, reachPos, wallBlend);
+                rightEuler = Vector3.Lerp(rightEuler, new Vector3(-10f, 22f, -12f), wallBlend);
+            }
+        }
+
+        void ApplyBreathing(ref Vector3 leftPos, ref Vector3 rightPos, float dt)
+        {
+            float idleWeight = Mathf.Clamp01(1f - runBlend - airBlend - mantleBlend - rollBlend - slideBlend - wallBlend);
+            breathPhase += breathRate * dt;
+            float breath = Mathf.Sin(breathPhase) * breathAmount * idleWeight;
+            leftPos.y += breath;
+            rightPos.y += breath;
+        }
+
+        void ApplyLookSway(ref Vector3 leftPos, ref Vector3 rightPos, ref Vector3 leftEuler, ref Vector3 rightEuler, float dt)
+        {
+            Quaternion look = transform.rotation;
+            Vector3 delta = (Quaternion.Inverse(previousLook) * look).eulerAngles;
+            previousLook = look;
+
+            float yawRate = Mathf.DeltaAngle(0f, delta.y) / dt;
+            float pitchRate = Mathf.DeltaAngle(0f, delta.x) / dt;
+            Vector2 target = new Vector2(-yawRate, pitchRate) * lookSwayPerDegree;
+            target = Vector2.ClampMagnitude(target, maxLookSway);
+            lookSway = Vector2.Lerp(lookSway, target, 1f - Mathf.Exp(-10f * dt));
+
+            Vector3 offset = new Vector3(lookSway.x, lookSway.y, 0f);
+            leftPos += offset;
+            rightPos += offset;
+
+            float roll = lookSway.x * 120f;
+            leftEuler.z += roll;
+            rightEuler.z += roll;
         }
 
         static float Smooth(float current, float target, float speed, float dt)

@@ -27249,6 +27249,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 53cf13fc53737fe44b135d6b87dfb7fd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1015663368}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 53cf13fc53737fe44b135d6b87dfb7fd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1015663371}
   m_SourcePrefab: {fileID: 100100000, guid: 53cf13fc53737fe44b135d6b87dfb7fd, type: 3}
 --- !u!1 &1015663367 stripped
 GameObject:
@@ -27270,6 +27273,34 @@ MonoBehaviour:
   movement: {fileID: 565131488}
   lookCamera: {fileID: 744014934}
   isFirstPerson: 0
+--- !u!114 &1015663371
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1015663367}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ad2df12df2a699428e4f6c5098d1b6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectAscent.Player.PlayerBodyIK
+  movement: {fileID: 565131488}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  footRayHeight: 0.5
+  footRayDepth: 0.6
+  maxFootOffset: 0.45
+  footSmoothing: 18
+  runningFootWeight: 0.35
+  landingDipPerSpeed: 0.009
+  maxLandingDip: 0.14
+  landingDipRecovery: 7
+  handSpacing: 0.22
+  handSmoothing: 14
+  mantleHandRelease: 0.55
+  footstepMinSpeed: 0.6
 --- !u!1 &1024666958
 GameObject:
   m_ObjectHideFlags: 0
