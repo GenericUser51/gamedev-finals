@@ -333,7 +333,7 @@ namespace ProjectAscent.Player
         {
             bestHit = new RaycastHit();
             Vector3 origin = player.transform.position + Vector3.up * 1.0f;
-            Vector3[] dirs = { player.transform.forward, player.transform.right, -player.transform.right, -player.transform.forward };
+            Vector3[] dirs = { player.transform.right, -player.transform.right };
 
             float bestDist = float.MaxValue;
             bool found = false;
