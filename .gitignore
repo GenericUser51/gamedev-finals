@@ -53,6 +53,10 @@ sysinfo.txt
 .DS_Store
 Thumbs.db
 
+# Local-only assets that can't go in the public repo (e.g. Mixamo clips); the game falls back without them
+/[Aa]ssets/LocalOnly/
+/[Aa]ssets/LocalOnly.meta
+
 # Blender backups
 *.blend1
 *.blend1.meta
