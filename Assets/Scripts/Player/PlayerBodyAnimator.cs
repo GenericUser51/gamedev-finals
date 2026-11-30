@@ -218,7 +218,7 @@ public class PlayerBodyAnimator : MonoBehaviour
         a.runtimeAnimatorController = controller;
         a.applyRootMotion = false;
         a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-        (model.GetComponent<PlayerBodyIK>() ?? model.AddComponent<PlayerBodyIK>()).Owner = this;
+        (model.GetComponent<PlayerBodyIKRelay>() ?? model.AddComponent<PlayerBodyIKRelay>()).Owner = this;
         return a;
     }
 
@@ -332,7 +332,7 @@ public class PlayerBodyAnimator : MonoBehaviour
         return 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(handRelease.x, handRelease.y, mantle.ClimbProgress));
     }
 
-    /// <summary>Called from each body model's OnAnimatorIK (via PlayerBodyIK): wrists to the ledge while mantling.</summary>
+    /// <summary>Called from each body model's OnAnimatorIK (via PlayerBodyIKRelay): wrists to the ledge while mantling.</summary>
     public void ApplyIK(Animator a)
     {
         float grip = GripWeight();

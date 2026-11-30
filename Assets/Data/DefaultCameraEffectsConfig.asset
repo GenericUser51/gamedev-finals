@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48be0d246f33ef34ca392c8fe3382607, type: 3}
+  m_Name: DefaultCameraEffectsConfig
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectAscent.Player.CameraEffectsConfig
+  sprintFovKick: 10
+  fovSmoothing: 6
+  sprintHeadDrop: 0.08
+  sprintDropSmoothing: 8
+  maxFallFovKick: 4
+  fallFovSmoothing: 5
+  crouchCameraDrop: 0.75
+  crouchDropSmoothing: 14
+  slideFovKick: 7
+  slideTiltAngle: 6
+  slideTiltSmoothing: 10
+  slideEntryDip: 3.2
+  slidePitchAngle: 3
+  slideRumbleIntensity: 0.006
+  bobStrength: 1
+  walkStepRate: 2
+  sprintStepRate: 3
+  walkBobHeight: 0.015
+  sprintBobHeight: 0.03
+  bobSway: 0.01
+  bobRollAngle: 0.5
+  bobBlendSpeed: 10
+  landingDipStrength: 0.25
+  landingDipSpeedInfluence: 0.15
+  landingDipMinSpeed: 3
+  dipStiffness: 180
+  dipDamping: 1
+  landingPitchPerMeter: 25
+  hardLandingShakeIntensity: 0.03
+  hardLandingShakeDuration: 0.16
+  rollCameraDrop: 0.85
+  rollPitchAngle: 360
+  rollBankAngle: 12
+  jumpPitchKick: 2.5
+  jumpKickRecovery: 10
+  ledgeGrabDip: 3.5
+  mantleStartDip: 1.5
+  mantlePullPitch: 7
+  mantleLiftPitch: 2.5
+  mantleRollAngle: 3
+  mantleSmoothing: 14
+  leanStrength: 1
+  leanPerAcceleration: 0.05
+  maxLean: 2
+  leanSmoothing: 10
+  strafeTiltAngle: 1.2
+  strafeTiltSmoothing: 10
+  wallRunTiltAngle: 16
+  wallRunTiltSmoothing: 14
+  wallRunFovKick: 7
+  wallRunFovSmoothing: 10
+  sprintVignetteIntensity: 0.25
+  vignetteSmoothness: 0.45
