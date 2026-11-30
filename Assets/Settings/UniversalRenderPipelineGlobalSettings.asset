@@ -71,6 +71,7 @@ MonoBehaviour:
       - rid: 8120247825368350726
       - rid: 8120247825368350727
       - rid: 8120247825368350728
+      - rid: 8120248102230163456
     m_RuntimeSettings:
       m_List: []
   m_AssetVersion: 11
@@ -477,6 +478,10 @@ MonoBehaviour:
       data:
         version: 1
         useReflectionProbeRotation: 0
+    - rid: 8120248102230163456
+      type: {class: AlphaUpscaler/RuntimeResources, ns: UnityEngine.Rendering, asm: Unity.RenderPipelines.Core.Runtime}
+      data:
+        m_AlphaUpscaleCS: {fileID: 7200000, guid: f10c23179af641eea368ee165b2e97cf, type: 3}
     - rid: 8712630790384254976
       type: {class: RenderGraphUtilsResources, ns: UnityEngine.Rendering.RenderGraphModule.Util, asm: Unity.RenderPipelines.Core.Runtime}
       data:
