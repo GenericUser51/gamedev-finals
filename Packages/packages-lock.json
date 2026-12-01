@@ -277,7 +277,7 @@
       "url": "https://packages.unity.com"
     },
     "com.unity.settings-manager": {
-      "version": "2.1.2",
+      "version": "2.1.1",
       "depth": 1,
       "source": "registry",
       "dependencies": {},
