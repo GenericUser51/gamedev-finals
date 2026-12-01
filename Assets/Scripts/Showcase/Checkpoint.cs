@@ -25,6 +25,9 @@ public class Checkpoint : MonoBehaviour
     void OnTriggerEnter(Collider other)
     {
         if (other.GetComponentInParent<CharacterController>() == null) return;
+        var netObj = other.GetComponentInParent<Unity.Netcode.NetworkObject>();
+        if (netObj != null && netObj.IsSpawned && !netObj.IsOwner) return;
+
         HasCurrent = true;
         CurrentPosition = SpawnPosition;
         CurrentRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);

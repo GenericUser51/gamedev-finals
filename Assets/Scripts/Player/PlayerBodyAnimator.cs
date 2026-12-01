@@ -140,6 +140,54 @@ public class PlayerBodyAnimator : MonoBehaviour
     static readonly int WallSideId = Animator.StringToHash("WallSide");
     float wallSide = 1f;                   // +1 wall on the right, -1 on the left (last wall run)
 
+    public bool IsRemoteProxy { get; private set; }
+    public int CurrentMode => mode;
+    public float CurrentSpeed { get; private set; }
+    public float CurrentVerticalSpeed { get; private set; }
+    public bool IsMovingBackwards { get; private set; }
+    public float CurrentWallSide => wallSide;
+    public float CurrentMantleProgress { get; private set; }
+
+    bool bodySpawned;
+    int remoteMode;
+    float remoteSpeed;
+    float remoteVertical;
+    bool remoteBackwards;
+    float remoteWallSide = 1f;
+    float remoteMantleProgress;
+
+    /// <summary>
+    /// Switches between local true-first-person view (collapsed head + shadow clone) and remote third-person
+    /// proxy view (full body with head and shadows, driven by network state). Call before Start() or anytime.
+    /// </summary>
+    public void SetRemoteProxy(bool remote)
+    {
+        if (IsRemoteProxy == remote) return;
+        IsRemoteProxy = remote;
+        if (!bodySpawned) return;
+
+        // Rebuild body visibility/shadow clone if called after Start().
+        if (body != null) Destroy(body.gameObject);
+        anim = shadowAnim = null;
+        head = null;
+        hands = shadowHands = null;
+        visibleParts = null;
+        mode = -1;
+        bodySpawned = false;
+        SpawnBody();
+    }
+
+    /// <summary>Feeds replicated animation state when acting as a remote player proxy.</summary>
+    public void ApplyRemoteState(int nextMode, float speed, float verticalSpeed, bool backwards, float side, float mantleProgress)
+    {
+        remoteMode = nextMode;
+        remoteSpeed = speed;
+        remoteVertical = verticalSpeed;
+        remoteBackwards = backwards;
+        remoteWallSide = side >= 0f ? 1f : -1f;
+        remoteMantleProgress = mantleProgress;
+    }
+
     void Awake()
     {
         fpc = GetComponent<FirstPersonController>();
@@ -149,11 +197,15 @@ public class PlayerBodyAnimator : MonoBehaviour
         mantle = GetComponent<FirstPersonMantle>();
     }
 
-    void Start()
+    void Start() => SpawnBody();
+
+    void SpawnBody()
     {
+        if (bodySpawned) return;
         if (preferredModel != null) modelPrefab = preferredModel;
         if (preferredController != null) controller = preferredController;
         if (modelPrefab == null || controller == null) return;
+        bodySpawned = true;
         float feetY = characterController.center.y - characterController.height * 0.5f;
         body = new GameObject("Body").transform;
         body.SetParent(transform, false);
@@ -171,7 +223,12 @@ public class PlayerBodyAnimator : MonoBehaviour
             if (eyeHeight > 0.1f && wanted > 0.1f) body.localScale = Vector3.one * (wanted / eyeHeight);
         }
 
-        if (showBodyInFirstPerson)
+        if (IsRemoteProxy)
+        {
+            visibleParts = visible;
+            foreach (Renderer r in visible) r.shadowCastingMode = ShadowCastingMode.On;
+        }
+        else if (showBodyInFirstPerson)
         {
             visibleParts = visible;
             foreach (Renderer r in visible) r.shadowCastingMode = ShadowCastingMode.Off;
@@ -226,6 +283,12 @@ public class PlayerBodyAnimator : MonoBehaviour
     {
         if (anim == null) return;
         float dt = Time.deltaTime;
+
+        if (IsRemoteProxy)
+        {
+            UpdateRemote(dt);
+            return;
+        }
 
         bool mantling = mantle != null && mantle.isActiveAndEnabled && mantle.IsMantling;
         bool wallRunning = wallRun != null && wallRun.isActiveAndEnabled && wallRun.IsWallRunning;
@@ -293,9 +356,28 @@ public class PlayerBodyAnimator : MonoBehaviour
         }
         body.rotation = Quaternion.Slerp(body.rotation, target, 1f - Mathf.Exp(-dt / Mathf.Max(0.01f, turnSmoothTime)));
 
-        Drive(anim, next, speed, vertical, backwards, dt);
-        if (shadowAnim != null) Drive(shadowAnim, next, speed, vertical, backwards, dt);
+        float mantleProgress = mantle != null ? mantle.ClimbProgress : 0f;
+        CurrentSpeed = speed;
+        CurrentVerticalSpeed = vertical;
+        IsMovingBackwards = backwards;
+        CurrentMantleProgress = mantleProgress;
+
+        Drive(anim, next, speed, vertical, backwards, mantleProgress, dt);
+        if (shadowAnim != null) Drive(shadowAnim, next, speed, vertical, backwards, mantleProgress, dt);
         mode = next;
+    }
+
+    void UpdateRemote(float dt)
+    {
+        wallSide = remoteWallSide;
+        onWall = remoteMode == WallRun;
+        Quaternion target = onWall
+            ? transform.rotation * Quaternion.Euler(0f, 0f, remoteWallSide * maxWallRunTilt * 0.6f)
+            : transform.rotation;
+        body.rotation = Quaternion.Slerp(body.rotation, target, 1f - Mathf.Exp(-dt / Mathf.Max(0.01f, turnSmoothTime)));
+
+        Drive(anim, remoteMode, remoteSpeed, remoteVertical, remoteBackwards, remoteMantleProgress, dt);
+        mode = remoteMode;
     }
 
     // Tilt (degrees) that puts the feet on the wall: they're a body-height below the neck, which stays at the camera.
@@ -311,12 +393,12 @@ public class PlayerBodyAnimator : MonoBehaviour
         return Mathf.Min(maxWallRunTilt, Mathf.Asin(reach) * Mathf.Rad2Deg);
     }
 
-    void Drive(Animator a, int next, float speed, float vertical, bool backwards, float dt)
+    void Drive(Animator a, int next, float speed, float vertical, bool backwards, float mantleProgress, float dt)
     {
         a.SetFloat(SpeedId, speed, 0.08f, dt);
         a.SetFloat(VerticalSpeedId, vertical);
         a.SetFloat(MoveRateId, backwards ? -1f : 1f);
-        a.SetFloat(MantleProgressId, mantle != null ? mantle.ClimbProgress : 0f);
+        a.SetFloat(MantleProgressId, mantleProgress);
         a.SetFloat(WallSideId, wallSide);
         if (next != mode)
         {
@@ -327,6 +409,7 @@ public class PlayerBodyAnimator : MonoBehaviour
 
     float GripWeight()
     {
+        if (IsRemoteProxy) return 0f;
         bool mantling = handsOnLedge && mantle != null && mantle.isActiveAndEnabled && mantle.IsMantling;
         if (!mantling) return 0f;
         return 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(handRelease.x, handRelease.y, mantle.ClimbProgress));
@@ -427,7 +510,7 @@ public class PlayerBodyAnimator : MonoBehaviour
         PoseHands(hands, weight);
         PoseHands(shadowHands, weight);
 
-        if (!showBodyInFirstPerson || head == null || fpc.CinemachineCameraTarget == null) return;
+        if (IsRemoteProxy || !showBodyInFirstPerson || head == null || fpc.CinemachineCameraTarget == null) return;
 
         // Collapse the head on the visible copy only (the camera is where the eyes are).
         head.localScale = Vector3.one * 0.0001f;

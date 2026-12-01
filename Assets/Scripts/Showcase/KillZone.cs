@@ -19,6 +19,9 @@ public class KillZone : MonoBehaviour
         CharacterController controller = other.GetComponentInParent<CharacterController>();
         if (controller == null) return;
 
+        var netObj = other.GetComponentInParent<Unity.Netcode.NetworkObject>();
+        if (netObj != null && netObj.IsSpawned && !netObj.IsOwner) return;
+
         Vector3 position;
         Quaternion rotation;
         if (Checkpoint.HasCurrent)
@@ -32,6 +35,14 @@ public class KillZone : MonoBehaviour
             rotation = defaultSpawn.rotation;
         }
         else return;
+
+        // Clear residual momentum before teleporting so fall speed doesn't carry across respawns.
+        var fpc = controller.GetComponent<StarterAssets.FirstPersonController>();
+        if (fpc != null)
+        {
+            fpc.SetVerticalVelocity(0f);
+            fpc.OverrideHorizontalVelocity = Vector3.zero;
+        }
 
         // A CharacterController overrides transform changes while enabled.
         controller.enabled = false;
