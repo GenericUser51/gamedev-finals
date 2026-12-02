@@ -29,7 +29,11 @@ namespace Showrunner.UI
             Apply();
         }
 
-        public void OnPointerEnter(PointerEventData eventData) => target = 1f;
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            target = 1f;
+            Showrunner.Player.GameAudio.UiHover();
+        }
         public void OnPointerExit(PointerEventData eventData) => target = 0f;
         public void OnSelect(BaseEventData eventData) => target = 1f;
         public void OnDeselect(BaseEventData eventData) => target = 0f;

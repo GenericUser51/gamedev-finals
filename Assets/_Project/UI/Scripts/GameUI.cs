@@ -366,6 +366,7 @@ namespace Showrunner.UI
             GameSettings.PlayerName = NetworkPlayer.SanitizeName(nameField.text);
             NetworkPlayer.LocalName = GameSettings.PlayerName;
             NetworkPlayer.LocalColor = GameSettings.PlayerColor32;
+            NetworkPlayer.LocalAccentColor = GameSettings.PlayerColor2_32;
             LanDiscovery.ServerName = serverOnly ? "DEDICATED SERVER"
                 : (string.IsNullOrEmpty(GameSettings.PlayerName) ? "HOST" : GameSettings.PlayerName) + "'S GAME";
 
@@ -585,9 +586,8 @@ namespace Showrunner.UI
             if (!player.TryGetComponent(out NetworkPlayer _))
             {
                 if (!player.TryGetComponent(out PlayerTint tint)) tint = player.gameObject.AddComponent<PlayerTint>();
-                int colorIndex = GameSettings.PlayerColorIndex;
-                if (colorIndex > 0) tint.SetColor(GameSettings.PlayerColors[colorIndex].color);
-                else tint.ClearColor();
+                tint.SetColors(GameSettings.ColorAt(GameSettings.PlayerColorIndex),
+                               GameSettings.ColorAt(GameSettings.PlayerColor2Index));
             }
         }
 
@@ -617,7 +617,11 @@ namespace Showrunner.UI
         {
             AudioListener.volume = volume;
             if (player == null) return;
-            if (player.TryGetComponent(out PlayerLook look)) look.MouseSensitivity = sensitivity;
+            if (player.TryGetComponent(out PlayerLook look))
+            {
+                look.MouseSensitivity = sensitivity;
+                look.InvertY = GameSettings.InvertY;
+            }
             if (player.TryGetComponent(out PlayerSpeedFov speedFov)) speedFov.HorizontalFov = fov;
         }
 
@@ -1064,6 +1068,7 @@ namespace Showrunner.UI
             fovSlider = SliderRow(panel, "FIELD OF VIEW", 60f, 120f, OnFovChanged, out fovValue);
             fovSlider.wholeNumbers = true;
             volSlider = SliderRow(panel, "MASTER VOLUME", 0f, 1f, OnVolumeChanged, out volValue);
+            SettingsOptions.Create(panel, ApplySettings);
 
             Spacer(panel, 12f);
             UIFactory.MakeButton(panel, "Back", OnSettingsBack, primary: true, height: 56f);

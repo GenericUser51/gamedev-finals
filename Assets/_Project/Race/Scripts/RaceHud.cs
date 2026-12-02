@@ -17,10 +17,26 @@ namespace Showrunner.Race
         GUIStyle timer, big, label, small, smallCentre, panel, row, rowDim, heading;
         Texture2D panelTexture, arrowTexture;
 
+        int lastCount = int.MinValue;
+
+        /// <summary>A tick on 3, 2, 1 and a different sound on GO.</summary>
+        void CountdownSounds(RaceManager race)
+        {
+            var sounds = Showrunner.Player.GameAudio.Instance;
+            if (sounds == null || !race.HasTrack) return;
+            int count = race.Phase == RacePhase.Countdown ? Mathf.CeilToInt(race.CountdownLeft)
+                      : race.Phase == RacePhase.Racing && -race.CountdownLeft < 0.5f ? 0 : int.MinValue;
+            if (count == lastCount) return;
+            if (count > 0 && count <= 3) Showrunner.Player.GameAudio.Play2D(sounds.countdownTick, 0.6f);
+            else if (count == 0 && lastCount > 0) Showrunner.Player.GameAudio.Play2D(sounds.countdownGo, 0.75f);
+            lastCount = count;
+        }
+
         void Update()
         {
             RaceManager race = RaceManager.Instance;
             Keyboard keys = Keyboard.current;
+            if (race != null) CountdownSounds(race);
             if (race == null || keys == null) return;
 
             if (!race.CanChooseTrack)

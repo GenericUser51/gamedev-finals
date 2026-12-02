@@ -23,8 +23,11 @@ namespace Showrunner.Race
         [Serializable]
         public struct Checkpoint
         {
-            [Tooltip("A point on the roof, at floor height.")]
+            [Tooltip("A point on the roof (or an indoor floor), at floor height.")]
             public Vector3 position;
+            [Tooltip("For a checkpoint indoors: how high the ceiling is above the floor, so it can't be taken from the " +
+                     "storey or roof above. 0 means it's under open sky.")]
+            [Min(0f)] public float ceiling;
             [Tooltip("Which way the player faces when they respawn here.")]
             public float yaw;
             [Min(0.5f)] public float radius;

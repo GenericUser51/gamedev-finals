@@ -68,13 +68,28 @@ namespace Showrunner.Race
                 beacon.transform.position = c.position;
 
                 float width = finish ? 2.2f : 1.5f;
+                float height = BeamHeight(c);
                 Shape(beacon.transform, PrimitiveType.Cylinder, "Beam",
-                      new Vector3(0f, library.beaconHeight * 0.5f, 0f), new Vector3(width, library.beaconHeight * 0.5f, width), finish, 1f);
+                      new Vector3(0f, height * 0.5f, 0f), new Vector3(width, height * 0.5f, width), finish, 1f);
                 Shape(beacon.transform, PrimitiveType.Cylinder, "Ring",
                       new Vector3(0f, 0.04f, 0f), new Vector3(c.radius * 2f, 0.02f, c.radius * 2f), finish, 0f);
                 beacon.SetActive(false);
                 beacons.Add(beacon);
             }
+        }
+
+        /// <summary>
+        /// How tall the beam is. Indoors it starts on the floor and has to come out through the roof, so it's as tall
+        /// as the building above it plus the usual height.
+        /// </summary>
+        float BeamHeight(RaceTrack.Checkpoint c)
+        {
+            if (c.ceiling <= 0f) return library.beaconHeight;
+            float top = c.position.y;
+            Vector3 from = new Vector3(c.position.x, c.position.y + 400f, c.position.z);
+            foreach (RaycastHit hit in Physics.RaycastAll(from, Vector3.down, 400f - 0.5f, ~0, QueryTriggerInteraction.Ignore))
+                top = Mathf.Max(top, hit.point.y);
+            return top - c.position.y + library.beaconHeight;
         }
 
         void BuildStartMarkers()

@@ -33,42 +33,52 @@ MonoBehaviour:
     yaw: 24.9
   checkpoints:
   - position: {x: 58.66, y: 19.5, z: 103.15}
+    ceiling: 0
     yaw: 25.8
     radius: 3
     building: Building 11
   - position: {x: 79.66, y: 22.5, z: 146.65}
+    ceiling: 0
     yaw: -56.4
     radius: 3
     building: Building 119
   - position: {x: 5.16, y: 23, z: 196.15}
+    ceiling: 0
     yaw: 92.4
     radius: 3
     building: Building 59
-  - position: {x: 124.66, y: 55, z: 191.15}
+  - position: {x: 124.66, y: 23, z: 191.15}
+    ceiling: 9.000001
     yaw: 90.8
     radius: 3
     building: Building 124
-  - position: {x: 266.66, y: 28, z: 189.15}
+  - position: {x: 266.66, y: 24, z: 189.15}
+    ceiling: 3.6000018
     yaw: -131.8
     radius: 3
     building: Building 130
-  - position: {x: 201.16, y: 44.5, z: 130.65}
+  - position: {x: 201.16, y: 23.5, z: 130.65}
+    ceiling: 6.000001
     yaw: -160.8
     radius: 3
     building: Building 85
   - position: {x: 178.16, y: 20.5, z: 64.65}
+    ceiling: 0
     yaw: 94
     radius: 3
     building: Building 60
   - position: {x: 270.66, y: 22.5, z: 58.15}
+    ceiling: 0
     yaw: -139.9
     radius: 3
     building: Building 75
   - position: {x: 228.16, y: 24, z: 7.65}
+    ceiling: 0
     yaw: -88
     radius: 3
     building: Building 63
   - position: {x: 143.16, y: 9.5, z: 10.65}
+    ceiling: 0
     yaw: -88
     radius: 3
     building: Building 48

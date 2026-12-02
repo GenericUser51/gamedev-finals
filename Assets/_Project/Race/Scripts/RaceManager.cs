@@ -246,15 +246,19 @@ namespace Showrunner.Race
         {
             RaceTrack.Checkpoint c = Track.checkpoints[nextCheckpoint];
             Vector3 d = player.transform.position - c.position;
-            if (d.y < -1.5f || d.y > 4.5f || new Vector2(d.x, d.z).sqrMagnitude > c.radius * c.radius) return;
+            float top = c.ceiling > 0f ? Mathf.Min(4.5f, c.ceiling - 0.5f) : 4.5f;   // indoors: not from upstairs
+            if (d.y < -1.5f || d.y > top || new Vector2(d.x, d.z).sqrMagnitude > c.radius * c.radius) return;
 
             SceneCheckpoint.SetCurrent(c.position + Vector3.up * 0.05f, Quaternion.Euler(0f, c.yaw, 0f));
             nextCheckpoint++;
+            GameAudio sounds = GameAudio.Instance;
             if (nextCheckpoint < CheckpointCount)
             {
+                if (sounds != null) GameAudio.Play2D(sounds.checkpoint, 0.7f);
                 course.ShowNext(nextCheckpoint);
                 return;
             }
+            if (sounds != null) GameAudio.Play2D(sounds.finish, 0.8f);
 
             finishTime = Mathf.Max(0.01f, (float)(Now - startTime));
             phase = RacePhase.Finished;
@@ -265,21 +269,9 @@ namespace Showrunner.Race
 
         // ----------------------------------------------------------------------------------------- tracks
 
-        /// <summary>A track nobody's raced since every track was last played, and never the one just raced.</summary>
-        int Pick()
-        {
-            var open = new List<int>();
-            for (int i = 0; i < library.tracks.Count; i++)
-                if (CanPick(i)) open.Add(i);
-            if (open.Count == 0)
-            {
-                played.Clear();
-                for (int i = 0; i < library.tracks.Count; i++)
-                    if (CanPick(i)) open.Add(i);
-            }
-            if (open.Count == 0) return Mathf.Max(0, trackIndex);     // there's only one track
-            return open[Random.Range(0, open.Count)];
-        }
+        /// <summary>The tracks go in order: the first one to start with, then the one after the track just raced,
+        /// back to the first after the last.</summary>
+        int Pick() => trackIndex < 0 ? 0 : (trackIndex + 1) % library.tracks.Count;
 
         /// <summary>Starts a track the host chose from the list.</summary>
         public bool Choose(int index)

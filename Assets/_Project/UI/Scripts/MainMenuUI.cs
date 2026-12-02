@@ -68,10 +68,12 @@ namespace Showrunner.UI
         Text mainStatus, mpStatus;
         Slider sensSlider, fovSlider, volSlider;
         Text sensValue, fovValue, volValue;
+        SettingsOptions settingsOptions;
 
         CharacterPreview preview;
-        Text colorNameText;
+        Text colorNameText, color2NameText;
         readonly List<Image> swatchFrames = new List<Image>();
+        readonly List<Image> swatch2Frames = new List<Image>();
 
         CanvasGroup loadingGroup;
         RectTransform loadingFill;
@@ -252,7 +254,12 @@ namespace Showrunner.UI
         void OnSensitivity(float v) { GameSettings.Sensitivity = v; GameSettings.Save(); RefreshSettingsWidgets(); }
         void OnFov(float v) { GameSettings.Fov = Mathf.Round(v); GameSettings.Save(); RefreshSettingsWidgets(); }
         void OnVolume(float v) { GameSettings.Volume = v; GameSettings.Save(); RefreshSettingsWidgets(); }
-        void OnResetSettings() { GameSettings.ResetToDefaults(); RefreshSettingsWidgets(); }
+        void OnResetSettings()
+        {
+            GameSettings.ResetToDefaults();
+            RefreshSettingsWidgets();
+            if (settingsOptions != null) settingsOptions.Refresh();
+        }
 
         void OnToggleTheme()
         {
@@ -264,7 +271,7 @@ namespace Showrunner.UI
         void RefreshThemeLabel()
         {
             if (themeButtonLabel != null)
-                themeButtonLabel.text = "MENU THEME:  " + (CurrentTheme == MenuTheme.Morning ? "MORNING" : "NIGHT");
+                themeButtonLabel.text = "THEME:  " + (CurrentTheme == MenuTheme.Morning ? "MORNING" : "NIGHT");
         }
 
         // ------------------------------------------------------------------ scene helpers
@@ -408,8 +415,10 @@ namespace Showrunner.UI
             var buttons = UIFactory.Create("JoinRow", panel);
             UIFactory.HorizontalLayout(buttons.gameObject, 10f).childForceExpandWidth = true;
             buttons.Height(50f);
-            MenuButton(buttons, "Join by IP", OnJoin, height: 50f);
-            MenuButton(buttons, "Dedicated Server", OnServer, height: 50f);
+            // Half-width buttons: a smaller label so "DEDICATED SERVER" fits inside its button, hover slide included.
+            foreach (var b in new[] { MenuButton(buttons, "Join by IP", OnJoin, height: 50f),
+                                      MenuButton(buttons, "Dedicated Server", OnServer, height: 50f) })
+                b.GetComponentInChildren<Text>().fontSize = 18;
 
             mpStatus = UIFactory.MakeText(panel, "", 17, UIFactory.MutedText, TextAnchor.UpperLeft);
             mpStatus.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -426,14 +435,14 @@ namespace Showrunner.UI
 
         CanvasGroup BuildCustomizePanel()
         {
-            var panel = SidePanel("CustomizePanel", "CUSTOMIZE", "Pick your runner's colour. Everyone sees it in multiplayer.");
+            var panel = SidePanel("CustomizePanel", "CUSTOMIZE", "Pick your runner's colours. Everyone sees them in multiplayer.");
 
             var stage = UIFactory.MakeImage(panel, "Preview", UIFactory.FieldColor);
-            stage.Height(400f);
+            stage.Height(330f);
             var raw = UIFactory.Create("Model", stage.transform).Stretch().gameObject.AddComponent<RawImage>();
             raw.raycastTarget = false;
             raw.color = new Color(1f, 1f, 1f, 0f);
-            preview = CharacterPreview.Create(raw, networkManagerRigPrefab != null ? networkManagerRigPrefab : MenuLaunch.NetworkRigPrefab, 480, 400);
+            preview = CharacterPreview.Create(raw, networkManagerRigPrefab != null ? networkManagerRigPrefab : MenuLaunch.NetworkRigPrefab, 480, 330);
             if (!preview.HasModel)
             {
                 var none = UIFactory.MakeText(stage.transform, "PREVIEW UNAVAILABLE", 18, UIFactory.MutedText, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -441,18 +450,30 @@ namespace Showrunner.UI
             }
 
             colorNameText = UIFactory.MakeText(panel, "", 18, UIFactory.TextColor, TextAnchor.LowerLeft, FontStyle.Bold);
-            colorNameText.Height(30f);
+            colorNameText.Height(26f);
+            SwatchGrid(panel, "Swatches", swatchFrames, GameSettings.OriginalBody, OnPickColor);
 
-            var grid = UIFactory.Create("Swatches", panel);
+            color2NameText = UIFactory.MakeText(panel, "", 18, UIFactory.TextColor, TextAnchor.LowerLeft, FontStyle.Bold);
+            color2NameText.Height(26f);
+            SwatchGrid(panel, "Swatches2", swatch2Frames, GameSettings.OriginalAccent, OnPickColor2);
+
+            RefreshColorPicker();
+            return panel.GetComponent<CanvasGroup>();
+        }
+
+        /// <summary>One row of colour swatches; the first is the robot's own colour for that part.</summary>
+        static void SwatchGrid(RectTransform panel, string name, List<Image> frames, Color original, System.Action<int> onPick)
+        {
+            var grid = UIFactory.Create(name, panel);
             var layout = grid.gameObject.AddComponent<GridLayoutGroup>();
-            layout.cellSize = new Vector2(72f, 46f);
-            layout.spacing = new Vector2(8f, 8f);
+            layout.cellSize = new Vector2(72f, 40f);
+            layout.spacing = new Vector2(8f, 6f);
             layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             layout.constraintCount = 6;
             int count = GameSettings.PlayerColors.Length;
-            grid.Height(Mathf.Ceil(count / 6f) * 54f);
+            grid.Height(Mathf.Ceil(count / 6f) * 46f);
 
-            swatchFrames.Clear();
+            frames.Clear();
             for (int i = 0; i < count; i++)
             {
                 int index = i;
@@ -460,22 +481,18 @@ namespace Showrunner.UI
                 var button = frame.gameObject.AddComponent<Button>();
                 button.targetGraphic = frame;
                 button.transition = Selectable.Transition.None;
-                button.onClick.AddListener(() => OnPickColor(index));
+                button.onClick.AddListener(() => { Showrunner.Player.GameAudio.UiSelect(); onPick(index); });
 
-                bool original = i == 0;
-                var inner = UIFactory.MakeImage(frame.transform, "Color",
-                    original ? new Color(0.55f, 0.58f, 0.62f) : GameSettings.PlayerColors[i].color).rectTransform;
+                bool isOriginal = i == 0;
+                var inner = UIFactory.MakeImage(frame.transform, "Color", isOriginal ? original : GameSettings.PlayerColors[i].color).rectTransform;
                 inner.Stretch(4f);
-                if (original)
+                if (isOriginal)
                 {
                     var t = UIFactory.MakeText(inner, "ORIG", 14, new Color(0.08f, 0.08f, 0.1f), TextAnchor.MiddleCenter, FontStyle.Bold);
                     t.rectTransform.Stretch();
                 }
-                swatchFrames.Add(frame);
+                frames.Add(frame);
             }
-
-            RefreshColorPicker();
-            return panel.GetComponent<CanvasGroup>();
         }
 
         void OnPickColor(int index)
@@ -485,13 +502,23 @@ namespace Showrunner.UI
             RefreshColorPicker();
         }
 
+        void OnPickColor2(int index)
+        {
+            GameSettings.PlayerColor2Index = index;
+            GameSettings.Save();
+            RefreshColorPicker();
+        }
+
         void RefreshColorPicker()
         {
-            int selected = GameSettings.PlayerColorIndex;
+            int body = GameSettings.PlayerColorIndex, accents = GameSettings.PlayerColor2Index;
             for (int i = 0; i < swatchFrames.Count; i++)
-                swatchFrames[i].color = i == selected ? UIFactory.Accent : new Color(1f, 1f, 1f, 0.08f);
-            if (colorNameText != null) colorNameText.text = "COLOUR:  " + GameSettings.PlayerColors[selected].name;
-            if (preview != null) preview.SetColor(selected);
+                swatchFrames[i].color = i == body ? UIFactory.Accent : new Color(1f, 1f, 1f, 0.08f);
+            for (int i = 0; i < swatch2Frames.Count; i++)
+                swatch2Frames[i].color = i == accents ? UIFactory.Accent : new Color(1f, 1f, 1f, 0.08f);
+            if (colorNameText != null) colorNameText.text = "BODY:  " + GameSettings.PlayerColors[body].name;
+            if (color2NameText != null) color2NameText.text = "SECONDARY (LIGHTS):  " + GameSettings.PlayerColors[accents].name;
+            if (preview != null) preview.SetColors(body, accents);
         }
 
         CanvasGroup BuildSettingsPanel()
@@ -501,11 +528,18 @@ namespace Showrunner.UI
             fovSlider = SliderRow(panel, "FIELD OF VIEW", 60f, 120f, OnFov, out fovValue);
             fovSlider.wholeNumbers = true;
             volSlider = SliderRow(panel, "MASTER VOLUME", 0f, 1f, OnVolume, out volValue);
+            settingsOptions = SettingsOptions.Create(panel);
             Spacer(panel, 6f);
-            var themeButton = MenuButton(panel, "Menu Theme", OnToggleTheme, height: 46f);
+
+            // Theme and reset share a row to keep the panel on screen.
+            var buttons = UIFactory.Create("SettingsButtons", panel);
+            UIFactory.HorizontalLayout(buttons.gameObject, 10f).childForceExpandWidth = true;
+            buttons.Height(46f);
+            var themeButton = MenuButton(buttons, "Menu Theme", OnToggleTheme, height: 46f);
             themeButtonLabel = themeButton.GetComponentInChildren<Text>();
+            themeButtonLabel.fontSize = 17;
             RefreshThemeLabel();
-            MenuButton(panel, "Reset to Defaults", OnResetSettings, height: 46f);
+            MenuButton(buttons, "Reset to Defaults", OnResetSettings, height: 46f).GetComponentInChildren<Text>().fontSize = 17;
             return panel.GetComponent<CanvasGroup>();
         }
 

@@ -62,6 +62,12 @@ namespace Showrunner.Multiplayer
         readonly NetworkVariable<Color32> playerColor = new NetworkVariable<Color32>(new Color32(0, 0, 0, 0),
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
+        /// <summary>Secondary colour (accents and lights); set by the UI before hosting/joining. Alpha 0 = model's own.</summary>
+        public static Color32 LocalAccentColor { get; set; } = new Color32(0, 0, 0, 0);
+
+        readonly NetworkVariable<Color32> playerAccentColor = new NetworkVariable<Color32>(new Color32(0, 0, 0, 0),
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
         public bool HasCustomColor => playerColor.Value.a > 0;
         public Color CustomColor => (Color)playerColor.Value;
 
@@ -72,8 +78,8 @@ namespace Showrunner.Multiplayer
         void ApplyColor()
         {
             if (tint == null) return;
-            if (HasCustomColor) tint.SetColor(CustomColor);
-            else tint.ClearColor();
+            Color32 accent = playerAccentColor.Value;
+            tint.SetColors(HasCustomColor ? CustomColor : (Color?)null, accent.a > 0 ? (Color)accent : (Color?)null);
         }
 
         public static string SanitizeName(string raw)
@@ -126,11 +132,13 @@ namespace Showrunner.Multiplayer
             base.OnNetworkSpawn();
             if (!All.Contains(this)) All.Add(this);
             playerColor.OnValueChanged += OnColorChanged;
+            playerAccentColor.OnValueChanged += OnColorChanged;
 
             if (IsOwner)
             {
                 LocalPlayer = this;
                 playerColor.Value = LocalColor;
+                playerAccentColor.Value = LocalAccentColor;
                 string localName = SanitizeName(LocalName);
                 if (localName.Length > 0)
                 {
@@ -157,6 +165,7 @@ namespace Showrunner.Multiplayer
         public override void OnNetworkDespawn()
         {
             playerColor.OnValueChanged -= OnColorChanged;
+            playerAccentColor.OnValueChanged -= OnColorChanged;
             All.Remove(this);
             if (LocalPlayer == this) LocalPlayer = null;
             base.OnNetworkDespawn();

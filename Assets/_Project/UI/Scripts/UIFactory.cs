@@ -155,6 +155,7 @@ namespace Showrunner.UI
             t.rectTransform.Stretch();
             t.rectTransform.offsetMin = new Vector2(22f, 0f);
 
+            button.onClick.AddListener(Showrunner.Player.GameAudio.UiClick);
             if (onClick != null) button.onClick.AddListener(onClick);
             bg.Height(height);
             return button;

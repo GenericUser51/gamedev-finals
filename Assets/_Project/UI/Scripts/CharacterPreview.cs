@@ -31,11 +31,11 @@ namespace Showrunner.UI
             return preview;
         }
 
-        public void SetColor(int index)
+        /// <summary>Body and secondary colour indices into <see cref="GameSettings.PlayerColors"/> (0 = original).</summary>
+        public void SetColors(int body, int accents)
         {
             if (tint == null) return;
-            if (index <= 0) tint.ClearColor();
-            else tint.SetColor(GameSettings.PlayerColors[index].color);
+            tint.SetColors(GameSettings.ColorAt(body), GameSettings.ColorAt(accents));
         }
 
         void Build(GameObject rigPrefab, int width, int height)

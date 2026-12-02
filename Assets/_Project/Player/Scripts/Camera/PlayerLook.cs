@@ -20,6 +20,13 @@ namespace Showrunner.Player
             set => mouseSensitivity = Mathf.Max(0f, value);
         }
 
+        /// <summary>Mouse/stick up looks down (set from Settings).</summary>
+        public bool InvertY
+        {
+            get => invertY;
+            set => invertY = value;
+        }
+
         PlayerInputState input;
 
         void Awake() => input = GetComponent<PlayerInputState>();

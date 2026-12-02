@@ -33,18 +33,22 @@ MonoBehaviour:
     yaw: 64.3
   checkpoints:
   - position: {x: 141.66, y: 9, z: 66.15}
+    ceiling: 0
     yaw: 20.4
     radius: 3
     building: Building 56
-  - position: {x: 165.66, y: 26, z: 130.65}
+  - position: {x: 161.5, y: 26, z: 130.5}
+    ceiling: 3.7000015
     yaw: -5.5
     radius: 3
     building: Building 81
   - position: {x: 161.16, y: 22.5, z: 177.15}
+    ceiling: 0
     yaw: 74.1
     radius: 3
     building: Building 89
   - position: {x: 210.16, y: 27, z: 191.15}
+    ceiling: 0
     yaw: 74.1
     radius: 3
     building: Building 127
