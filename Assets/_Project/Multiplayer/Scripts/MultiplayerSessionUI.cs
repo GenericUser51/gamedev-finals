@@ -8,7 +8,8 @@ namespace Showrunner.Multiplayer
     [DisallowMultipleComponent]
     public class MultiplayerSessionUI : MonoBehaviour
     {
-        public static bool IsMenuOpen { get; private set; }
+        // Public setter so Showrunner.UI.GameUI can drive this when it replaces the OnGUI menu.
+        public static bool IsMenuOpen { get; set; }
 
         [SerializeField] string address = "127.0.0.1";
         [SerializeField] ushort port = 7777;

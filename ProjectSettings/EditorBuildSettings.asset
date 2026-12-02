@@ -6,6 +6,12 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/MainMenu.unity
+    guid: d9998166322d4e9d854109c1809a9313
+  - enabled: 1
+    path: Assets/_Project/Scenes/Rooftops.unity
+    guid: 008a71e5ef95508428f874c49fa344eb
+  - enabled: 1
     path: Assets/_Project/Scenes/LevelDesign.unity
     guid: a666e4068cb66674ea83c2acd6c52ae6
   m_configObjects:

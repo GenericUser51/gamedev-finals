@@ -1,0 +1,23 @@
+{
+  "name": "Showrunner.UI",
+  "rootNamespace": "Showrunner.UI",
+  "references": [
+    "Showrunner.Player",
+    "Showrunner.Gameplay",
+    "Showrunner.Multiplayer",
+    "Unity.Netcode.Runtime",
+    "Unity.Networking.Transport",
+    "Unity.InputSystem",
+    "Unity.Cinemachine",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -13,7 +13,84 @@ namespace Showrunner.Multiplayer
     {
         public static NetworkPlayer LocalPlayer { get; private set; }
 
+        /// <summary>Every spawned player (local and remote). Used for race placement.</summary>
+        public static readonly List<NetworkPlayer> All = new List<NetworkPlayer>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => All.Clear();
+
         [SerializeField] string localPlayerTag = "Player";
+
+        // ---- Race progress, written by the owner and readable by everyone (see Showrunner.UI.RaceStandings).
+        readonly NetworkVariable<int> raceCheckpoint = new NetworkVariable<int>(-1,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        readonly NetworkVariable<float> raceDistance = new NetworkVariable<float>(0f,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        readonly NetworkVariable<float> raceFinishTime = new NetworkVariable<float>(-1f,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        /// <summary>Furthest checkpoint index reached (-1 = none).</summary>
+        public int RaceCheckpoint => raceCheckpoint.Value;
+        /// <summary>Distance (m) to the next checkpoint.</summary>
+        public float RaceDistance => raceDistance.Value;
+        /// <summary>Finish time in seconds, or -1 if not finished.</summary>
+        public float RaceFinishTime => raceFinishTime.Value;
+        public bool RaceFinished => raceFinishTime.Value >= 0f;
+        // ---- Player name, set by the owner on spawn from LocalName (entered in the Multiplayer menu).
+        public const int MaxNameLength = 14; // fits FixedString32Bytes even with 2-byte characters
+
+        /// <summary>Name the local player will use; set by the UI before hosting/joining.</summary>
+        public static string LocalName { get; set; } = "";
+
+        readonly NetworkVariable<Unity.Collections.FixedString32Bytes> playerName =
+            new NetworkVariable<Unity.Collections.FixedString32Bytes>(default,
+                NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        public string DisplayName
+        {
+            get
+            {
+                string n = playerName.Value.ToString();
+                return string.IsNullOrWhiteSpace(n) ? $"PLAYER {OwnerClientId + 1}" : n;
+            }
+        }
+
+        // ---- Body colour, set by the owner on spawn from LocalColor (picked in the main menu). Alpha 0 = model's own colours.
+        /// <summary>Colour the local player will use; set by the UI before hosting/joining.</summary>
+        public static Color32 LocalColor { get; set; } = new Color32(0, 0, 0, 0);
+
+        readonly NetworkVariable<Color32> playerColor = new NetworkVariable<Color32>(new Color32(0, 0, 0, 0),
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        public bool HasCustomColor => playerColor.Value.a > 0;
+        public Color CustomColor => (Color)playerColor.Value;
+
+        PlayerTint tint;
+
+        void OnColorChanged(Color32 previous, Color32 current) => ApplyColor();
+
+        void ApplyColor()
+        {
+            if (tint == null) return;
+            if (HasCustomColor) tint.SetColor(CustomColor);
+            else tint.ClearColor();
+        }
+
+        public static string SanitizeName(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return "";
+            string n = raw.Trim().ToUpperInvariant().Replace('|', '/');
+            return n.Length > MaxNameLength ? n.Substring(0, MaxNameLength) : n;
+        }
+
+        /// <summary>Owner only: publish this player's race progress to everyone.</summary>
+        public void PublishRaceProgress(int checkpoint, float distance, float finishTime)
+        {
+            if (!IsSpawned || !IsOwner) return;
+            if (raceCheckpoint.Value != checkpoint) raceCheckpoint.Value = checkpoint;
+            if (Mathf.Abs(raceDistance.Value - distance) > 0.25f) raceDistance.Value = distance;
+            if (!Mathf.Approximately(raceFinishTime.Value, finishTime)) raceFinishTime.Value = finishTime;
+        }
 
         PlayerMovement movement;
         CharacterController characterController;
@@ -27,6 +104,7 @@ namespace Showrunner.Multiplayer
             characterController = GetComponent<CharacterController>();
             inputs = GetComponent<PlayerInputState>();
             bodyAnimator = GetComponent<PlayerBodyAnimator>();
+            if (!TryGetComponent(out tint)) tint = gameObject.AddComponent<PlayerTint>();
 
             CollectOwnerOnlyBehaviour<PlayerMovement>();
             CollectOwnerOnlyBehaviour<PlayerLook>();
@@ -46,10 +124,19 @@ namespace Showrunner.Multiplayer
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
+            if (!All.Contains(this)) All.Add(this);
+            playerColor.OnValueChanged += OnColorChanged;
 
             if (IsOwner)
             {
                 LocalPlayer = this;
+                playerColor.Value = LocalColor;
+                string localName = SanitizeName(LocalName);
+                if (localName.Length > 0)
+                {
+                    try { playerName.Value = new Unity.Collections.FixedString32Bytes(localName); }
+                    catch (System.Exception) { /* too many bytes (e.g. emoji): keep default "PLAYER N" */ }
+                }
                 gameObject.tag = localPlayerTag;
                 SetOwnerComponentsEnabled(true);
                 if (bodyAnimator != null) bodyAnimator.SetRemoteProxy(false);
@@ -64,10 +151,13 @@ namespace Showrunner.Multiplayer
                 SetOwnerComponentsEnabled(false);
                 if (bodyAnimator != null) bodyAnimator.SetRemoteProxy(true);
             }
+            ApplyColor();
         }
 
         public override void OnNetworkDespawn()
         {
+            playerColor.OnValueChanged -= OnColorChanged;
+            All.Remove(this);
             if (LocalPlayer == this) LocalPlayer = null;
             base.OnNetworkDespawn();
         }

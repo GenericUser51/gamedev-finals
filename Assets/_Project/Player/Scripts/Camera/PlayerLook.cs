@@ -14,6 +14,12 @@ namespace Showrunner.Player
 
         public float Pitch { get; private set; }
 
+        public float MouseSensitivity
+        {
+            get => mouseSensitivity;
+            set => mouseSensitivity = Mathf.Max(0f, value);
+        }
+
         PlayerInputState input;
 
         void Awake() => input = GetComponent<PlayerInputState>();

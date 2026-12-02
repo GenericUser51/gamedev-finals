@@ -8,6 +8,12 @@ namespace Showrunner.Gameplay
     {
         [SerializeField] Transform defaultSpawn;
 
+        /// <summary>Raised after the local player is respawned by a kill zone (UI hook).</summary>
+        public static event System.Action Respawned;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Respawned = null;
+
         public void SetDefaultSpawn(Transform spawn) => defaultSpawn = spawn;
 
         void Reset() => GetComponent<Collider>().isTrigger = true;
@@ -38,12 +44,14 @@ namespace Showrunner.Gameplay
             if (movement != null)
             {
                 movement.Teleport(position, rotation);
+                Respawned?.Invoke();
                 return;
             }
 
             controller.enabled = false;
             controller.transform.SetPositionAndRotation(position, rotation);
             controller.enabled = true;
+            Respawned?.Invoke();
         }
     }
 }

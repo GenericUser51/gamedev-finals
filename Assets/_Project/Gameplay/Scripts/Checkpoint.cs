@@ -11,10 +11,17 @@ namespace Showrunner.Gameplay
         public static Vector3 CurrentPosition { get; private set; }
         public static Quaternion CurrentRotation { get; private set; }
 
+        /// <summary>Raised whenever the local player touches a checkpoint (UI hook).</summary>
+        public static event System.Action<Checkpoint> Reached;
+
         public Vector3 SpawnPosition => transform.TransformPoint(spawnOffset);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => HasCurrent = false;
+        static void ResetStatics()
+        {
+            HasCurrent = false;
+            Reached = null;
+        }
 
         void Reset() => GetComponent<Collider>().isTrigger = true;
 
@@ -27,6 +34,7 @@ namespace Showrunner.Gameplay
             HasCurrent = true;
             CurrentPosition = SpawnPosition;
             CurrentRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+            Reached?.Invoke(this);
         }
 
         void OnDrawGizmos()

@@ -85,6 +85,10 @@ namespace Showrunner.Player
             new[] { HumanBodyBones.RightLittleProximal, HumanBodyBones.RightLittleIntermediate, HumanBodyBones.RightLittleDistal },
         };
 
+        /// <summary>The model this player spawns (used by the main menu's character preview).</summary>
+        public GameObject ModelPrefab => preferredModel != null ? preferredModel : modelPrefab;
+        public RuntimeAnimatorController AnimatorController => controller;
+
         public bool IsRemoteProxy { get; private set; }
         public PlayerPose Current => state;
 
