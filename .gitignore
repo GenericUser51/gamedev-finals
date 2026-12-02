@@ -38,3 +38,8 @@ Thumbs.db
 # Local-only assets that can't go in the public repo (e.g. Mixamo clips); the game falls back without them
 /[Aa]ssets/LocalOnly/
 /[Aa]ssets/LocalOnly.meta
+
+# Quad.Vertex robot pack (Asset Store licence: not allowed in this public repo). Each person imports it;
+# Tools > Player > Build Robot Body makes the orange robot from it.
+/[Aa]ssets/Quad.Vertex/
+/[Aa]ssets/Quad.Vertex.meta
