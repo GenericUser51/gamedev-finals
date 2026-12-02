@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace Showrunner.Player
 {
@@ -9,9 +8,11 @@ namespace Showrunner.Player
     {
         const float ImpulseToPeak = 1.74f;
 
-        [SerializeField] float footstepDip = 0.08f;
-        [SerializeField] float footstepSway = 0.04f;
-        [Range(0f, 1f)] [SerializeField] float walkBobStrength = 0.75f;
+        [SerializeField] Transform cameraRoot;
+
+        [SerializeField] float footstepDip = 0.04f;
+        [SerializeField] float footstepSway = 0.02f;
+        [Range(0f, 1f)] [SerializeField] float walkBobStrength = 0.5f;
         [Range(0f, 0.6f)] [SerializeField] float stepVariation = 0.25f;
         [SerializeField] float walkStepRate = 1.8f;
         [SerializeField] float sprintStepRate = 2.8f;
@@ -24,15 +25,12 @@ namespace Showrunner.Player
         [SerializeField] float maxTurnLean = 3f;
         [SerializeField] float slideLean = 6f;
         [SerializeField] float slideSteerLean = 3f;
-        [SerializeField] float slideLeanFullSpeed = 8f;
         [SerializeField] float wallRunLean = 12f;
         [SerializeField] float leanSmoothTime = 0.12f;
 
         [SerializeField] float landingDip = 0.011f;
         [SerializeField] float maxLandingDip = 0.15f;
         [SerializeField] float minLandingSpeed = 3f;
-        [FormerlySerializedAs("stumbleDip")] [SerializeField] float hardLandingDip = 0.3f;
-        [FormerlySerializedAs("stumblePitch")] [SerializeField] float hardLandingPitch = 10f;
         [SerializeField] float jumpPitch = 1.5f;
         [SerializeField] float vaultDip = 0.06f;
         [SerializeField] float vaultPitch = 9f;
@@ -43,8 +41,9 @@ namespace Showrunner.Player
         [SerializeField] float mantleLift = 0.06f;
         [SerializeField] bool rollFlip = true;
 
+        public Transform CameraRoot => cameraRoot;
+        public float StandingEyeHeight => standingEyeHeight;
         public float StepPhase => stepPhase;
-        public float BobWeight => bobWeight;
 
         struct Spring
         {
@@ -62,13 +61,13 @@ namespace Showrunner.Player
         PlayerMovement movement;
         PlayerLook look;
         PlayerInputState input;
-        Transform cameraRoot;
+        CharacterController body;
 
+        float standingEyeHeight, standingHeight;
         float stepPhase, driftTime;
         float stepDipScale = 1f, stepSwayScale = 1f;
         float bobWeight, bobWeightVelocity;
         float lean, leanVelocity, turnRate, lastYaw;
-        float rollTimer = -1f;
         Spring dip, pitchKick;
 
         void Awake()
@@ -76,7 +75,9 @@ namespace Showrunner.Player
             movement = GetComponent<PlayerMovement>();
             look = GetComponent<PlayerLook>();
             input = GetComponent<PlayerInputState>();
-            cameraRoot = movement.CameraRoot;
+            body = GetComponent<CharacterController>();
+            standingHeight = body.height;
+            standingEyeHeight = cameraRoot != null ? cameraRoot.localPosition.y : standingHeight * 0.9f;
             lastYaw = transform.eulerAngles.y;
         }
 
@@ -94,9 +95,8 @@ namespace Showrunner.Player
             movement.StateChanged -= OnStateChanged;
             dip = pitchKick = default;
             bobWeight = bobWeightVelocity = lean = leanVelocity = 0f;
-            rollTimer = -1f;
             if (cameraRoot == null) return;
-            cameraRoot.localPosition = Vector3.up * movement.StandingEyeHeight;
+            cameraRoot.localPosition = Vector3.up * standingEyeHeight;
             cameraRoot.localRotation = Quaternion.identity;
         }
 
@@ -104,31 +104,20 @@ namespace Showrunner.Player
 
         void OnLanded(float impact, LandingKind kind)
         {
-            if (kind == LandingKind.Hard)
-            {
-                Dip(hardLandingDip);
-                KickPitch(hardLandingPitch);
-            }
-            else if (kind == LandingKind.Normal && impact >= minLandingSpeed)
-            {
+            if (kind != LandingKind.Roll && impact >= minLandingSpeed)
                 Dip(Mathf.Min(impact * landingDip, maxLandingDip));
-            }
         }
 
         void OnStateChanged(MovementStateId from, MovementStateId to)
         {
-            switch (to)
+            if (to == MovementStateId.Vault)
             {
-                case MovementStateId.Roll:
-                    rollTimer = 0f;
-                    break;
-                case MovementStateId.Vault:
-                    Dip(vaultDip);
-                    KickPitch(vaultPitch);
-                    break;
-                case MovementStateId.Mantle:
-                    Dip(mantleGrabDip);
-                    break;
+                Dip(vaultDip);
+                KickPitch(vaultPitch);
+            }
+            else if (to == MovementStateId.Mantle)
+            {
+                Dip(mantleGrabDip);
             }
         }
 
@@ -142,14 +131,14 @@ namespace Showrunner.Player
             float dt = Time.deltaTime;
             if (cameraRoot == null || dt <= 0f) return;
 
-            MovementStateId state = movement.State;
-            MovementProfile profile = movement.Profile;
-            float speed = movement.HorizontalSpeed;
+            PlayerPose pose = movement.Pose;
+            float runSpeed = movement.Profile != null ? movement.Profile.runSpeed : 9f;
+            float speed = pose.HorizontalSpeed;
             Vector2 move = input != null ? input.move : Vector2.zero;
 
-            bool stepping = movement.IsGrounded && state == MovementStateId.Ground && speed > 0.5f;
-            float speedFactor = Mathf.Clamp(speed / profile.sprintSpeed, 0f, 1.2f);
-            float strength = Mathf.Max(speedFactor, walkBobStrength * Mathf.Clamp01(speed / profile.walkSpeed));
+            bool stepping = pose.Grounded && pose.State == MovementStateId.Ground && speed > 0.5f;
+            float speedFactor = Mathf.Clamp(speed / runSpeed, 0f, 1.2f);
+            float strength = Mathf.Max(speedFactor, walkBobStrength * Mathf.Clamp01(speed / (runSpeed * 0.5f)));
             bobWeight = Mathf.SmoothDamp(bobWeight, stepping ? strength : 0f, ref bobWeightVelocity, bobFadeTime);
             if (stepping) AdvanceSteps(Mathf.Lerp(walkStepRate, sprintStepRate, Mathf.Clamp01(speedFactor)), dt);
 
@@ -163,15 +152,17 @@ namespace Showrunner.Player
             float yaw = transform.eulerAngles.y;
             turnRate = Mathf.Lerp(turnRate, Mathf.DeltaAngle(lastYaw, yaw) / dt, 1f - Mathf.Exp(-10f * dt));
             lastYaw = yaw;
-            lean = Mathf.SmoothDamp(lean, TargetLean(state, move.x, speed), ref leanVelocity, leanSmoothTime);
+            lean = Mathf.SmoothDamp(lean, TargetLean(pose, move.x, speed, runSpeed), ref leanVelocity, leanSmoothTime);
 
-            float mantleY = state == MovementStateId.Mantle ? mantleLift * Mathf.Sin(Mathf.PI * movement.TraversalProgress) : 0f;
+            float mantleY = pose.State == MovementStateId.Mantle ? mantleLift * Mathf.Sin(Mathf.PI * pose.Progress) : 0f;
+            float roll = rollFlip && pose.State == MovementStateId.Roll ? 360f * MovementUtility.SmootherStep(pose.Progress) : 0f;
 
             dip.Step(springFrequency, springDamping, dt);
             pitchKick.Step(springFrequency, springDamping, dt);
 
-            cameraRoot.localPosition = new Vector3(stepX, movement.EyeHeight + stepY + mantleY + dip.Value, 0f);
-            float pitch = (look != null ? look.Pitch : 0f) + pitchKick.Value + RollAngle(profile, dt);
+            float eyeHeight = standingEyeHeight - (standingHeight - body.height);
+            cameraRoot.localPosition = new Vector3(stepX, eyeHeight + stepY + mantleY + dip.Value, 0f);
+            float pitch = (look != null ? look.Pitch : 0f) + pitchKick.Value + roll;
             cameraRoot.localRotation = Quaternion.Euler(pitch, 0f, lean);
         }
 
@@ -187,31 +178,19 @@ namespace Showrunner.Player
             stepPhase = Mathf.Repeat(stepPhase, 2f * Mathf.PI);
         }
 
-        float RollAngle(MovementProfile profile, float dt)
-        {
-            if (rollTimer < 0f || !rollFlip) return 0f;
-            rollTimer += dt;
-            float t = rollTimer / profile.rollDuration;
-            if (t >= 1f)
-            {
-                rollTimer = -1f;
-                return 0f;
-            }
-            return 360f * MovementUtility.SmootherStep(t);
-        }
-
-        float TargetLean(MovementStateId state, float strafe, float speed)
+        float TargetLean(in PlayerPose pose, float strafe, float speed, float runSpeed)
         {
             strafe = Mathf.Clamp(strafe, -1f, 1f);
-            switch (state)
+            switch (pose.State)
             {
                 case MovementStateId.WallRun:
-                    return movement.WallSide * wallRunLean;
+                    return pose.WallSide * wallRunLean;
                 case MovementStateId.Slide:
-                    float slideWeight = slideLeanFullSpeed > 0f ? Mathf.Clamp01(speed / slideLeanFullSpeed) : 1f;
+                    float slideFull = runSpeed * 0.7f;
+                    float slideWeight = slideFull > 0f ? Mathf.Clamp01(speed / slideFull) : 1f;
                     return (-slideLean - strafe * slideSteerLean) * slideWeight;
                 case MovementStateId.Ground:
-                    if (!movement.IsSprinting) return -strafe * walkStrafeLean;
+                    if (speed < runSpeed * 0.75f) return -strafe * walkStrafeLean;
                     float turnLean = Mathf.Clamp(turnRate * sprintTurnLean / 100f, -maxTurnLean, maxTurnLean);
                     return -strafe * sprintStrafeLean - turnLean;
                 case MovementStateId.Air:

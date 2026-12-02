@@ -124,8 +124,9 @@ namespace Showrunner.Multiplayer
 
         void BindSceneCamera()
         {
-            if (movement == null || movement.CameraRoot == null) return;
-            Transform followTarget = movement.CameraRoot;
+            var view = GetComponent<PlayerCamera>();
+            if (view == null || view.CameraRoot == null) return;
+            Transform followTarget = view.CameraRoot;
 
             var vcam = FindAnyObjectByType<CinemachineVirtualCameraBase>(FindObjectsInactive.Exclude);
             if (vcam != null)

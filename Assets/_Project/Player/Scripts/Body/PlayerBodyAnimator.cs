@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -8,10 +9,23 @@ namespace Showrunner.Player
     [DefaultExecutionOrder(MovementOrder.Body)]
     public class PlayerBodyAnimator : MonoBehaviour
     {
+        [Tooltip("Used instead of Model Prefab if it's in the project. The robot can't be shared in the repo, so it may not be.")]
+        [SerializeField] GameObject preferredModel;
         [SerializeField] GameObject modelPrefab;
         [SerializeField] RuntimeAnimatorController controller;
         [SerializeField] float eyesBelowCamera = 0.05f;
         [SerializeField] bool hidePlaceholderCapsule = true;
+
+        [Header("First person")]
+        [Tooltip("Shows your own body, without its head, in place of the first-person arms. Others always see all of it.")]
+        [SerializeField] bool showBodyInFirstPerson = true;
+        [Tooltip("How far behind the camera the neck sits, so you don't see inside the body.")]
+        [SerializeField] float neckBehindCamera = 0.22f;
+        [Tooltip("The furthest the body may move to keep the neck there.")]
+        [SerializeField] float maxBodyShift = 0.6f;
+        [SerializeField] float maxWallRunShift = 1.5f;
+        [Tooltip("Anything closer to the camera than this is cut away, so keep it small or your shoulders get holes in them.")]
+        [SerializeField] float bodyNearClip = 0.03f;
 
         [SerializeField] float maxStrafeTurn = 60f;
         [SerializeField] float turnSmoothTime = 0.1f;
@@ -32,6 +46,7 @@ namespace Showrunner.Player
         [SerializeField] float gripCurl = 65f;
 
         [SerializeField] bool footPlacement = true;
+        [SerializeField] LayerMask groundLayers = ~0;
         [SerializeField] float footPlacementMaxSpeed = 1.5f;
         [SerializeField] float footProbe = 0.45f;
 
@@ -71,17 +86,23 @@ namespace Showrunner.Player
         };
 
         public bool IsRemoteProxy { get; private set; }
-        public BodyState Current => state;
+        public PlayerPose Current => state;
 
         PlayerMovement movement;
         PlayerLook look;
+        PlayerCamera view;
         CharacterController characterController;
+        PlayerArms arms;
+        CinemachineVirtualCameraBase followCamera;
         Transform body, head;
-        Animator anim;
-        Hand[] hands;
+        Animator anim, shadowAnim;   // in first person the shadow has its own model, as it needs the head
+        Hand[] hands, shadowHands;
+        Renderer[] ownRenderers;     // the body you see in first person, or null if it isn't shown
+        Vector3 shift;
+        float feetHeight, sink;
         bool bodySpawned;
 
-        BodyState state, remoteTarget;
+        PlayerPose state, remoteTarget;
         bool hasRemoteState;
         bool backwards;
         int mode = -1;
@@ -90,7 +111,9 @@ namespace Showrunner.Player
         {
             movement = GetComponent<PlayerMovement>();
             look = GetComponent<PlayerLook>();
+            view = GetComponent<PlayerCamera>();
             characterController = GetComponent<CharacterController>();
+            arms = GetComponent<PlayerArms>();
         }
 
         void Start() => SpawnBody();
@@ -103,6 +126,7 @@ namespace Showrunner.Player
         void OnDisable()
         {
             if (body != null) body.gameObject.SetActive(false);
+            if (arms != null) arms.Hidden = false;
         }
 
         public void SetRemoteProxy(bool remote)
@@ -112,15 +136,19 @@ namespace Showrunner.Player
             hasRemoteState = false;
             if (!bodySpawned) return;
             Destroy(body.gameObject);
-            anim = null;
+            anim = shadowAnim = null;
             head = null;
-            hands = null;
+            hands = shadowHands = null;
+            ownRenderers = null;
+            shift = Vector3.zero;
+            sink = 0f;
+            if (arms != null) arms.Hidden = false;
             mode = -1;
             bodySpawned = false;
             SpawnBody();
         }
 
-        public void ApplyRemoteState(in BodyState received)
+        public void ApplyRemoteState(in PlayerPose received)
         {
             remoteTarget = received;
             if (hasRemoteState) return;
@@ -130,29 +158,26 @@ namespace Showrunner.Player
 
         void SpawnBody()
         {
-            if (bodySpawned || modelPrefab == null || controller == null) return;
+            GameObject prefab = preferredModel != null ? preferredModel : modelPrefab;
+            if (bodySpawned || prefab == null || controller == null) return;
             bodySpawned = true;
 
-            float feetY = MovementUtility.FeetOffset(characterController);
+            float feetY = feetHeight = MovementUtility.FeetOffset(characterController);
             body = new GameObject("Body").transform;
             body.SetParent(movement.ViewRoot != null ? movement.ViewRoot : transform, false);
             body.localPosition = new Vector3(0f, feetY, 0f);
 
-            GameObject model = Instantiate(modelPrefab, body, false);
-            model.name = "Model";
-            foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) c.enabled = false;
-            ShadowCastingMode shadows = IsRemoteProxy ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
-            foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = shadows;
-            foreach (SkinnedMeshRenderer s in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) s.updateWhenOffscreen = true;
-
-            anim = model.TryGetComponent(out Animator a) ? a : model.AddComponent<Animator>();
-            anim.runtimeAnimatorController = controller;
-            anim.applyRootMotion = false;
-            anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            (model.TryGetComponent(out PlayerBodyIK ik) ? ik : model.AddComponent<PlayerBodyIK>()).Owner = this;
-
+            bool showOwn = !IsRemoteProxy && showBodyInFirstPerson;
+            anim = SpawnModel(prefab, "Model", IsRemoteProxy ? ShadowCastingMode.On
+                : showOwn ? ShadowCastingMode.Off : ShadowCastingMode.ShadowsOnly);
             head = anim.GetBoneTransform(HumanBodyBones.Head);
             hands = SetUpHands(anim);
+            if (showOwn && head != null)
+            {
+                ownRenderers = anim.GetComponentsInChildren<Renderer>(true);
+                shadowAnim = SpawnModel(prefab, "ShadowModel", ShadowCastingMode.ShadowsOnly);
+                shadowHands = SetUpHands(shadowAnim);
+            }
             FitToEyeHeight(feetY);
 
             if (!hidePlaceholderCapsule) return;
@@ -164,11 +189,28 @@ namespace Showrunner.Player
             }
         }
 
+        Animator SpawnModel(GameObject prefab, string modelName, ShadowCastingMode shadows)
+        {
+            GameObject model = Instantiate(prefab, body, false);
+            model.name = modelName;
+            foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = shadows;
+            foreach (SkinnedMeshRenderer s in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) s.updateWhenOffscreen = true;
+
+            Animator a = model.TryGetComponent(out Animator existing) ? existing : model.AddComponent<Animator>();
+            a.runtimeAnimatorController = controller;
+            a.applyRootMotion = false;
+            a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            (model.TryGetComponent(out PlayerBodyIK ik) ? ik : model.AddComponent<PlayerBodyIK>()).Owner = this;
+            return a;
+        }
+
         void FitToEyeHeight(float feetY)
         {
             if (head == null) return;
             float eyes = body.InverseTransformPoint(head.position).y + 0.1f;
-            float wanted = movement.StandingEyeHeight - feetY - eyesBelowCamera;
+            float standingEye = view != null ? view.StandingEyeHeight : characterController.height * 0.9f;
+            float wanted = standingEye - feetY - eyesBelowCamera;
             if (eyes > 0.1f && wanted > 0.1f) body.localScale = Vector3.one * (wanted / eyes);
         }
 
@@ -185,17 +227,21 @@ namespace Showrunner.Player
             }
             else
             {
-                state = BodyState.Capture(movement, look != null ? look.Pitch : 0f);
+                state = movement.Pose;
+                state.LookPitch = look != null ? look.Pitch : 0f;
             }
 
             Orient(dt);
-            Drive(dt);
+            int next = (int)state.State;
+            Drive(anim, next, dt);
+            if (shadowAnim != null) Drive(shadowAnim, next, dt);
+            mode = next;
         }
 
         void FollowRemote(float dt)
         {
             float k = 1f - Mathf.Exp(-remoteSmoothing * dt);
-            BodyState target = remoteTarget;
+            PlayerPose target = remoteTarget;
             bool sameMove = target.State == state.State;
             target.Velocity = Vector3.Lerp(state.Velocity, target.Velocity, k);
             target.LookPitch = Mathf.Lerp(state.LookPitch, target.LookPitch, k);
@@ -216,7 +262,7 @@ namespace Showrunner.Player
                 case MovementStateId.WallRun:
                     Vector3 along = speed > 0.1f ? flat / speed : MovementUtility.Flat(transform.forward).normalized;
                     Vector3 normal = state.AnchorNormal;
-                    float tilt = WallRunTilt(normal);
+                    float tilt = WallRunTilt(normal, state.Anchor);
                     Vector3 up = Quaternion.AngleAxis(tilt, along) * Vector3.up;
                     if (Vector3.Dot(up, normal) < 0f) up = Quaternion.AngleAxis(-tilt, along) * Vector3.up;
                     target = Quaternion.LookRotation(along, up);
@@ -246,45 +292,79 @@ namespace Showrunner.Player
             body.rotation = Quaternion.Slerp(body.rotation, target, 1f - Mathf.Exp(-dt / Mathf.Max(0.01f, turnSmoothTime)));
         }
 
-        float WallRunTilt(Vector3 normal)
+        float WallRunTilt(Vector3 normal, Vector3 contact)
         {
-            float distance = characterController.radius + 0.05f;
             Vector3 from = transform.position + Vector3.up * characterController.center.y;
-            if (Physics.Raycast(from, -normal, out RaycastHit hit, 2f, movement.CollisionLayers, QueryTriggerInteraction.Ignore) &&
-                !hit.collider.transform.IsChildOf(transform))
-                distance = hit.distance;
+            float distance = Mathf.Max(characterController.radius, Vector3.Dot(contact - from, -normal));
             float neck = head != null ? Mathf.Max(0.5f, head.position.y - body.position.y) : 1.4f;
             return Mathf.Min(maxWallRunTilt, Mathf.Asin(Mathf.Clamp01((distance + wallFootReach) / neck)) * Mathf.Rad2Deg);
         }
 
-        void Drive(float dt)
+        void Drive(Animator a, int next, float dt)
         {
-            anim.SetFloat(SpeedId, MovementUtility.Flat(state.Velocity).magnitude, 0.08f, dt);
-            anim.SetFloat(VerticalSpeedId, state.Velocity.y);
-            anim.SetFloat(MoveRateId, backwards ? -1f : 1f);
-            anim.SetFloat(ProgressId, state.Progress);
-            anim.SetBool(CrouchedId, state.Crouched);
+            a.SetFloat(SpeedId, MovementUtility.Flat(state.Velocity).magnitude, 0.08f, dt);
+            a.SetFloat(VerticalSpeedId, state.Velocity.y);
+            a.SetFloat(MoveRateId, backwards ? -1f : 1f);
+            a.SetFloat(ProgressId, state.Progress);
+            a.SetBool(CrouchedId, state.Crouched);
 
-            int next = (int)state.State;
             if (next == mode) return;
-            anim.SetInteger(ModeId, next);
-            anim.SetTrigger(ModeChangedId);
-            mode = next;
+            a.SetInteger(ModeId, next);
+            a.SetTrigger(ModeChangedId);
         }
 
         void LateUpdate()
         {
-            if (anim == null || hands == null) return;
-            for (int s = 0; s < hands.Length; s++)
+            if (anim == null) return;
+            PoseHands(hands);
+            PoseHands(shadowHands);
+            if (ownRenderers != null) PlaceOwnBody();
+        }
+
+        void PoseHands(Hand[] set)
+        {
+            if (set == null) return;
+            for (int s = 0; s < set.Length; s++)
             {
                 float grip = HandWeight(s == 0 ? -1f : 1f);
-                PoseHand(hands[s], Mathf.Lerp(relaxedCurl, gripCurl, grip), grip, -state.AnchorNormal, gripTilt);
+                PoseHand(set[s], Mathf.Lerp(relaxedCurl, gripCurl, grip), grip, -state.AnchorNormal, gripTilt);
             }
+        }
+
+        // Lines the body up with the camera, once the camera has moved.
+        void PlaceOwnBody()
+        {
+            Transform cameraRoot = view != null ? view.CameraRoot : null;
+            if (cameraRoot == null) return;
+
+            // The camera turns right over in a roll, so it would look through the body: show the plain arms instead.
+            bool show = state.State != MovementStateId.Roll;
+            foreach (Renderer r in ownRenderers)
+                if (r != null) r.forceRenderingOff = !show;
+            if (arms != null) arms.Hidden = show;
+            if (CameraUtility.TryResolve(ref followCamera)) CameraUtility.SetNearClip(followCamera, bodyNearClip);
+
+            // The camera is where the head would be. The shadow's model keeps its head.
+            head.localScale = Vector3.one * 0.0001f;
+
+            // Keep the neck just behind the camera. On a wall the feet swing out to it, so the body has further to move.
+            Vector3 forward = MovementUtility.Flat(transform.forward).normalized;
+            Vector3 offset = MovementUtility.Flat(cameraRoot.position - forward * neckBehindCamera - head.position);
+            float limit = state.State == MovementStateId.WallRun ? Mathf.Max(maxBodyShift, maxWallRunShift) : maxBodyShift;
+            shift = Vector3.ClampMagnitude(shift + body.parent.InverseTransformVector(offset), limit);
+            shift.y = 0f;
+            body.localPosition = new Vector3(shift.x, feetHeight, shift.z);
+
+            // When the camera dips lower than the pose does, lower the body too, or the camera ends up inside the chest.
+            sink = Mathf.Max(0f, head.position.y - cameraRoot.position.y);
+            body.position += Vector3.down * sink;
         }
 
         public void ApplyIK(Animator a)
         {
-            ApplyLook(a);
+            // Bending your own body towards what you're looking at would push its chest into the camera.
+            if (a == anim && ownRenderers != null) a.SetLookAtWeight(0f);
+            else ApplyLook(a);
             ApplyHand(a, AvatarIKGoal.LeftHand, -1f);
             ApplyHand(a, AvatarIKGoal.RightHand, 1f);
             ApplyFeet(a);
@@ -338,7 +418,7 @@ namespace Showrunner.Player
             bool planted = state.State == MovementStateId.Ground;
             float speed = MovementUtility.Flat(state.Velocity).magnitude;
             float weight = footPlacement && planted ? 1f - Mathf.Clamp01(speed / footPlacementMaxSpeed) : 0f;
-            float floor = body.position.y;
+            float floor = body.position.y + sink;   // where the feet stand, even if the body has been lowered
             float lowest = 0f;
             PlaceFoot(a, AvatarIKGoal.LeftFoot, weight, floor, ref lowest);
             PlaceFoot(a, AvatarIKGoal.RightFoot, weight, floor, ref lowest);
@@ -354,7 +434,7 @@ namespace Showrunner.Player
             Vector3 foot = a.GetIKPosition(goal);
             float lift = foot.y - floor;
             Vector3 from = new Vector3(foot.x, floor + footProbe, foot.z);
-            if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, footProbe * 2f, movement.CollisionLayers,
+            if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, footProbe * 2f, groundLayers,
                                  QueryTriggerInteraction.Ignore) || hit.collider.transform.IsChildOf(transform))
                 return;
 

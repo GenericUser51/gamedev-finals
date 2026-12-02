@@ -30,8 +30,10 @@ namespace Showrunner.Player
         {
             if (!CameraUtility.TryResolve(ref followCamera)) return;
 
-            MovementProfile p = movement.Profile;
-            float t = Mathf.InverseLerp(p.walkSpeed, p.softSpeedCap, movement.HorizontalSpeed);
+            MovementProfile profile = movement.Profile;
+            float startSpeed = profile != null ? profile.runSpeed * 0.85f : 7.65f;
+            float fullSpeed = profile != null ? profile.MaxSpeed : 15.75f;
+            float t = Mathf.InverseLerp(startSpeed, fullSpeed, movement.Pose.HorizontalSpeed);
             kick = Mathf.SmoothDamp(kick, speedKick * MovementUtility.SmootherStep(t), ref kickVelocity, smoothTime);
 
             float aspect = Camera.main != null ? Camera.main.aspect : 16f / 9f;

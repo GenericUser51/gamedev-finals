@@ -26,7 +26,7 @@ namespace Showrunner.Player.Editor
                 Ensure<PlayerInputState>(root);
                 var movement = Ensure<PlayerMovement>(root);
                 Ensure<PlayerLook>(root);
-                Ensure<PlayerCamera>(root);
+                var camera = Ensure<PlayerCamera>(root);
                 Ensure<PlayerSpeedFov>(root);
                 var arms = Ensure<PlayerArms>(root);
 
@@ -54,8 +54,11 @@ namespace Showrunner.Player.Editor
                 var so = new SerializedObject(movement);
                 so.FindProperty("profile").objectReferenceValue = profile;
                 so.FindProperty("viewRoot").objectReferenceValue = view;
-                so.FindProperty("cameraRoot").objectReferenceValue = cameraRoot;
                 so.ApplyModifiedPropertiesWithoutUndo();
+
+                var cameraSo = new SerializedObject(camera);
+                cameraSo.FindProperty("cameraRoot").objectReferenceValue = cameraRoot;
+                cameraSo.ApplyModifiedPropertiesWithoutUndo();
 
                 PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
                 Debug.Log($"Player: rebuilt {PlayerPrefabPath} (removed {removed} missing script(s)), profile {RunnerProfilePath}.",

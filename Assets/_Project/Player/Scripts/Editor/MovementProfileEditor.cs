@@ -13,31 +13,34 @@ namespace Showrunner.Player.Editor
 
             EditorGUILayout.Space(12);
             EditorGUILayout.LabelField("Level Metrics", EditorStyles.boldLabel);
-            Row("Jump air time", p.JumpAirTime, "s");
-            Row("Sprint jump gap", p.SprintJumpDistance, "m");
-            Row("Slide-jump gap", p.SlideJumpDistance, "m");
             Row("Jump height", p.jumpHeight, "m");
-            Row("Vaultable obstacle", p.vaultMaxHeight, "m");
-            Row("Highest ledge (jump + mantle)", p.HighestLedgeFromJump, "m");
-            Row("Slide distance (flat, from sprint)", p.slideDistance, "m");
-            Row("Wall run distance (approx.)", p.WallRunDistance, "m");
-            Row("Hard landing drop", p.hardLandingHeight, "m");
+            Row("Height with air jumps", p.HeightWithAirJumps, "m");
+            Row("Highest ledge (jumps + mantle)", p.HighestLedge, "m");
+            Row("Jump air time", p.JumpAirTime, "s");
+            Row("Running jump gap", p.jumpDistance, "m");
+            Row("Slide jump gap", p.SlideJumpDistance, "m");
+            Row("Wall-run max distance", p.WallRunDistance, "m");
+            Row("Stopping distance", p.stopDistance, "m");
+            Row("Slide distance (flat)", p.slideDistance, "m");
+            Row("Slide duration (flat)", p.SlideDuration, "s");
 
             EditorGUILayout.Space(8);
             EditorGUILayout.LabelField("Derived Physics", EditorStyles.boldLabel);
+            Row("Gravity", p.Gravity, "m/s²");
             Row("Jump velocity", p.JumpVelocity, "m/s");
-            Row("Rise gravity", p.RiseGravity, "m/s²");
-            Row("Fall gravity", p.FallGravity, "m/s²");
-            Row("Acceleration", p.GroundAcceleration, "m/s²");
-            Row("Braking", p.Braking, "m/s²");
-            Row("Air acceleration", p.AirAcceleration, "m/s²");
-            Row("Slide deceleration", p.SlideDeceleration, "m/s²");
-            Row("Wall run gravity", p.WallRunGravity, "m/s²");
-            Row("Wall jump velocity", p.WallJumpVelocity, "m/s");
-            Row("Hard landing speed", p.HardLandingSpeed, "m/s");
+            Row("Wall-run speed", p.WallRunSpeed, "m/s");
+            Row("Wall-run gravity", p.WallRunGravity, "m/s²");
+            Row("Wall-jump velocity", p.WallJumpVelocity, "m/s");
+            Row("Crouch / Max speed", $"{p.CrouchSpeed:0.##} / {p.MaxSpeed:0.##} m/s");
+            Row("Ground friction / accel", $"{p.Friction:0.##} / {p.GroundAccelerate:0.##}");
+            Row("Slide friction", p.SlideFriction, "1/s");
+            Row("Roll impact speed", p.RollImpactSpeed, "m/s");
         }
 
         static void Row(string label, float value, string unit) =>
             EditorGUILayout.LabelField(label, $"{value:0.##} {unit}");
+
+        static void Row(string label, string value) =>
+            EditorGUILayout.LabelField(label, value);
     }
 }

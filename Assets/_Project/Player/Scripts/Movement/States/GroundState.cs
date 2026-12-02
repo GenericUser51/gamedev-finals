@@ -6,33 +6,34 @@ namespace Showrunner.Player
 
         public override MovementStateId Id => MovementStateId.Ground;
 
+        public override void Enter(MovementStateId from) => m.velocity.y = 0f;
+
         public override void Tick(float dt)
         {
             if (!m.IsGrounded)
             {
-                m.CoyoteTimer = P.coyoteTime;
                 m.SetState(MovementStateId.Air);
                 return;
             }
 
-            if ((m.JumpBuffered || m.SprintHeld) && m.TryEnter(MovementStateId.Vault)) return;
-
             if (m.JumpBuffered)
             {
+                if (m.TryEnter(MovementStateId.Vault) || m.TryEnter(MovementStateId.Mantle)) return;
                 m.Jump(P.JumpVelocity, JumpKind.Ground);
                 m.SetState(MovementStateId.Air);
                 return;
             }
 
-            if (m.CrouchPressed && m.HorizontalSpeed >= P.slideMinSpeed)
+            if (m.CrouchPressed && m.HorizontalSpeed > P.CrouchSpeed)
             {
                 m.SetState(MovementStateId.Slide);
                 return;
             }
 
-            m.GroundAccelerate(m.WishSpeed, dt);
-            m.ApplySpeedCaps(dt);
-            m.StickToGround();
+            m.velocity.y = 0f;
+            m.ApplyFriction(P.Friction, dt);
+            m.Accelerate(m.WishSpeed, P.GroundAccelerate, dt);
+            m.LimitSpeed();
         }
     }
 }

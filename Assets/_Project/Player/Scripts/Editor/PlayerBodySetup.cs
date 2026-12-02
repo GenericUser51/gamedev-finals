@@ -87,8 +87,8 @@ namespace Showrunner.Player.Editor
                     : throw new KeyNotFoundException($"No clip {name}; found: {string.Join(", ", clips.Keys)}");
 
             MovementProfile profile = AssetDatabase.LoadAssetAtPath<MovementProfile>(PlayerPrefabBuilder.RunnerProfilePath);
-            float walk = profile != null ? profile.walkSpeed : 6f;
-            float sprint = profile != null ? profile.sprintSpeed : 9f;
+            float sprint = profile != null ? profile.runSpeed : 12f;
+            float walk = sprint * 0.5f;
 
             Directory.CreateDirectory(Path.GetDirectoryName(ControllerPath));
             AssetDatabase.DeleteAsset(ControllerPath);
@@ -110,8 +110,8 @@ namespace Showrunner.Player.Editor
             BlendTree loco = NewTree(ac, "Locomotion");
             AddChild(loco, Clip("Idle_Loop"), 0f, 1f);
             AddChild(loco, Clip("Walk_Loop"), 2f, 1.1f);
-            AddChild(loco, Clip("Jog_Fwd_Loop"), walk, 1.25f);
-            AddChild(loco, Clip("Sprint_Loop"), sprint, 1.3f);
+            AddChild(loco, Clip("Jog_Fwd_Loop"), walk, 1.25f * walk / 6f);   // faster as you are, so the feet don't slide
+            AddChild(loco, Clip("Sprint_Loop"), sprint, 1.3f * sprint / 9f);
             AnimatorState ground = AddState(sm, "Locomotion", loco, 0);
             UseMoveRate(ground);
 
@@ -135,7 +135,7 @@ namespace Showrunner.Player.Editor
             rejump.duration = 0.08f; rejump.hasFixedDuration = true; rejump.hasExitTime = false;
 
             AnimatorState wallRun = AddState(sm, "WallRun", Clip("Sprint_Loop"), 6);
-            wallRun.speed = 1.3f;
+            wallRun.speed = 1.3f * sprint / 9f;
             AnimatorState mantle = Timed(AddState(sm, "Mantle", Clip("ClimbUp_1m_RM"), 7));
             AnimatorState vault = AddState(sm, "Vault", Clip("Jump_Loop"), 8);
             AnimatorState roll = Timed(AddState(sm, "Roll", Clip("Roll"), 9));

@@ -9,7 +9,6 @@ namespace Showrunner.Player
         public Vector2 move;
         public Vector2 look;
         public bool jump;
-        public bool sprint;
         public bool crouch;
 
         public bool analogMovement;
@@ -21,7 +20,7 @@ namespace Showrunner.Player
         public bool LookIsMouseDelta => playerInput == null || playerInput.currentControlScheme == "KeyboardMouse";
 
         PlayerInput playerInput;
-        InputAction moveAction, lookAction, jumpAction, sprintAction, crouchAction;
+        InputAction moveAction, lookAction, jumpAction, crouchAction;
         bool jumpPressed, crouchPressed;
 
         void Awake() => playerInput = GetComponent<PlayerInput>();
@@ -39,7 +38,6 @@ namespace Showrunner.Player
             moveAction = actions.FindAction("Move", false);
             lookAction = actions.FindAction("Look", false);
             jumpAction = actions.FindAction("Jump", false);
-            sprintAction = actions.FindAction("Sprint", false);
             crouchAction = actions.FindAction("Crouch", false);
         }
 
@@ -54,7 +52,6 @@ namespace Showrunner.Player
             move = moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero;
             look = cursorInputForLook && lookAction != null ? lookAction.ReadValue<Vector2>() : Vector2.zero;
             jump = jumpAction != null && jumpAction.IsPressed();
-            sprint = sprintAction != null && sprintAction.IsPressed();
             crouch = crouchAction != null && crouchAction.IsPressed();
             if (jumpAction != null && jumpAction.WasPressedThisFrame()) jumpPressed = true;
             if (crouchAction != null && crouchAction.WasPressedThisFrame()) crouchPressed = true;
@@ -77,7 +74,7 @@ namespace Showrunner.Player
         void Clear()
         {
             move = look = Vector2.zero;
-            jump = sprint = crouch = false;
+            jump = crouch = false;
             jumpPressed = crouchPressed = false;
         }
 

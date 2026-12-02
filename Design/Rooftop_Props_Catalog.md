@@ -1,6 +1,6 @@
 # Rooftop Props Catalog (`Assets/Kit/Props/`)
 
-Complete reference of all **317** 1:1 real-world meter scale (`1 Unity unit = 1 m`) rooftop prop prefabs in `Assets/Kit/Props/`.
+Complete reference of all **322** 1:1 real-world meter scale (`1 Unity unit = 1 m`) rooftop prop prefabs in `Assets/Kit/Props/`.
 Props marked **(Modular)** use `RisingTide.Kit.ModularLinearProp` (`Assets/Scripts/Kit/ModularLinearProp.cs`) so their `length` (and `height` / `rebarHeight` on rebar props) can be adjusted in the Inspector without stretching posts or stirrups.
 
 ---
@@ -435,3 +435,15 @@ Props marked **(Modular)** use `RisingTide.Kit.ModularLinearProp` (`Assets/Scrip
 | `PROP_Constr_CinderblockPallet` | Strapped concrete cinderblock pallet | `1.20 × 1.00 × 1.03 m` |
 | `PROP_Constr_DrywallStack` | Stacked drywall/sheetrock boards on dunnage | `2.40 × 1.24 × 0.86 m` |
 | `PROP_Constr_CableSpool` | Large wooden electrical cable reel spool | `0.75 × 1.40 × 1.40 m` |
+
+### 9E. Building Wraps & Unfinished Floors (5)
+
+Their meshes are in `SM_PROP_Constr_Extras.fbx`, made by `ArtSource/Buildings/build_construction.py`. They use the building material `M_Building`, except for the netting, which uses `PROP_DebrisNet`.
+
+| Prefab | Description | Size (X × Z × Y) |
+| --- | --- | --- |
+| `PROP_Constr_FacadeScaffold_Bay` | Narrow scaffold bay for tight ledges; its outside faces +Z, it repeats every `2.5 m` and stacks every `2.2 m` | `2.50 × 1.00 × 2.20 m` |
+| `PROP_Constr_DebrisNet_Panel` | See-through netting for the outside of a scaffold bay (no collision) | `2.50 × 0.10 × 2.20 m` |
+| `PROP_Constr_DebrisChute_4m` | Stackable rubbish chute made of tapered sections on chains | `0.85 × 0.70 × 4.00 m` |
+| `PROP_Constr_DebrisChute_Hopper` | Funnel for the top of the rubbish chute | `1.10 × 0.90 × 0.90 m` |
+| `PROP_Constr_UnfinishedFloor_6m` | Half-built concrete floor with pillars, part of a slab, bare rebar, slab props and a half-built block wall | `6.50 × 4.45 × 4.90 m` |

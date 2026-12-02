@@ -259,7 +259,6 @@ MonoBehaviour:
   move: {x: 0, y: 0}
   look: {x: 0, y: 0}
   jump: 0
-  sprint: 0
   crouch: 0
   analogMovement: 0
   cursorLocked: 1
@@ -374,10 +373,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3164bb6c99e0fc148ac44f56560bcb96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerBodyAnimator
+  preferredModel: {fileID: 376238265836212180, guid: a1c9ca24a78bf5949946daf28afbfd6e, type: 3}
   modelPrefab: {fileID: 919132149155446097, guid: 1d30bd9ac9425bf4086c7ec06feed3e7, type: 3}
   controller: {fileID: 9100000, guid: ac72a620b7c01e54bb6d061af56b7e19, type: 2}
   eyesBelowCamera: 0.02
   hidePlaceholderCapsule: 1
+  showBodyInFirstPerson: 1
+  neckBehindCamera: 0.22
   maxStrafeTurn: 60
   turnSmoothTime: 0.1
   maxWallRunTilt: 50
@@ -394,6 +396,9 @@ MonoBehaviour:
   relaxedCurl: 22
   gripCurl: 65
   footPlacement: 1
+  groundLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
   footPlacementMaxSpeed: 1.5
   footProbe: 0.45
   remoteSmoothing: 12
@@ -411,11 +416,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Showrunner.Player::Showrunner.Player.PlayerMovement
   profile: {fileID: 11400000, guid: 24a2bc2c24e07a549a7138ba339f947e, type: 2}
   viewRoot: {fileID: 7581892675140583604}
-  cameraRoot: {fileID: 4135013735270702856}
   collisionLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  groundSnapDistance: 0.5
 --- !u!114 &6966128921502556796
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -445,16 +448,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 24bdc93b6b66b3145a3f8796d5a4ba6c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Showrunner.Player::Showrunner.Player.PlayerCamera
-  footstepDip: 0.08
-  footstepSway: 0.04
-  walkBobStrength: 0.75
+  cameraRoot: {fileID: 4135013735270702856}
+  footstepDip: 0.04
+  footstepSway: 0.02
+  walkBobStrength: 0.5
   stepVariation: 0.25
   walkStepRate: 1.8
   sprintStepRate: 2.8
+  fullBobSpeed: 12
   headDrift: 0.012
   bobFadeTime: 0.15
   walkStrafeLean: 0.75
   sprintStrafeLean: 3
+  sprintLeanSpeed: 9
   sprintTurnLean: 1
   maxTurnLean: 3
   slideLean: 6
@@ -465,8 +471,6 @@ MonoBehaviour:
   landingDip: 0.011
   maxLandingDip: 0.15
   minLandingSpeed: 3
-  hardLandingDip: 0.3
-  hardLandingPitch: 10
   jumpPitch: 1.5
   vaultDip: 0.06
   vaultPitch: 9
@@ -488,9 +492,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Showrunner.Player::Showrunner.Player.PlayerSpeedFov
   followCamera: {fileID: 0}
-  horizontalFov: 90
+  horizontalFov: 95
   speedKick: 12
   smoothTime: 0.25
+  startFovSpeed: 8
+  fullFovSpeed: 20
 --- !u!114 &555057806219465046
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -503,7 +509,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7002309a292e8e40a670c21c6cc4e84, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Showrunner.Player::Showrunner.Player.PlayerArms
-  material: {fileID: 2100000, guid: 6b911390c5825014e8377183a7837d3f, type: 2}
+  material: {fileID: 2100000, guid: e66b185e038740fe95fcdb793fc76296, type: 2}
   followCamera: {fileID: 0}
   nearClip: 0.05
   upperArmLength: 0.34
@@ -514,5 +520,6 @@ MonoBehaviour:
   followRate: 14
   gripRate: 30
   sprintSwing: 0.18
+  sprintSwingSpeed: 9
   mantleRelease: 0.75
   vaultRelease: 0.6

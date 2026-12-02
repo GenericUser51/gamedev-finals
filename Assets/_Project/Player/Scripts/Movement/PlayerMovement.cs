@@ -1,12 +1,11 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Showrunner.Player
 {
     public enum MovementStateId : byte { Ground, Air, Slide, WallRun, Mantle, Vault, Roll }
 
-    public enum JumpKind : byte { Ground, Coyote, Slide, Wall }
+    public enum JumpKind : byte { Ground, Coyote, Slide, Wall, Double }
 
     public enum LandingKind : byte { Normal, Hard, Roll }
 
@@ -18,69 +17,74 @@ namespace Showrunner.Player
         public const float TickRate = 60f;
         const float TickDelta = 1f / TickRate;
         const int MaxTicksPerFrame = 6;
-        const float GroundStickSpeed = 2f;
         const float JumpGroundIgnoreTime = 0.1f;
+        const float SnapDistance = 0.5f;
+        const float CrouchHeightRatio = 0.55f;
+        const float CrouchTransitionTime = 0.12f;
 
         [SerializeField] MovementProfile profile;
         [SerializeField] Transform viewRoot;
-        [SerializeField] Transform cameraRoot;
         [SerializeField] LayerMask collisionLayers = ~0;
-        [SerializeField] float groundSnapDistance = 0.5f;
 
-        public MovementProfile Profile => profile;
-        public MovementStateId State => current.Id;
-        public float TimeInState { get; private set; }
-
-        public Vector3 Velocity => velocity;
-        public Vector3 HorizontalVelocity => MovementUtility.Flat(velocity);
-        public float HorizontalSpeed => HorizontalVelocity.magnitude;
-
-        public bool IsGrounded { get; private set; }
-        public Vector3 GroundNormal { get; private set; } = Vector3.up;
-        public bool IsCrouched { get; private set; }
-        public bool IsSprinting => State == MovementStateId.Ground && SprintHeld && MoveInput.y > 0.1f;
-        public Vector3 WallNormal { get; internal set; }
-        public Vector3 WallRunDirection { get; internal set; }
-        public int WallSide { get; internal set; }
-
-        public Vector3 LedgePoint { get; internal set; }
-        public Vector3 LedgeNormal { get; internal set; }
-        public float TraversalProgress { get; internal set; }
-        public bool IsTraversing => State == MovementStateId.Mantle || State == MovementStateId.Vault;
+        public PlayerPose Pose => new PlayerPose
+        {
+            State = State,
+            Grounded = IsGrounded,
+            Crouched = IsCrouched,
+            WallSide = (sbyte)WallSide,
+            Velocity = velocity,
+            Progress = Progress,
+            Anchor = Anchor,
+            AnchorNormal = AnchorNormal,
+        };
 
         public Transform ViewRoot => viewRoot;
-        public Transform CameraRoot => cameraRoot;
-        public float StandingEyeHeight => cameraRootStandingY;
-        public float EyeHeight => cameraRootStandingY - (standingHeight - (Controller != null ? Controller.height : standingHeight));
-        public LayerMask CollisionLayers => collisionLayers;
 
         public event Action<MovementStateId, MovementStateId> StateChanged;
         public event Action<JumpKind> Jumped;
         public event Action<float, LandingKind> Landed;
         public event Action Teleported;
 
+        internal MovementProfile Profile => profile;
+        internal MovementStateId State => current.Id;
+        internal float TimeInState { get; private set; }
+        internal Vector3 HorizontalVelocity => MovementUtility.Flat(velocity);
+        internal float HorizontalSpeed => HorizontalVelocity.magnitude;
+        internal bool IsGrounded { get; private set; }
+        internal Vector3 GroundNormal { get; private set; } = Vector3.up;
+        internal bool IsCrouched { get; private set; }
+        internal bool IsTraversing => State == MovementStateId.Mantle || State == MovementStateId.Vault;
+        internal LayerMask CollisionLayers => collisionLayers;
+
+        internal int WallSide { get; set; }
+        internal float Progress { get; set; }
+        internal Vector3 Anchor { get; set; }
+        internal Vector3 AnchorNormal { get; set; }
+
         internal Vector3 velocity;
         internal CharacterController Controller { get; private set; }
         internal Vector2 MoveInput { get; private set; }
         internal Vector3 WishDirection { get; private set; }
-        internal Vector3 Forward => MovementUtility.Flat(transform.forward).normalized;
-        internal Vector3 Feet => MovementUtility.Feet(Controller);
-        internal bool SprintHeld { get; private set; }
         internal bool CrouchHeld { get; private set; }
         internal bool CrouchPressed { get; private set; }
         internal bool JumpBuffered => jumpBufferTimer > 0f;
-        internal float CoyoteTimer;
+        internal bool CanCoyoteJump => SimTime - lastSupportedTime <= profile.inputForgiveness;
+        internal int AirJumpsLeft { get; set; }
         internal float SimTime { get; private set; }
-        internal float LastCrouchPressTime = -999f;
+        internal float LastCrouchPressTime { get; private set; } = float.NegativeInfinity;
+        internal Vector3 Forward => MovementUtility.Flat(transform.forward).normalized;
+        internal Vector3 Feet => MovementUtility.Feet(Controller);
+        internal float RecentHorizontalSpeed =>
+            SimTime - recentSpeedTime <= Mathf.Max(profile.inputForgiveness, 0.12f)
+                ? Mathf.Max(HorizontalSpeed, recentSpeed)
+                : HorizontalSpeed;
 
         internal float WishSpeed
         {
             get
             {
                 if (WishDirection == Vector3.zero) return 0f;
-                float top = IsCrouched && IsGrounded ? profile.crouchSpeed
-                          : SprintHeld && MoveInput.y > 0.1f ? profile.sprintSpeed
-                          : profile.walkSpeed;
+                float top = IsCrouched && IsGrounded ? profile.CrouchSpeed : profile.runSpeed;
                 return input.analogMovement ? top * Mathf.Clamp01(MoveInput.magnitude) : top;
             }
         }
@@ -92,39 +96,38 @@ namespace Showrunner.Player
         float accumulator;
         float jumpBufferTimer;
         float groundIgnoreTimer;
+        float lastSupportedTime = float.NegativeInfinity;
+        float recentSpeed;
+        float recentSpeedTime = float.NegativeInfinity;
         bool crouchPressLatched;
-        bool lastMoveHitBelow;
 
         float standingHeight;
         float feetOffset;
-        float cameraRootStandingY;
+        float minWalkableNormalY;
 
         Vector3 prevTickPosition, lastTickPosition;
-        readonly List<ControllerColliderHit> moveHits = new List<ControllerColliderHit>();
 
         void Awake()
         {
             Controller = GetComponent<CharacterController>();
             input = GetComponent<PlayerInputState>();
-            if (profile == null)
-            {
-                Debug.LogWarning("PlayerMovement: no Movement Profile assigned; using default values.", this);
-                profile = ScriptableObject.CreateInstance<MovementProfile>();
-            }
+            if (profile == null) profile = ScriptableObject.CreateInstance<MovementProfile>();
 
             standingHeight = Controller.height;
             feetOffset = MovementUtility.FeetOffset(Controller);
-            if (cameraRoot != null) cameraRootStandingY = cameraRoot.localPosition.y;
+            minWalkableNormalY = Mathf.Cos(Controller.slopeLimit * Mathf.Deg2Rad);
 
             states = new MovementState[]
             {
-                new GroundState(this), new AirState(this), new SlideState(this), new WallRunState(this), new MantleState(this),
-                new VaultState(this), new RollState(this),
+                new GroundState(this), new AirState(this), new SlideState(this), new WallRunState(this),
+                new MantleState(this), new VaultState(this), new RollState(this),
             };
             current = states[(int)MovementStateId.Air];
-            current.Enter(MovementStateId.Air);
+            AirJumpsLeft = profile.airJumps;
             prevTickPosition = lastTickPosition = transform.position;
         }
+
+        void OnEnable() => prevTickPosition = lastTickPosition = transform.position;
 
         void OnDisable()
         {
@@ -132,14 +135,12 @@ namespace Showrunner.Player
             accumulator = 0f;
         }
 
-        void OnEnable() => prevTickPosition = lastTickPosition = transform.position;
-
         void Update()
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
-            if (input.ConsumeJumpPress()) jumpBufferTimer = Mathf.Max(profile.jumpBufferTime, TickDelta);
+            if (input.ConsumeJumpPress()) jumpBufferTimer = Mathf.Max(profile.inputForgiveness, TickDelta);
             if (input.ConsumeCrouchPress()) crouchPressLatched = true;
 
             accumulator += dt;
@@ -162,24 +163,23 @@ namespace Showrunner.Player
             TimeInState += dt;
             jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - dt);
             groundIgnoreTimer = Mathf.Max(0f, groundIgnoreTimer - dt);
-            CoyoteTimer = Mathf.Max(0f, CoyoteTimer - dt);
 
             ReadInput();
             ProbeGround();
             UpdateStance(dt);
+            if (IsGrounded && IsSupportedState(State)) lastSupportedTime = SimTime;
 
-            bool groundedBefore = IsGrounded;
-            current.Tick(dt);
-
-            if (current.UsesPhysicsMove)
+            float speed = HorizontalSpeed;
+            float memoryWindow = Mathf.Max(profile.inputForgiveness, 0.12f);
+            if (speed >= recentSpeed || SimTime - recentSpeedTime > memoryWindow)
             {
-                MoveAndCollide(dt);
-                bool jumped = velocity.y > 0.01f;
-                bool onGroundState = State == MovementStateId.Ground || State == MovementStateId.Slide;
-                if (onGroundState && groundedBefore && !jumped && !lastMoveHitBelow) SnapToGround();
+                recentSpeed = speed;
+                recentSpeedTime = SimTime;
             }
 
-            CrouchPressed = false;
+            current.Tick(dt);
+            if (current.UsesPhysicsMove) Move(dt);
+
             lastTickPosition = transform.position;
         }
 
@@ -187,7 +187,6 @@ namespace Showrunner.Player
         {
             MoveInput = input.move;
             WishDirection = MovementUtility.WishDirection(transform, MoveInput);
-            SprintHeld = input.sprint;
             CrouchHeld = input.crouch;
             CrouchPressed = crouchPressLatched;
             crouchPressLatched = false;
@@ -196,143 +195,123 @@ namespace Showrunner.Player
 
         void ProbeGround()
         {
-            CharacterController cc = Controller;
-            float castRadius = cc.radius * 0.9f;
-            Vector3 origin = MovementUtility.Feet(cc) + Vector3.up * cc.radius;
-            float distance = cc.radius - castRadius + cc.skinWidth + 0.08f;
-            bool hit = MovementUtility.SphereCast(cc, origin, castRadius, Vector3.down, distance, collisionLayers, out RaycastHit ground);
-            bool walkable = hit && ground.normal.y >= Mathf.Cos(cc.slopeLimit * Mathf.Deg2Rad);
-
-            bool canGround = groundIgnoreTimer <= 0f && velocity.y <= 0.01f;
-            IsGrounded = canGround && (walkable || lastMoveHitBelow);
-            GroundNormal = walkable ? ground.normal : Vector3.up;
+            bool found = CastDown(Controller.skinWidth + 0.08f, out RaycastHit hit);
+            IsGrounded = found && groundIgnoreTimer <= 0f && velocity.y <= 0.01f;
+            GroundNormal = IsGrounded ? hit.normal : Vector3.up;
         }
 
-        void MoveAndCollide(float dt)
-        {
-            moveHits.Clear();
-            CollisionFlags flags = Controller.Move(velocity * dt);
-            lastMoveHitBelow = (flags & CollisionFlags.Below) != 0;
-
-            float stepTop = MovementUtility.Feet(Controller).y + Controller.stepOffset + 0.01f;
-            foreach (ControllerColliderHit hit in moveHits)
-            {
-                Vector3 n = hit.normal;
-                if (n.y <= -0.7f)
-                {
-                    if (velocity.y > 0f) velocity.y = 0f;
-                }
-                else if (n.y < 0.7f && hit.point.y > stepTop)
-                {
-                    Vector3 flatNormal = MovementUtility.Flat(n).normalized;
-                    float into = Vector3.Dot(MovementUtility.Flat(velocity), flatNormal);
-                    if (into < 0f) velocity -= flatNormal * into;
-                }
-            }
-        }
-
-        void OnControllerColliderHit(ControllerColliderHit hit) => moveHits.Add(hit);
-
-        void SnapToGround()
+        bool CastDown(float distance, out RaycastHit hit)
         {
             CharacterController cc = Controller;
             float castRadius = cc.radius * 0.9f;
-            Vector3 origin = MovementUtility.Feet(cc) + Vector3.up * cc.radius;
-            float distance = cc.radius - castRadius + groundSnapDistance + cc.skinWidth;
-            if (!MovementUtility.SphereCast(cc, origin, castRadius, Vector3.down, distance, collisionLayers, out RaycastHit hit)) return;
-            if (hit.normal.y < Mathf.Cos(cc.slopeLimit * Mathf.Deg2Rad)) return;
-            float drop = hit.distance - (cc.radius - castRadius);
-            if (drop > 0.001f) cc.Move(Vector3.down * (drop + 0.01f));
-            lastMoveHitBelow = true;
+            Vector3 origin = Feet + Vector3.up * cc.radius;
+            bool found = MovementUtility.SphereCast(cc, origin, castRadius, Vector3.down, cc.radius - castRadius + distance,
+                                                    collisionLayers, out hit) && hit.normal.y >= minWalkableNormalY;
+            if (found) hit.distance -= cc.radius - castRadius;
+            return found;
         }
 
-        internal void GroundAccelerate(float wishSpeed, float dt)
+        void Move(float dt)
         {
-            Vector3 h = MovementUtility.Flat(velocity);
-            float brake = profile.Braking;
-            if (WishDirection == Vector3.zero)
-            {
-                float speed = h.magnitude;
-                float rate = brake * Mathf.Max(1f, speed / profile.sprintSpeed);
-                h = Vector3.MoveTowards(h, Vector3.zero, rate * dt);
-            }
-            else
-            {
-                Vector3 wish = WishDirection;
-                float along = Vector3.Dot(h, wish);
-                Vector3 side = h - wish * along;
-                side = Vector3.MoveTowards(side, Vector3.zero, brake * dt);
-                float accel = profile.GroundAcceleration;
-                if (along < 0f) along = Mathf.MoveTowards(along, 0f, brake * dt);
-                else if (along <= wishSpeed) along = Mathf.MoveTowards(along, wishSpeed, accel * dt);
-                else along = Mathf.MoveTowards(along, wishSpeed, profile.groundMomentumDecay * dt);
-                h = wish * along + side;
-            }
-            velocity.x = h.x;
-            velocity.z = h.z;
+            bool onGround = IsGrounded && velocity.y <= 0f;
+            Vector3 motion = onGround ? AlongGround(HorizontalVelocity) : velocity;
+            Controller.Move(motion * dt);
+            if (onGround && CastDown(SnapDistance, out RaycastHit hit) && hit.distance > 0.001f)
+                Controller.Move(Vector3.down * hit.distance);
         }
 
-        internal void AirAccelerate(float wishSpeed, float dt)
+        Vector3 AlongGround(Vector3 horizontal) =>
+            horizontal - Vector3.up * (Vector3.Dot(horizontal, GroundNormal) / GroundNormal.y);
+
+        void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            Vector3 h = MovementUtility.Flat(velocity);
-            float before = h.magnitude;
-            if (WishDirection == Vector3.zero)
-            {
-                h = Vector3.MoveTowards(h, Vector3.zero, profile.airDrag * dt);
-            }
-            else
-            {
-                float along = Vector3.Dot(h, WishDirection);
-                float add = wishSpeed - along;
-                if (add > 0f) h += WishDirection * Mathf.Min(profile.AirAcceleration * dt, add);
-                float limit = Mathf.Max(before, wishSpeed);
-                if (h.magnitude > limit) h = h.normalized * limit;
-            }
-            velocity.x = h.x;
-            velocity.z = h.z;
+            Vector3 n = hit.normal;
+            if (n.y >= minWalkableNormalY) return;
+            bool wall = n.y > -0.7f;
+            if (wall && hit.point.y <= Feet.y + Controller.stepOffset + 0.01f) return;
+            float into = Vector3.Dot(velocity, n);
+            if (into < 0f) velocity -= n * into;
         }
 
-        internal void ApplySpeedCaps(float dt)
+        static bool IsSupportedState(MovementStateId id) =>
+            id == MovementStateId.Ground || id == MovementStateId.Slide || id == MovementStateId.Roll;
+
+        internal void ApplyFriction(float friction, float dt)
         {
-            Vector3 h = MovementUtility.Flat(velocity);
-            float speed = h.magnitude;
-            if (speed <= profile.softSpeedCap) return;
-            float capped = Mathf.Min(Mathf.MoveTowards(speed, profile.softSpeedCap, profile.overCapDecay * dt), profile.hardSpeedCap);
-            h *= capped / speed;
-            velocity.x = h.x;
-            velocity.z = h.z;
+            float speed = HorizontalSpeed;
+            if (speed < 0.001f) return;
+            float drop = Mathf.Max(speed, profile.StopSpeed) * friction * dt;
+            float scale = Mathf.Max(speed - drop, 0f) / speed;
+            velocity.x *= scale;
+            velocity.z *= scale;
         }
 
-        internal void ApplyGravity(float dt)
+        internal void Accelerate(float wishSpeed, float accelerate, float dt)
         {
-            float g = velocity.y > 0f ? profile.RiseGravity : profile.FallGravity;
-            velocity.y = Mathf.Max(velocity.y - g * dt, -profile.terminalFallSpeed);
+            if (WishDirection == Vector3.zero) return;
+            float add = wishSpeed - Vector3.Dot(HorizontalVelocity, WishDirection);
+            if (add <= 0f) return;
+            velocity += WishDirection * Mathf.Min(accelerate * wishSpeed * dt, add);
         }
 
-        internal void StickToGround() => velocity.y = -GroundStickSpeed;
+        internal void AirAccelerate(float dt)
+        {
+            Vector3 wish = WishDirection;
+            if (wish == Vector3.zero) return;
+
+            Vector3 horizontal = HorizontalVelocity;
+            float prevSpeed = horizontal.magnitude;
+            float wishSpeed = WishSpeed;
+            float add = wishSpeed - Vector3.Dot(horizontal, wish);
+            if (add <= 0f) return;
+
+            Vector3 next = horizontal + wish * Mathf.Min(profile.AirAcceleration * dt, add);
+            float cap = Mathf.Max(prevSpeed, wishSpeed);
+            float nextSpeed = next.magnitude;
+            if (nextSpeed > cap && nextSpeed > 0.001f) next *= cap / nextSpeed;
+
+            velocity.x = next.x;
+            velocity.z = next.z;
+        }
+
+        internal void LimitSpeed()
+        {
+            float speed = HorizontalSpeed;
+            if (speed <= profile.MaxSpeed) return;
+            float scale = profile.MaxSpeed / speed;
+            velocity.x *= scale;
+            velocity.z *= scale;
+        }
+
+        internal void ApplyGravity(float dt) =>
+            velocity.y = Mathf.Max(velocity.y - profile.Gravity * dt, -profile.TerminalFallSpeed);
 
         internal void Jump(float upSpeed, JumpKind kind)
         {
             velocity.y = upSpeed;
             jumpBufferTimer = 0f;
-            CoyoteTimer = 0f;
+            lastSupportedTime = float.NegativeInfinity;
             groundIgnoreTimer = JumpGroundIgnoreTime;
             IsGrounded = false;
-            lastMoveHitBelow = false;
             Jumped?.Invoke(kind);
         }
 
         internal void ClearJumpBuffer() => jumpBufferTimer = 0f;
+
+        internal void MarkSupported() => lastSupportedTime = SimTime;
 
         internal void MoveFeetTo(Vector3 feet) => Controller.Move(feet - Feet);
 
         internal bool FindWall(Vector3 direction, float reach, out RaycastHit hit)
         {
             Vector3 chest = Feet + Vector3.up * (Controller.height * 0.6f);
-            if (!MovementUtility.Raycast(Controller, chest, direction, Controller.radius + reach, collisionLayers, out hit))
-                return false;
-            return Mathf.Abs(hit.normal.y) <= 0.26f;
+            float probe = Controller.radius * 0.5f;
+            return MovementUtility.SphereCast(Controller, chest, probe, direction, Controller.radius - probe + reach,
+                                              collisionLayers, out hit) &&
+                   Mathf.Abs(hit.normal.y) <= 0.26f;
         }
+
+        internal bool GroundWithin(float distance) => CastDown(distance, out _);
 
         internal MovementState GetState(MovementStateId id) => states[(int)id];
 
@@ -351,6 +330,10 @@ namespace Showrunner.Player
             current.Exit(id);
             current = next;
             TimeInState = 0f;
+            WallSide = 0;
+            Progress = 0f;
+            Anchor = AnchorNormal = Vector3.zero;
+            if (id != MovementStateId.Air) AirJumpsLeft = profile.airJumps;
             next.Enter(from);
             StateChanged?.Invoke(from, id);
         }
@@ -359,16 +342,15 @@ namespace Showrunner.Player
 
         void UpdateStance(float dt)
         {
-            bool want = CrouchHeld || State == MovementStateId.Slide || State == MovementStateId.Roll;
-            if (State == MovementStateId.WallRun || IsTraversing) want = false;
-            float crouchHeight = Mathf.Clamp(profile.crouchHeight, Controller.radius * 2f + 0.01f, standingHeight);
-            bool low = Controller.height < standingHeight - 0.001f;
-            if (!want && low && !CanStandUp()) want = true;
+            bool want = State == MovementStateId.Slide || State == MovementStateId.Roll ||
+                        (CrouchHeld && State != MovementStateId.WallRun && !IsTraversing);
+            float crouchHeight = Mathf.Clamp(standingHeight * CrouchHeightRatio, Controller.radius * 2f + 0.01f, standingHeight);
+            if (!want && Controller.height < standingHeight - 0.001f && !CanStandUp()) want = true;
             IsCrouched = want;
 
             float target = want ? crouchHeight : standingHeight;
             if (Mathf.Approximately(Controller.height, target)) return;
-            float rate = (standingHeight - crouchHeight) / profile.crouchTransitionTime;
+            float rate = (standingHeight - crouchHeight) / CrouchTransitionTime;
             SetHeight(Mathf.MoveTowards(Controller.height, target, rate * dt));
         }
 
@@ -381,7 +363,7 @@ namespace Showrunner.Player
         }
 
         bool CanStandUp() =>
-            MovementUtility.IsCapsuleClear(Controller, MovementUtility.Feet(Controller), standingHeight, 0.1f, collisionLayers);
+            MovementUtility.IsCapsuleClear(Controller, Feet, standingHeight, 0.1f, collisionLayers);
 
         void InterpolateView()
         {
@@ -402,8 +384,12 @@ namespace Showrunner.Player
 
             SetState(MovementStateId.Air);
             velocity = Vector3.zero;
-            IsGrounded = lastMoveHitBelow = false;
-            jumpBufferTimer = CoyoteTimer = 0f;
+            IsGrounded = false;
+            jumpBufferTimer = 0f;
+            lastSupportedTime = float.NegativeInfinity;
+            recentSpeed = 0f;
+            recentSpeedTime = float.NegativeInfinity;
+            AirJumpsLeft = profile.airJumps;
             foreach (MovementState state in states) state.Reset();
             accumulator = 0f;
             prevTickPosition = lastTickPosition = position;

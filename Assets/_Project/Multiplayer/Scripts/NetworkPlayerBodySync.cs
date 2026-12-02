@@ -23,10 +23,10 @@ namespace Showrunner.Multiplayer
             public Vector3 Anchor;
             public ushort NormalYaw;
 
-            public static NetBodyState Pack(in BodyState s) => new NetBodyState
+            public static NetBodyState Pack(in PlayerPose s) => new NetBodyState
             {
                 State = (byte)s.State,
-                Flags = (byte)((s.Crouched ? 1 : 0) | (s.WallSide < 0 ? 2 : 0) | (s.WallSide > 0 ? 4 : 0)),
+                Flags = (byte)((s.Crouched ? 1 : 0) | (s.WallSide < 0 ? 2 : 0) | (s.WallSide > 0 ? 4 : 0) | (s.Grounded ? 8 : 0)),
                 VelocityX = Mathf.FloatToHalf(s.Velocity.x),
                 VelocityY = Mathf.FloatToHalf(s.Velocity.y),
                 VelocityZ = Mathf.FloatToHalf(s.Velocity.z),
@@ -36,13 +36,14 @@ namespace Showrunner.Multiplayer
                 NormalYaw = Mathf.FloatToHalf(Mathf.Atan2(s.AnchorNormal.x, s.AnchorNormal.z) * Mathf.Rad2Deg),
             };
 
-            public BodyState Unpack()
+            public PlayerPose Unpack()
             {
                 float yaw = Mathf.HalfToFloat(NormalYaw) * Mathf.Deg2Rad;
-                return new BodyState
+                return new PlayerPose
                 {
                     State = (MovementStateId)State,
                     Crouched = (Flags & 1) != 0,
+                    Grounded = (Flags & 8) != 0,
                     WallSide = (sbyte)((Flags & 2) != 0 ? -1 : (Flags & 4) != 0 ? 1 : 0),
                     Velocity = new Vector3(Mathf.HalfToFloat(VelocityX), Mathf.HalfToFloat(VelocityY), Mathf.HalfToFloat(VelocityZ)),
                     LookPitch = Pitch * PitchScale,
