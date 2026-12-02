@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 138f0e821c752884593eb0e03b85a181, type: 3}
+  m_Name: TRK_04_CrossTown
+  m_EditorClassIdentifier: Showrunner.Race::Showrunner.Race.RaceTrack
+  trackName: Cross Town
+  description: From the south-east corner, north-west across the whole city to the old route.
+  startSpots:
+  - position: {x: 267.16, y: 23.5, z: 37.15}
+    yaw: -72.8
+  - position: {x: 265.66, y: 23.5, z: 37.15}
+    yaw: -72.8
+  - position: {x: 267.16, y: 23.5, z: 35.65}
+    yaw: -72.8
+  - position: {x: 267.16, y: 23.5, z: 38.65}
+    yaw: -72.8
+  - position: {x: 268.66, y: 23.5, z: 37.15}
+    yaw: -72.8
+  - position: {x: 265.66, y: 23.5, z: 38.65}
+    yaw: -72.8
+  - position: {x: 268.66, y: 23.5, z: 35.65}
+    yaw: -72.8
+  - position: {x: 268.66, y: 23.5, z: 38.65}
+    yaw: -72.8
+  checkpoints:
+  - position: {x: 178.16, y: 20.5, z: 64.65}
+    yaw: -29.5
+    radius: 3
+    building: Building 60
+  - position: {x: 106.66, y: 23, z: 191.15}
+    yaw: -139.9
+    radius: 3
+    building: Building 47
+  - position: {x: 37.16, y: 21, z: 108.65}
+    yaw: 162
+    radius: 3
+    building: Building 117
+  - position: {x: 44.16, y: 18.5, z: 87.15}
+    yaw: 162
+    radius: 3
+    building: Building 115
+  barriers: []
+  length: 368.9

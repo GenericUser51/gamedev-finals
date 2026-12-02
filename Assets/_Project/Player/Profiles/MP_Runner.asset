@@ -12,14 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4ff657353a464418bc8a5d21b3f3b2dc, type: 3}
   m_Name: MP_Runner
   m_EditorClassIdentifier: Showrunner.Player::Showrunner.Player.MovementProfile
-  runSpeed: 9
+  runSpeed: 10
   accelTime: 0.14
   stopDistance: 1
   jumpHeight: 1.35
-  jumpDistance: 6
+  jumpDistance: 6.7
   airJumps: 1
   airControl: 0.35
-  slideDistance: 7
+  slideDistance: 7.8
   slideSpeedMultiplier: 1.3
   wallRunSpeedMultiplier: 1.15
   wallRunDuration: 1.6

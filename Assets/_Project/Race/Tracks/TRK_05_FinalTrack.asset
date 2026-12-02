@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 138f0e821c752884593eb0e03b85a181, type: 3}
+  m_Name: TRK_05_FinalTrack
+  m_EditorClassIdentifier: Showrunner.Race::Showrunner.Race.RaceTrack
+  trackName: Final Track
+  description: 'The whole city: from the old route''s start, north to the ledge tower, east along the top and back down the south side.'
+  startSpots:
+  - position: {x: 18.66, y: 12, z: 17.15}
+    yaw: 24.9
+  - position: {x: 18.16, y: 12, z: 15.65}
+    yaw: 24.9
+  - position: {x: 17.16, y: 12, z: 17.15}
+    yaw: 24.9
+  - position: {x: 20.16, y: 12, z: 17.15}
+    yaw: 24.9
+  - position: {x: 18.66, y: 12, z: 18.65}
+    yaw: 24.9
+  - position: {x: 19.66, y: 12, z: 15.65}
+    yaw: 24.9
+  - position: {x: 17.16, y: 12, z: 18.65}
+    yaw: 24.9
+  - position: {x: 20.16, y: 12, z: 18.65}
+    yaw: 24.9
+  checkpoints:
+  - position: {x: 58.66, y: 19.5, z: 103.15}
+    yaw: 25.8
+    radius: 3
+    building: Building 11
+  - position: {x: 79.66, y: 22.5, z: 146.65}
+    yaw: -56.4
+    radius: 3
+    building: Building 119
+  - position: {x: 5.16, y: 23, z: 196.15}
+    yaw: 92.4
+    radius: 3
+    building: Building 59
+  - position: {x: 124.66, y: 55, z: 191.15}
+    yaw: 90.8
+    radius: 3
+    building: Building 124
+  - position: {x: 266.66, y: 28, z: 189.15}
+    yaw: -131.8
+    radius: 3
+    building: Building 130
+  - position: {x: 201.16, y: 44.5, z: 130.65}
+    yaw: -160.8
+    radius: 3
+    building: Building 85
+  - position: {x: 178.16, y: 20.5, z: 64.65}
+    yaw: 94
+    radius: 3
+    building: Building 60
+  - position: {x: 270.66, y: 22.5, z: 58.15}
+    yaw: -139.9
+    radius: 3
+    building: Building 75
+  - position: {x: 228.16, y: 24, z: 7.65}
+    yaw: -88
+    radius: 3
+    building: Building 63
+  - position: {x: 143.16, y: 9.5, z: 10.65}
+    yaw: -88
+    radius: 3
+    building: Building 48
+  barriers: []
+  length: 895.8

@@ -308,7 +308,8 @@ namespace Showrunner.Player
             float probe = Controller.radius * 0.5f;
             return MovementUtility.SphereCast(Controller, chest, probe, direction, Controller.radius - probe + reach,
                                               collisionLayers, out hit) &&
-                   Mathf.Abs(hit.normal.y) <= 0.26f;
+                   Mathf.Abs(hit.normal.y) <= 0.26f &&
+                   !NoWallRun.On(hit.collider);
         }
 
         internal bool GroundWithin(float distance) => CastDown(distance, out _);

@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 138f0e821c752884593eb0e03b85a181, type: 3}
+  m_Name: TRK_02_LedgeLine
+  m_EditorClassIdentifier: Showrunner.Race::Showrunner.Race.RaceTrack
+  trackName: Ledge Line
+  description: From the north-west scaffold site to the ledge tower, then east across the middle of the city.
+  startSpots:
+  - position: {x: 25.16, y: 22, z: 176.65}
+    yaw: 118.9
+  - position: {x: 26.66, y: 22, z: 176.65}
+    yaw: 118.9
+  - position: {x: 25.16, y: 22, z: 178.15}
+    yaw: 118.9
+  - position: {x: 25.16, y: 22, z: 175.15}
+    yaw: 118.9
+  - position: {x: 23.66, y: 22, z: 177.65}
+    yaw: 118.9
+  - position: {x: 26.66, y: 22, z: 178.15}
+    yaw: 118.9
+  - position: {x: 26.66, y: 22, z: 175.15}
+    yaw: 118.9
+  - position: {x: 23.66, y: 22, z: 179.15}
+    yaw: 118.9
+  checkpoints:
+  - position: {x: 79.66, y: 22.5, z: 146.65}
+    yaw: 121.6
+    radius: 3
+    building: Building 119
+  - position: {x: 114.66, y: 36.5, z: 125.15}
+    yaw: 133.6
+    radius: 3
+    building: Building 44
+  - position: {x: 178.16, y: 20.5, z: 64.65}
+    yaw: 63.4
+    radius: 3
+    building: Building 60
+  - position: {x: 225.16, y: 26, z: 88.15}
+    yaw: 63.4
+    radius: 3
+    building: Building 73
+  barriers: []
+  length: 243.5

@@ -31,10 +31,16 @@ namespace Showrunner.Gameplay
             var netObj = other.GetComponentInParent<Unity.Netcode.NetworkObject>();
             if (netObj != null && netObj.IsSpawned && !netObj.IsOwner) return;
 
-            HasCurrent = true;
-            CurrentPosition = SpawnPosition;
-            CurrentRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+            SetCurrent(SpawnPosition, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
             Reached?.Invoke(this);
+        }
+
+        /// <summary>Where the kill zone sends the player back to. Races set this at each of their checkpoints.</summary>
+        public static void SetCurrent(Vector3 position, Quaternion rotation)
+        {
+            HasCurrent = true;
+            CurrentPosition = position;
+            CurrentRotation = rotation;
         }
 
         void OnDrawGizmos()

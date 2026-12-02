@@ -1,0 +1,624 @@
+{
+ "tracks": [
+  {
+   "name": "Steel Frame Sprint",
+   "description": "Over the three-step block and the bridges, through the steel frame and north to the rooftop yard.",
+   "length": 236.0,
+   "startSpots": [
+    {
+     "position": {
+      "x": 79.16,
+      "y": 13.0,
+      "z": 36.15
+     },
+     "yaw": 64.3
+    },
+    {
+     "position": {
+      "x": 77.66,
+      "y": 13.0,
+      "z": 36.15
+     },
+     "yaw": 64.3
+    },
+    {
+     "position": {
+      "x": 79.16,
+      "y": 13.0,
+      "z": 34.65
+     },
+     "yaw": 64.3
+    },
+    {
+     "position": {
+      "x": 79.16,
+      "y": 13.0,
+      "z": 37.65
+     },
+     "yaw": 64.3
+    },
+    {
+     "position": {
+      "x": 77.66,
+      "y": 13.0,
+      "z": 34.65
+     },
+     "yaw": 64.3
+    },
+    {
+     "position": {
+      "x": 77.66,
+      "y": 13.0,
+      "z": 37.65
+     },
+     "yaw": 64.3
+    },
+    {
+     "position": {
+      "x": 76.16,
+      "y": 13.0,
+      "z": 36.15
+     },
+     "yaw": 64.3
+    },
+    {
+     "position": {
+      "x": 79.16,
+      "y": 13.0,
+      "z": 33.15
+     },
+     "yaw": 64.3
+    }
+   ],
+   "checkpoints": [
+    {
+     "position": {
+      "x": 141.66,
+      "y": 9.0,
+      "z": 66.15
+     },
+     "yaw": 20.4,
+     "radius": 3.0,
+     "building": "Building 56"
+    },
+    {
+     "position": {
+      "x": 165.66,
+      "y": 26.0,
+      "z": 130.65
+     },
+     "yaw": -5.5,
+     "radius": 3.0,
+     "building": "Building 81"
+    },
+    {
+     "position": {
+      "x": 161.16,
+      "y": 22.5,
+      "z": 177.15
+     },
+     "yaw": 74.1,
+     "radius": 3.0,
+     "building": "Building 89"
+    },
+    {
+     "position": {
+      "x": 210.16,
+      "y": 27.0,
+      "z": 191.15
+     },
+     "yaw": 74.1,
+     "radius": 3.0,
+     "building": "Building 127"
+    }
+   ],
+   "barriers": []
+  },
+  {
+   "name": "Ledge Line",
+   "description": "From the north-west scaffold site to the ledge tower, then east across the middle of the city.",
+   "length": 243.5,
+   "startSpots": [
+    {
+     "position": {
+      "x": 25.16,
+      "y": 22.0,
+      "z": 176.65
+     },
+     "yaw": 118.9
+    },
+    {
+     "position": {
+      "x": 26.66,
+      "y": 22.0,
+      "z": 176.65
+     },
+     "yaw": 118.9
+    },
+    {
+     "position": {
+      "x": 25.16,
+      "y": 22.0,
+      "z": 178.15
+     },
+     "yaw": 118.9
+    },
+    {
+     "position": {
+      "x": 25.16,
+      "y": 22.0,
+      "z": 175.15
+     },
+     "yaw": 118.9
+    },
+    {
+     "position": {
+      "x": 23.66,
+      "y": 22.0,
+      "z": 177.65
+     },
+     "yaw": 118.9
+    },
+    {
+     "position": {
+      "x": 26.66,
+      "y": 22.0,
+      "z": 178.15
+     },
+     "yaw": 118.9
+    },
+    {
+     "position": {
+      "x": 26.66,
+      "y": 22.0,
+      "z": 175.15
+     },
+     "yaw": 118.9
+    },
+    {
+     "position": {
+      "x": 23.66,
+      "y": 22.0,
+      "z": 179.15
+     },
+     "yaw": 118.9
+    }
+   ],
+   "checkpoints": [
+    {
+     "position": {
+      "x": 79.66,
+      "y": 22.5,
+      "z": 146.65
+     },
+     "yaw": 121.6,
+     "radius": 3.0,
+     "building": "Building 119"
+    },
+    {
+     "position": {
+      "x": 114.66,
+      "y": 36.5,
+      "z": 125.15
+     },
+     "yaw": 133.6,
+     "radius": 3.0,
+     "building": "Building 44"
+    },
+    {
+     "position": {
+      "x": 178.16,
+      "y": 20.5,
+      "z": 64.65
+     },
+     "yaw": 63.4,
+     "radius": 3.0,
+     "building": "Building 60"
+    },
+    {
+     "position": {
+      "x": 225.16,
+      "y": 26.0,
+      "z": 88.15
+     },
+     "yaw": 63.4,
+     "radius": 3.0,
+     "building": "Building 73"
+    }
+   ],
+   "barriers": []
+  },
+  {
+   "name": "Clock Tower Crossing",
+   "description": "From the clock tower, west across the centre of the city down to the terraces.",
+   "length": 238.8,
+   "startSpots": [
+    {
+     "position": {
+      "x": 260.16,
+      "y": 28.0,
+      "z": 182.65
+     },
+     "yaw": -103.0
+    },
+    {
+     "position": {
+      "x": 260.16,
+      "y": 28.0,
+      "z": 184.15
+     },
+     "yaw": -103.0
+    },
+    {
+     "position": {
+      "x": 258.66,
+      "y": 28.0,
+      "z": 182.65
+     },
+     "yaw": -103.0
+    },
+    {
+     "position": {
+      "x": 261.66,
+      "y": 28.0,
+      "z": 182.65
+     },
+     "yaw": -103.0
+    },
+    {
+     "position": {
+      "x": 260.16,
+      "y": 28.0,
+      "z": 181.15
+     },
+     "yaw": -103.0
+    },
+    {
+     "position": {
+      "x": 258.66,
+      "y": 28.0,
+      "z": 184.15
+     },
+     "yaw": -103.0
+    },
+    {
+     "position": {
+      "x": 261.66,
+      "y": 28.0,
+      "z": 184.15
+     },
+     "yaw": -103.0
+    },
+    {
+     "position": {
+      "x": 258.66,
+      "y": 28.0,
+      "z": 181.15
+     },
+     "yaw": -103.0
+    }
+   ],
+   "checkpoints": [
+    {
+     "position": {
+      "x": 161.66,
+      "y": 26.0,
+      "z": 160.15
+     },
+     "yaw": -126.7,
+     "radius": 3.0,
+     "building": "Building 87"
+    },
+    {
+     "position": {
+      "x": 114.66,
+      "y": 36.5,
+      "z": 125.15
+     },
+     "yaw": -102.0,
+     "radius": 3.0,
+     "building": "Building 44"
+    },
+    {
+     "position": {
+      "x": 37.16,
+      "y": 21.0,
+      "z": 108.65
+     },
+     "yaw": -102.0,
+     "radius": 3.0,
+     "building": "Building 117"
+    }
+   ],
+   "barriers": []
+  },
+  {
+   "name": "Cross Town",
+   "description": "From the south-east corner, north-west across the whole city to the old route.",
+   "length": 368.9,
+   "startSpots": [
+    {
+     "position": {
+      "x": 267.16,
+      "y": 23.5,
+      "z": 37.15
+     },
+     "yaw": -72.8
+    },
+    {
+     "position": {
+      "x": 265.66,
+      "y": 23.5,
+      "z": 37.15
+     },
+     "yaw": -72.8
+    },
+    {
+     "position": {
+      "x": 267.16,
+      "y": 23.5,
+      "z": 35.65
+     },
+     "yaw": -72.8
+    },
+    {
+     "position": {
+      "x": 267.16,
+      "y": 23.5,
+      "z": 38.65
+     },
+     "yaw": -72.8
+    },
+    {
+     "position": {
+      "x": 268.66,
+      "y": 23.5,
+      "z": 37.15
+     },
+     "yaw": -72.8
+    },
+    {
+     "position": {
+      "x": 265.66,
+      "y": 23.5,
+      "z": 38.65
+     },
+     "yaw": -72.8
+    },
+    {
+     "position": {
+      "x": 268.66,
+      "y": 23.5,
+      "z": 35.65
+     },
+     "yaw": -72.8
+    },
+    {
+     "position": {
+      "x": 268.66,
+      "y": 23.5,
+      "z": 38.65
+     },
+     "yaw": -72.8
+    }
+   ],
+   "checkpoints": [
+    {
+     "position": {
+      "x": 178.16,
+      "y": 20.5,
+      "z": 64.65
+     },
+     "yaw": -29.5,
+     "radius": 3.0,
+     "building": "Building 60"
+    },
+    {
+     "position": {
+      "x": 106.66,
+      "y": 23.0,
+      "z": 191.15
+     },
+     "yaw": -139.9,
+     "radius": 3.0,
+     "building": "Building 47"
+    },
+    {
+     "position": {
+      "x": 37.16,
+      "y": 21.0,
+      "z": 108.65
+     },
+     "yaw": 162.0,
+     "radius": 3.0,
+     "building": "Building 117"
+    },
+    {
+     "position": {
+      "x": 44.16,
+      "y": 18.5,
+      "z": 87.15
+     },
+     "yaw": 162.0,
+     "radius": 3.0,
+     "building": "Building 115"
+    }
+   ],
+   "barriers": []
+  },
+  {
+   "name": "Final Track",
+   "description": "The whole city: from the old route's start, north to the ledge tower, east along the top and back down the south side.",
+   "length": 895.8,
+   "startSpots": [
+    {
+     "position": {
+      "x": 18.66,
+      "y": 12.0,
+      "z": 17.15
+     },
+     "yaw": 24.9
+    },
+    {
+     "position": {
+      "x": 18.16,
+      "y": 12.0,
+      "z": 15.65
+     },
+     "yaw": 24.9
+    },
+    {
+     "position": {
+      "x": 17.16,
+      "y": 12.0,
+      "z": 17.15
+     },
+     "yaw": 24.9
+    },
+    {
+     "position": {
+      "x": 20.16,
+      "y": 12.0,
+      "z": 17.15
+     },
+     "yaw": 24.9
+    },
+    {
+     "position": {
+      "x": 18.66,
+      "y": 12.0,
+      "z": 18.65
+     },
+     "yaw": 24.9
+    },
+    {
+     "position": {
+      "x": 19.66,
+      "y": 12.0,
+      "z": 15.65
+     },
+     "yaw": 24.9
+    },
+    {
+     "position": {
+      "x": 17.16,
+      "y": 12.0,
+      "z": 18.65
+     },
+     "yaw": 24.9
+    },
+    {
+     "position": {
+      "x": 20.16,
+      "y": 12.0,
+      "z": 18.65
+     },
+     "yaw": 24.9
+    }
+   ],
+   "checkpoints": [
+    {
+     "position": {
+      "x": 58.66,
+      "y": 19.5,
+      "z": 103.15
+     },
+     "yaw": 25.8,
+     "radius": 3.0,
+     "building": "Building 11"
+    },
+    {
+     "position": {
+      "x": 79.66,
+      "y": 22.5,
+      "z": 146.65
+     },
+     "yaw": -56.4,
+     "radius": 3.0,
+     "building": "Building 119"
+    },
+    {
+     "position": {
+      "x": 5.16,
+      "y": 23.0,
+      "z": 196.15
+     },
+     "yaw": 92.4,
+     "radius": 3.0,
+     "building": "Building 59"
+    },
+    {
+     "position": {
+      "x": 124.66,
+      "y": 55.0,
+      "z": 191.15
+     },
+     "yaw": 90.8,
+     "radius": 3.0,
+     "building": "Building 124"
+    },
+    {
+     "position": {
+      "x": 266.66,
+      "y": 28.0,
+      "z": 189.15
+     },
+     "yaw": -131.8,
+     "radius": 3.0,
+     "building": "Building 130"
+    },
+    {
+     "position": {
+      "x": 201.16,
+      "y": 44.5,
+      "z": 130.65
+     },
+     "yaw": -160.8,
+     "radius": 3.0,
+     "building": "Building 85"
+    },
+    {
+     "position": {
+      "x": 178.16,
+      "y": 20.5,
+      "z": 64.65
+     },
+     "yaw": 94.0,
+     "radius": 3.0,
+     "building": "Building 60"
+    },
+    {
+     "position": {
+      "x": 270.66,
+      "y": 22.5,
+      "z": 58.15
+     },
+     "yaw": -139.9,
+     "radius": 3.0,
+     "building": "Building 75"
+    },
+    {
+     "position": {
+      "x": 228.16,
+      "y": 24.0,
+      "z": 7.65
+     },
+     "yaw": -88.0,
+     "radius": 3.0,
+     "building": "Building 63"
+    },
+    {
+     "position": {
+      "x": 143.16,
+      "y": 9.5,
+      "z": 10.65
+     },
+     "yaw": -88.0,
+     "radius": 3.0,
+     "building": "Building 48"
+    }
+   ],
+   "barriers": []
+  }
+ ]
+}

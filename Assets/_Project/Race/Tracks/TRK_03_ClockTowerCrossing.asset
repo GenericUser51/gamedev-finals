@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 138f0e821c752884593eb0e03b85a181, type: 3}
+  m_Name: TRK_03_ClockTowerCrossing
+  m_EditorClassIdentifier: Showrunner.Race::Showrunner.Race.RaceTrack
+  trackName: Clock Tower Crossing
+  description: From the clock tower, west across the centre of the city down to the terraces.
+  startSpots:
+  - position: {x: 260.16, y: 28, z: 182.65}
+    yaw: -103
+  - position: {x: 260.16, y: 28, z: 184.15}
+    yaw: -103
+  - position: {x: 258.66, y: 28, z: 182.65}
+    yaw: -103
+  - position: {x: 261.66, y: 28, z: 182.65}
+    yaw: -103
+  - position: {x: 260.16, y: 28, z: 181.15}
+    yaw: -103
+  - position: {x: 258.66, y: 28, z: 184.15}
+    yaw: -103
+  - position: {x: 261.66, y: 28, z: 184.15}
+    yaw: -103
+  - position: {x: 258.66, y: 28, z: 181.15}
+    yaw: -103
+  checkpoints:
+  - position: {x: 161.66, y: 26, z: 160.15}
+    yaw: -126.7
+    radius: 3
+    building: Building 87
+  - position: {x: 114.66, y: 36.5, z: 125.15}
+    yaw: -102
+    radius: 3
+    building: Building 44
+  - position: {x: 37.16, y: 21, z: 108.65}
+    yaw: -102
+    radius: 3
+    building: Building 117
+  barriers: []
+  length: 238.8
