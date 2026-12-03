@@ -12,6 +12,12 @@ Shader "Showrunner/Building"
         _BumpStrength("Bump Strength", Range(0, 2)) = 1
         _Saturation("Colour Strength", Range(0, 2)) = 1
         _ShadowTint("Soft Shadow Tint", Color) = (0.34, 0.40, 0.52, 1)
+        [NoScaleOffset] _RoofDetail("Roof Detail", 2D) = "grey" {}
+        _RoofTile("Roof Detail Tile Size (m)", Float) = 6
+        _RoofDetailStrength("Roof Detail Strength", Range(0, 2)) = 1
+        _RoofBumpStrength("Roof Bump Strength", Range(0, 2)) = 0.4
+        _RoofMacroTile("Roof Large-Scale Tile Size (m)", Float) = 37
+        _RoofMacroStrength("Roof Large-Scale Variation", Range(0, 1)) = 0.4
     }
 
     SubShader
@@ -26,6 +32,11 @@ Shader "Showrunner/Building"
             half4 _ShadowTint;
             half _BumpStrength;
             half _Saturation;
+            float _RoofTile;
+            half _RoofDetailStrength;
+            half _RoofBumpStrength;
+            float _RoofMacroTile;
+            half _RoofMacroStrength;
         CBUFFER_END
         ENDHLSL
 
@@ -58,6 +69,8 @@ Shader "Showrunner/Building"
             SAMPLER(sampler_Albedo);
             TEXTURE2D_ARRAY(_Surface);
             SAMPLER(sampler_Surface);
+            TEXTURE2D(_RoofDetail);
+            SAMPLER(sampler_RoofDetail);
 
             struct Attributes
             {
@@ -122,15 +135,24 @@ Shader "Showrunner/Building"
                 SurfaceData data = (SurfaceData)0;
                 half3 paint = albedo.rgb * lerp(half3(1, 1, 1), tint, albedo.a);
                 paint = saturate(lerp(Luminance(paint).xxx, paint, _Saturation));
+                float3 geometric = normalize(input.normalWS);
+                half roof = smoothstep(0.7, 0.9, geometric.y);
+                half4 roofDetail = SAMPLE_TEXTURE2D(_RoofDetail, sampler_RoofDetail, input.positionWS.xz / _RoofTile);
+                half roofMacro = SAMPLE_TEXTURE2D(_RoofDetail, sampler_RoofDetail, input.positionWS.xz / _RoofMacroTile).r;
+                half roofShade = lerp(1.0, roofDetail.r * 2.0, _RoofDetailStrength) * lerp(1.0, roofMacro * 2.0, _RoofMacroStrength);
+                paint *= lerp(1.0, roofShade, roof);
+
                 data.albedo = paint * lerp(_ShadowTint.rgb, half3(1, 1, 1), input.color.a);
-                data.smoothness = surface.b;
+                data.smoothness = saturate(surface.b + (roofDetail.a - 0.5) * 0.5 * roof);
                 data.occlusion = lerp(0.6, 1.0, input.color.a);
                 data.alpha = 1;
 
                 InputData lighting = (InputData)0;
                 lighting.positionWS = input.positionWS;
                 lighting.positionCS = input.positionCS;
-                lighting.normalWS = Bump(input.positionWS, normalize(input.normalWS), uv, (surface.rg * 2 - 1) * _BumpStrength);
+                float3 bumped = Bump(input.positionWS, geometric, uv, (surface.rg * 2 - 1) * _BumpStrength);
+                half2 roofBump = (roofDetail.gb * 2 - 1) * _RoofBumpStrength * roof;
+                lighting.normalWS = normalize(bumped + float3(roofBump.x, 0, roofBump.y));
                 lighting.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 lighting.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 lighting.fogCoord = InitializeInputDataFog(float4(input.positionWS, 1), input.uvFog.z);
