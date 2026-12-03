@@ -1,0 +1,36 @@
+* text=auto eol=lf
+
+*.cs text diff=csharp
+*.shader text
+*.hlsl text
+*.cginc text
+*.json text
+*.asmdef text
+*.inputactions text
+*.md text
+*.txt text
+*.py text
+
+*.unity text
+*.prefab text
+*.mat text
+*.meta text
+*.controller text
+*.anim text
+*.lighting text
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.tga binary
+*.psd binary
+*.exr binary
+*.hdr binary
+*.fbx binary
+*.obj binary
+*.ogg binary
+*.wav binary
+*.mp3 binary
+*.ttf binary
+*.otf binary
+*.bytes binary
