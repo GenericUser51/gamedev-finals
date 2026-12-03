@@ -9,11 +9,12 @@
 </p>
 
 <p align="center">
-  <strong>First-Person Parkour Racing &nbsp;·&nbsp; PC (Keyboard &amp; Mouse) &nbsp;·&nbsp; Solo &amp; Up to 8-Player Multiplayer</strong><br />
-  Final Project by <strong>Group 4</strong> (BSCS4A, Game Development)
+  <strong>First-Person Parkour Racing &nbsp;·&nbsp; PC (Keyboard &amp; Mouse) &nbsp;·&nbsp; Solo &amp; Up to 8-Player Multiplayer</strong>
 </p>
 
----
+<p align="center">
+  Final Project by <strong>Group 4</strong> (BSCS4A, Game Development)
+</p>
 
 ## About the Game
 
@@ -21,16 +22,12 @@
 
 Sprint across more than a hundred interconnected buildings, wooden plank walkways, steel bridges, and an unfinished construction site. Chain together slides, wall runs, vaults, climbs, rolls, and double jumps to keep your momentum high, find faster lines, and cross the finish first.
 
----
-
 ## Highlights
 
 - **Momentum-Driven Parkour:** Run, jump, double jump, slide under obstacles, wall-run along building facades, vault low cover without slowing down, climb ledges, and roll out of big drops to preserve speed.
 - **One City, Five Routes:** Every race takes place across the same downtown skyline, with glowing beacons and barriers guiding you through five distinct courses.
 - **Solo or Multiplayer (Up to 8 Players):** Practice your lines alone against the clock, host a session for friends, pick a game from the local network (LAN) server browser, or join directly by IP.
 - **Customize Your Runner:** Pick your display name along with your robot's body and light colors from 11 options each, visible to everyone in multiplayer.
-
----
 
 ## Tracks
 
@@ -41,8 +38,6 @@ Sprint across more than a hundred interconnected buildings, wooden plank walkway
 | 3 | **Clock Tower Crossing** | 239 m | 3 | From the clock tower, west across midtown and down a row of stepped rooftops. |
 | 4 | **Cross Town** | 369 m | 4 | A diagonal sprint from the south-east corner all the way across the city to the north-west. |
 | 5 | **Final Track** | 896 m | 10 | The finale: a full loop around the entire city skyline. |
-
----
 
 ## How to Play
 
@@ -64,8 +59,6 @@ Sprint across more than a hundred interconnected buildings, wooden plank walkway
 | Choose Next Track *(Solo or Host)* | `T`, then `1`–`5` |
 | Pause | `Esc` or `F1` |
 
----
-
 ## Team (Group 4)
 
 **Course:** Game Development &nbsp;·&nbsp; **Section:** BSCS4A &nbsp;·&nbsp; **Group:** 4
@@ -79,8 +72,6 @@ Sprint across more than a hundred interconnected buildings, wooden plank walkway
 | Member | Geronimo, Carlo Miguel |
 | Member | Lu, Kyle Uri Gabriel |
 | Member | Villanueva, Maria Angel Noelle |
-
----
 
 ## Credits
 
