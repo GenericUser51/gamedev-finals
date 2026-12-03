@@ -24,6 +24,8 @@ namespace Showrunner.UI
         [SerializeField] string tagline = "Run the skyline. Don't look down.";
         [SerializeField] string footer = "GAMEDEV FINALS";
 
+        [SerializeField] int skylineSeed = 7;
+
         [SerializeField] GameObject networkManagerRigPrefab;
 
 #if UNITY_EDITOR
@@ -231,6 +233,10 @@ namespace Showrunner.UI
         void Build()
         {
             root = UIFactory.CreateCanvas("MainMenu_Canvas", transform, 10);
+
+            var backdropCanvas = UIFactory.Create("BackdropCanvas", root).Stretch();
+            backdropCanvas.gameObject.AddComponent<Canvas>();
+            SkylineBackdrop.Create(backdropCanvas, skylineSeed);
 
             var shade = UIFactory.Create("Shade", root);
             var shadeRaw = shade.gameObject.AddComponent<RawImage>();
