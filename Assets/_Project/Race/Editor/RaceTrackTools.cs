@@ -8,16 +8,6 @@ using UnityEngine;
 
 namespace Showrunner.Race.Editor
 {
-    /// <summary>
-    /// Making race tracks without adding anything to the map.
-    ///
-    /// 1. Tools > Race > Scan Roofs writes the open scene's roof heights to ArtSource/Race/grid.txt.
-    /// 2. ArtSource/Race/graph.py, routes.py and tracks.py turn that into routes, checkpoints and barriers
-    ///    (ArtSource/Race/tracks.json).
-    /// 3. Tools > Race > Import Tracks makes or updates a RaceTrack asset for each, and the library in Resources.
-    ///
-    /// Select a RaceTrack asset to see its barriers, checkpoints and start grid in the Scene view.
-    /// </summary>
     [InitializeOnLoad]
     public static class RaceTrackTools
     {
@@ -92,12 +82,6 @@ namespace Showrunner.Race.Editor
                 Debug.Log(MoveCheckpointsIndoors(true));
         }
 
-        /// <summary>
-        /// Tools > Race > Move Checkpoints Indoors: a checkpoint on the roof of a building with a storey you can get
-        /// into (the atrium tower, the parkade, the open floors under some roofs) goes down onto the highest such floor
-        /// under it, and remembers the ceiling height so it can't be taken from the roof. The beacon still comes out
-        /// through the roof (RaceCourse). Needs the Rooftops scene open; Import Tracks runs it too.
-        /// </summary>
         [MenuItem("Tools/Race/Move Checkpoints Indoors")]
         static void MoveCheckpointsIndoorsMenu() => Debug.Log(MoveCheckpointsIndoors(true));
 
@@ -115,7 +99,7 @@ namespace Showrunner.Race.Editor
                 for (int i = 0; i < track.checkpoints.Count; i++)
                 {
                     RaceTrack.Checkpoint c = track.checkpoints[i];
-                    if (c.ceiling > 0f) continue;                       // already indoors
+                    if (c.ceiling > 0f) continue;
                     if (!FindIndoorFloor(c.position, track, out Vector3 floor, out float ceiling, out string why))
                         continue;
                     float radius = FitRadius(floor, c.radius);
@@ -133,11 +117,9 @@ namespace Showrunner.Race.Editor
             return report.ToString();
         }
 
-        /// <summary>The highest floor under a roof point that has headroom, room to stand, and a way in from outside.</summary>
         static bool FindIndoorFloor(Vector3 roof, RaceTrack track, out Vector3 floor, out float ceiling, out string why)
         {
             floor = default; ceiling = 0f; why = null;
-            // Near the roof point first, then a little further out in case it's over a pillar.
             var offsets = new List<Vector2> { Vector2.zero };
             foreach (float r in new[] { 1.5f, 3f })
                 for (int a = 0; a < 360; a += 45)
@@ -150,7 +132,6 @@ namespace Showrunner.Race.Editor
                 if (level.normal.y < 0.7f || level.point.y > roof.y - MinHeadroom || level.point.y < 3f) continue;
                 foreach (Vector2 o in offsets)
                 {
-                    // the same storey: the floor at about this level under the offset point
                     var above = new Vector3(roof.x + o.x, level.point.y + 1.0f, roof.z + o.y);
                     if (!Physics.Raycast(above, Vector3.down, out RaycastHit f, 1.6f, ~0, IgnoreTriggers)
                         || f.normal.y < 0.7f || Mathf.Abs(f.point.y - level.point.y) > 0.6f) continue;
@@ -167,12 +148,8 @@ namespace Showrunner.Race.Editor
             return FindIndoorFloorNearby(roof, track, out floor, out ceiling, out why);
         }
 
-        const int MinIndoorArea = 30;   // square metres of covered floor; less is a canopy or a prop, not a room
+        const int MinIndoorArea = 30;
 
-        /// <summary>
-        /// Nothing indoors straight under the checkpoint: the nearest covered floor anywhere in the same building
-        /// (a steel frame standing on the roof, say), no higher than the roof point.
-        /// </summary>
         static bool FindIndoorFloorNearby(Vector3 roof, RaceTrack track, out Vector3 floor, out float ceiling, out string why)
         {
             floor = default; ceiling = 0f; why = null;
@@ -199,7 +176,6 @@ namespace Showrunner.Race.Editor
             candidates.Sort((a, b) => a.score.CompareTo(b.score));
             foreach (var c in candidates)
             {
-                // a little in from the edge of the covered floor, so the whole ring is indoors
                 if (CoveredArea(c.point) < MinIndoorArea || !WayOut(c.point, track, out why)) continue;
                 floor = Deepest(c.point, c.point.y);
                 ceiling = Physics.Raycast(floor + Vector3.up * 0.05f, Vector3.up, out RaycastHit ceil, 40f, ~0, IgnoreTriggers)
@@ -220,7 +196,6 @@ namespace Showrunner.Race.Editor
                    && c.distance >= MinHeadroom;
         }
 
-        /// <summary>Square metres of covered, standable floor joined to this point on the same storey (stops counting at 200).</summary>
         static int CoveredArea(Vector3 start)
         {
             var first = new Vector2Int(Mathf.RoundToInt(start.x), Mathf.RoundToInt(start.z));
@@ -244,10 +219,6 @@ namespace Showrunner.Race.Editor
             return count;
         }
 
-        /// <summary>
-        /// How big the checkpoint's ring can be (up to <paramref name="max"/>) before part of it is out under the sky,
-        /// where it could be taken from outside.
-        /// </summary>
         static float FitRadius(Vector3 p, float max)
         {
             for (float r = max; r > 1.5f; r -= 0.25f)
@@ -264,7 +235,6 @@ namespace Showrunner.Race.Editor
             return 1.5f;
         }
 
-        /// <summary>The covered spot on this storey, within 8 m, that's furthest in from the open sky.</summary>
         static Vector3 Deepest(Vector3 p, float y)
         {
             Vector3 best = p;
@@ -291,10 +261,6 @@ namespace Showrunner.Race.Editor
 
         static bool Sky(Vector3 p) => !Physics.Raycast(p + Vector3.up * 1.2f, Vector3.up, 60f, ~0, IgnoreTriggers);
 
-        /// <summary>
-        /// Walks the storey a metre at a time (over anything low enough to mantle) until it reaches open sky, so a
-        /// player outside can get in. Floors with no way out (a sealed room, a void) don't count.
-        /// </summary>
         static bool WayOut(Vector3 start, RaceTrack track, out string how)
         {
             how = null;
@@ -313,7 +279,6 @@ namespace Showrunner.Race.Editor
                     Vector2Int next = cell + s;
                     if (!seen.Add(next) || (next - origin).sqrMagnitude > 60 * 60) continue;
                     var p = new Vector3(next.x, y, next.y);
-                    // body room: from knee height up (sills, crates and rails can be mantled)
                     if (Physics.CheckCapsule(p + Vector3.up * 1.05f, p + Vector3.up * 1.75f, 0.3f, ~0, IgnoreTriggers)) continue;
                     if (InBarrier(p, track)) continue;
                     bool ground = Physics.Raycast(p + Vector3.up * 1.0f, Vector3.down, out RaycastHit g, 1.8f, ~0, IgnoreTriggers)
@@ -324,7 +289,7 @@ namespace Showrunner.Race.Editor
                         return true;
                     }
                     if (ground) open.Enqueue((next, g.point.y, 0));
-                    else if (air < 3) open.Enqueue((next, y, air + 1));    // past an edge, still under cover
+                    else if (air < 3) open.Enqueue((next, y, air + 1));
                 }
             }
             return false;
@@ -340,7 +305,6 @@ namespace Showrunner.Race.Editor
             return material;
         }
 
-        /// <summary>The roof height under every half metre of the open scene, and what it belongs to.</summary>
         [MenuItem("Tools/Race/Scan Roofs")]
         public static void ScanRoofs()
         {
@@ -383,7 +347,6 @@ namespace Showrunner.Race.Editor
             Debug.Log($"Race: scanned {nx}x{nz} spots over {names.Count} objects into {GridPath}");
         }
 
-        /// <summary>The building, bridge or plank a collider is part of.</summary>
         static string Owner(Transform t)
         {
             var path = new List<Transform>();

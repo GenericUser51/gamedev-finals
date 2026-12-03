@@ -8,11 +8,6 @@ using UnityEngine.UI;
 
 namespace Showrunner.UI
 {
-    /// <summary>
-    /// Stand-alone main menu for the MainMenu scene: an animated dusk skyline, a menu column (Play, Multiplayer,
-    /// Customize, Settings, Controls, Quit) and side panels, then loads the game scene. The choice is handed to the
-    /// game scene's <see cref="GameUI"/> through <see cref="MenuLaunch"/>.
-    /// </summary>
     [DisallowMultipleComponent]
     public class MainMenuUI : MonoBehaviour
     {
@@ -23,20 +18,12 @@ namespace Showrunner.UI
         const float PanelX = 700f;
         const float PanelWidth = 600f;
 
-        [Header("Scenes")]
-        [Tooltip("Scene loaded by Play / Host / Join.")]
         [SerializeField] string gameScene = "Rooftops";
 
-        [Header("Branding")]
         [SerializeField] string gameTitle = "ROOFTOPS";
         [SerializeField] string tagline = "Run the skyline. Don't look down.";
         [SerializeField] string footer = "GAMEDEV FINALS";
 
-        [Header("Backdrop")]
-        [SerializeField] int skylineSeed = 7;
-
-        [Header("Multiplayer")]
-        [Tooltip("Passed to the game scene so Host/Join work even if its GameUI has no rig assigned.")]
         [SerializeField] GameObject networkManagerRigPrefab;
 
 #if UNITY_EDITOR
@@ -61,11 +48,6 @@ namespace Showrunner.UI
 
         Text mainStatus;
         MultiplayerView multiplayer;
-
-        CharacterPreview preview;
-        Text colorNameText, color2NameText;
-        readonly List<Image> swatchFrames = new List<Image>();
-        readonly List<Image> swatch2Frames = new List<Image>();
 
         CanvasGroup loadingGroup;
         RectTransform loadingFill;
@@ -250,10 +232,6 @@ namespace Showrunner.UI
         {
             root = UIFactory.CreateCanvas("MainMenu_Canvas", transform, 10);
 
-            var backdropCanvas = UIFactory.Create("BackdropCanvas", root).Stretch();
-            backdropCanvas.gameObject.AddComponent<Canvas>();
-            SkylineBackdrop.Create(backdropCanvas, skylineSeed);
-
             var shade = UIFactory.Create("Shade", root);
             var shadeRaw = shade.gameObject.AddComponent<RawImage>();
             shadeRaw.texture = HorizontalFade();
@@ -341,93 +319,9 @@ namespace Showrunner.UI
         CanvasGroup BuildCustomizePanel()
         {
             var panel = SidePanel("CustomizePanel", "Customize", "Pick your runner's colours. Everyone sees them in multiplayer.");
-
-            var stage = UIFactory.MakeImage(panel, "Preview", UIFactory.FieldColor);
-            stage.Height(330f);
-            var raw = UIFactory.Create("Model", stage.transform).Stretch().gameObject.AddComponent<RawImage>();
-            raw.raycastTarget = false;
-            raw.color = new Color(1f, 1f, 1f, 0f);
-            preview = CharacterPreview.Create(raw, networkManagerRigPrefab != null ? networkManagerRigPrefab : MenuLaunch.NetworkRigPrefab, 512, 330);
-            if (!preview.HasModel)
-                UIFactory.MakeText(stage.transform, "PREVIEW UNAVAILABLE", UIFactory.SizeLabel, UIFactory.MutedText, TextAnchor.MiddleCenter, FontStyle.Bold)
-                    .rectTransform.Stretch();
-
-            UIFactory.Spacer(panel, 4f);
-            colorNameText = UIFactory.Label(panel, "", UIFactory.TextColor);
-            SwatchGrid(panel, "Swatches", swatchFrames, GameSettings.OriginalBody, OnPickColor);
-            color2NameText = UIFactory.Label(panel, "", UIFactory.TextColor);
-            SwatchGrid(panel, "Swatches2", swatch2Frames, GameSettings.OriginalAccent, OnPickColor2);
-
-            RefreshColorPicker();
+            CustomizeView.Create(panel, networkManagerRigPrefab != null ? networkManagerRigPrefab : MenuLaunch.NetworkRigPrefab);
             PanelFooter(panel);
             return panel.GetComponent<CanvasGroup>();
-        }
-
-        static void SwatchGrid(RectTransform panel, string name, List<Image> frames, Color original, System.Action<int> onPick)
-        {
-            var grid = UIFactory.Create(name, panel);
-            var layout = grid.gameObject.AddComponent<GridLayoutGroup>();
-            layout.cellSize = new Vector2(78f, 42f);
-            layout.spacing = new Vector2(8f, 8f);
-            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            layout.constraintCount = 6;
-            int count = GameSettings.PlayerColors.Length;
-            grid.Height(Mathf.Ceil(count / 6f) * 50f - 8f);
-
-            frames.Clear();
-            for (int i = 0; i < count; i++)
-            {
-                int index = i;
-                var frame = UIFactory.MakeImage(grid, "Swatch_" + GameSettings.PlayerColors[i].name, Color.clear, raycast: true);
-
-                var ring = UIFactory.MakeImage(frame.transform, "Focus", Color.white).rectTransform;
-                ring.Stretch();
-                var button = frame.gameObject.AddComponent<Button>();
-                button.targetGraphic = ring.GetComponent<Image>();
-                var c = button.colors;
-                c.normalColor = Color.clear;
-                c.highlightedColor = c.selectedColor = Color.white;
-                c.pressedColor = new Color(1f, 1f, 1f, 0.6f);
-                c.colorMultiplier = 1f;
-                c.fadeDuration = 0.06f;
-                button.colors = c;
-                button.onClick.AddListener(() => { Showrunner.Player.GameAudio.UiSelect(); onPick(index); });
-                frame.gameObject.AddComponent<HoverSelect>();
-
-                bool isOriginal = i == 0;
-                var inner = UIFactory.MakeImage(frame.transform, "Color", isOriginal ? original : GameSettings.PlayerColors[i].color).rectTransform;
-                inner.Stretch(4f);
-                if (isOriginal)
-                    UIFactory.MakeText(inner, "ORIG", UIFactory.SizeSmall, UIFactory.OnAccent, TextAnchor.MiddleCenter, FontStyle.Bold)
-                        .rectTransform.Stretch();
-                frames.Add(frame);
-            }
-        }
-
-        void OnPickColor(int index)
-        {
-            GameSettings.PlayerColorIndex = index;
-            GameSettings.Save();
-            RefreshColorPicker();
-        }
-
-        void OnPickColor2(int index)
-        {
-            GameSettings.PlayerColor2Index = index;
-            GameSettings.Save();
-            RefreshColorPicker();
-        }
-
-        void RefreshColorPicker()
-        {
-            int body = GameSettings.PlayerColorIndex, accents = GameSettings.PlayerColor2Index;
-            for (int i = 0; i < swatchFrames.Count; i++)
-                swatchFrames[i].color = i == body ? UIFactory.Accent : new Color(1f, 1f, 1f, 0.08f);
-            for (int i = 0; i < swatch2Frames.Count; i++)
-                swatch2Frames[i].color = i == accents ? UIFactory.Accent : new Color(1f, 1f, 1f, 0.08f);
-            if (colorNameText != null) colorNameText.text = "BODY   ·   " + GameSettings.PlayerColors[body].name;
-            if (color2NameText != null) color2NameText.text = "LIGHTS   ·   " + GameSettings.PlayerColors[accents].name;
-            if (preview != null) preview.SetColors(body, accents);
         }
 
         CanvasGroup BuildSettingsPanel()

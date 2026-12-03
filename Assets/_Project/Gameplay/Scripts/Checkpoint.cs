@@ -11,7 +11,6 @@ namespace Showrunner.Gameplay
         public static Vector3 CurrentPosition { get; private set; }
         public static Quaternion CurrentRotation { get; private set; }
 
-        /// <summary>Raised whenever the local player touches a checkpoint (UI hook).</summary>
         public static event System.Action<Checkpoint> Reached;
 
         public Vector3 SpawnPosition => transform.TransformPoint(spawnOffset);
@@ -35,7 +34,6 @@ namespace Showrunner.Gameplay
             Reached?.Invoke(this);
         }
 
-        /// <summary>Where the kill zone sends the player back to. Races set this at each of their checkpoints.</summary>
         public static void SetCurrent(Vector3 position, Quaternion rotation)
         {
             HasCurrent = true;

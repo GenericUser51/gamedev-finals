@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace Showrunner.Level.Editor
 {
-    /// <summary>
-    /// Tools > Level > Apply Rooftop Sky: puts the stylised city sky (Showrunner/RooftopSky) on the open scene, points
-    /// its sun at the scene's sun light, and sets a light distance fog in the horizon haze colour so the real
-    /// buildings fade into the painted skyline. Run it again after moving the sun.
-    /// </summary>
     public static class RooftopSkyTools
     {
         const string Folder = "Assets/_Project/Level/Sky";
@@ -41,7 +36,6 @@ namespace Showrunner.Level.Editor
             EditorUtility.SetDirty(mat);
 
             RenderSettings.skybox = mat;
-            // Fog in the far-skyline haze: barely there across the playable blocks, thick by the far plane.
             Color far = mat.GetColor("_SkylineFar"), haze = mat.GetColor("_HorizonColor");
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;

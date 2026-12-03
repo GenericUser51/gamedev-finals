@@ -3,7 +3,6 @@ using UnityEngine.UI;
 
 namespace Showrunner.UI
 {
-    /// <summary>Small frame-rate readout in the bottom-right corner (Settings → Show FPS). Lives across scene loads.</summary>
     public class FpsCounter : MonoBehaviour
     {
         static FpsCounter instance;

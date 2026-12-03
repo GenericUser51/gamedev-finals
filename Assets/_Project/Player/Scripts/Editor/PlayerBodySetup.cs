@@ -110,7 +110,7 @@ namespace Showrunner.Player.Editor
             BlendTree loco = NewTree(ac, "Locomotion");
             AddChild(loco, Clip("Idle_Loop"), 0f, 1f);
             AddChild(loco, Clip("Walk_Loop"), 2f, 1.1f);
-            AddChild(loco, Clip("Jog_Fwd_Loop"), walk, 1.25f * walk / 6f);   // faster as you are, so the feet don't slide
+            AddChild(loco, Clip("Jog_Fwd_Loop"), walk, 1.25f * walk / 6f);
             AddChild(loco, Clip("Sprint_Loop"), sprint, 1.3f * sprint / 9f);
             AnimatorState ground = AddState(sm, "Locomotion", loco, 0);
             UseMoveRate(ground);

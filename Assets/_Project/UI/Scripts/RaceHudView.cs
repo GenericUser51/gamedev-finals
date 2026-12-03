@@ -40,8 +40,6 @@ namespace Showrunner.UI
             return view;
         }
 
-        public bool PickerOpen => pickerOpen;
-
         void OnDisable() => pickerOpen = false;
 
         void OnDestroy()

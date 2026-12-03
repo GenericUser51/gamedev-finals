@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace Showrunner.UI
 {
-    /// <summary>Player settings shared by the main menu scene and the in-game UI (stored in PlayerPrefs).</summary>
     public static class GameSettings
     {
         public const string PrefSensitivity = "Showrunner.UI.Sensitivity";
@@ -20,7 +19,6 @@ namespace Showrunner.UI
 
         public const string PrefPlayerColor = "Showrunner.UI.PlayerColor";
 
-        /// <summary>Body colours offered in the main menu. Index 0 keeps the model's own colours.</summary>
         public static readonly (string name, Color color)[] PlayerColors =
         {
             ("ORIGINAL", Color.white),
@@ -42,7 +40,6 @@ namespace Showrunner.UI
             set => PlayerPrefs.SetInt(PrefPlayerColor, Mathf.Clamp(value, 0, PlayerColors.Length - 1));
         }
 
-        /// <summary>The chosen body colour for networking (alpha 0 = keep the model's own colours).</summary>
         public static Color32 PlayerColor32
         {
             get
@@ -57,21 +54,17 @@ namespace Showrunner.UI
 
         public const string PrefPlayerColor2 = "Showrunner.UI.PlayerColor2";
 
-        /// <summary>The robot's own colours, shown on the ORIGINAL swatches.</summary>
         public static readonly Color OriginalBody = new Color32(0xE6, 0xE2, 0xDA, 0xFF);
         public static readonly Color OriginalAccent = new Color32(0xF2, 0x6A, 0x1B, 0xFF);
 
-        /// <summary>Secondary colour (the robot's light-blue accents and lights), from the same list. 0 = original.</summary>
         public static int PlayerColor2Index
         {
             get => Mathf.Clamp(PlayerPrefs.GetInt(PrefPlayerColor2, 0), 0, PlayerColors.Length - 1);
             set => PlayerPrefs.SetInt(PrefPlayerColor2, Mathf.Clamp(value, 0, PlayerColors.Length - 1));
         }
 
-        /// <summary>A colour index as an optional colour (null = keep the model's own).</summary>
         public static Color? ColorAt(int index) => index <= 0 ? (Color?)null : PlayerColors[index].color;
 
-        /// <summary>The chosen secondary colour for networking (alpha 0 = keep the model's own).</summary>
         public static Color32 PlayerColor2_32
         {
             get
@@ -141,8 +134,6 @@ namespace Showrunner.UI
             Save();
         }
 
-        // ------------------------------------------------------------------ display, graphics and controls
-
         public const string PrefInvertY = "Showrunner.UI.InvertY";
         public const string PrefShowFps = "Showrunner.UI.ShowFps";
         public const string PrefVSync = "Showrunner.UI.VSync";
@@ -158,7 +149,6 @@ namespace Showrunner.UI
             ("FULLSCREEN", FullScreenMode.ExclusiveFullScreen),
         };
 
-        /// <summary>Frame-rate caps; 0 = unlimited. Only used while VSync is off.</summary>
         public static readonly int[] FpsLimits = { 30, 60, 120, 144, 240, 0 };
         const int DefaultFpsLimitIndex = 5;
         static int DefaultQuality => QualitySettings.names.Length - 1;
@@ -199,7 +189,6 @@ namespace Showrunner.UI
             set { PlayerPrefs.SetInt(PrefDisplayMode, Mathf.Clamp(value, 0, DisplayModes.Length - 1)); ApplyDisplay(); }
         }
 
-        /// <summary>The monitor's resolutions, largest last, without refresh-rate duplicates.</summary>
         public static Vector2Int[] Resolutions
         {
             get
@@ -216,7 +205,6 @@ namespace Showrunner.UI
             }
         }
 
-        /// <summary>Index into <see cref="Resolutions"/>; defaults to the largest (the desktop's).</summary>
         public static int ResolutionIndex
         {
             get
@@ -238,7 +226,7 @@ namespace Showrunner.UI
 
         public static void ApplyDisplay()
         {
-            if (Application.isEditor) return;   // the editor's Game view sizes itself
+            if (Application.isEditor) return;
             Vector2Int r = Resolutions[ResolutionIndex];
             Screen.SetResolution(r.x, r.y, DisplayModes[DisplayModeIndex].mode);
         }

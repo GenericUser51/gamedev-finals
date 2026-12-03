@@ -3,12 +3,6 @@ using UnityEngine;
 
 namespace Showrunner.Player
 {
-    public enum MovementStateId : byte { Ground, Air, Slide, WallRun, Mantle, Vault, Roll }
-
-    public enum JumpKind : byte { Ground, Coyote, Slide, Wall, Double }
-
-    public enum LandingKind : byte { Normal, Hard, Roll }
-
     [RequireComponent(typeof(CharacterController))]
     [RequireComponent(typeof(PlayerInputState))]
     [DefaultExecutionOrder(MovementOrder.Movement)]
@@ -74,8 +68,9 @@ namespace Showrunner.Player
         internal float LastCrouchPressTime { get; private set; } = float.NegativeInfinity;
         internal Vector3 Forward => MovementUtility.Flat(transform.forward).normalized;
         internal Vector3 Feet => MovementUtility.Feet(Controller);
+        float SpeedMemoryWindow => Mathf.Max(profile.inputForgiveness, 0.12f);
         internal float RecentHorizontalSpeed =>
-            SimTime - recentSpeedTime <= Mathf.Max(profile.inputForgiveness, 0.12f)
+            SimTime - recentSpeedTime <= SpeedMemoryWindow
                 ? Mathf.Max(HorizontalSpeed, recentSpeed)
                 : HorizontalSpeed;
 
@@ -170,8 +165,7 @@ namespace Showrunner.Player
             if (IsGrounded && IsSupportedState(State)) lastSupportedTime = SimTime;
 
             float speed = HorizontalSpeed;
-            float memoryWindow = Mathf.Max(profile.inputForgiveness, 0.12f);
-            if (speed >= recentSpeed || SimTime - recentSpeedTime > memoryWindow)
+            if (speed >= recentSpeed || SimTime - recentSpeedTime > SpeedMemoryWindow)
             {
                 recentSpeed = speed;
                 recentSpeedTime = SimTime;

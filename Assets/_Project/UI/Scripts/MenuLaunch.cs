@@ -6,10 +6,6 @@ namespace Showrunner.UI
 {
     public enum LaunchMode { None, SinglePlayer, Host, Client, Server }
 
-    /// <summary>
-    /// Hand-off between the MainMenu scene and the game scene: what the player chose in the menu,
-    /// and a status message to show when coming back (e.g. "Disconnected").
-    /// </summary>
     public static class MenuLaunch
     {
         public static LaunchMode Mode { get; set; }
@@ -17,10 +13,8 @@ namespace Showrunner.UI
         public static ushort Port { get; set; } = 7777;
         public static string ReturnMessage { get; set; }
 
-        /// <summary>NetworkManagerRig prefab handed over by the menu, used if the game scene's GameUI has none assigned.</summary>
         public static GameObject NetworkRigPrefab { get; set; }
 
-        /// <summary>True once the game was started from the MainMenu scene (so "Main Menu" should go back there).</summary>
         public static bool CameFromMenu { get; set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -39,7 +33,6 @@ namespace Showrunner.UI
         }
     }
 
-    /// <summary>Loads scenes by name. In the Editor it also works for scenes that aren't in Build Settings yet.</summary>
     public static class SceneLoader
     {
         public static bool InBuildSettings(string sceneName)

@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace Showrunner.UI.Editor
 {
-    /// <summary>
-    /// Puts MainMenu first and Rooftops second in Build Settings (once per project, automatically),
-    /// and adds menu items to redo that or open the menu scene.
-    /// </summary>
     [InitializeOnLoad]
     static class MainMenuSetup
     {

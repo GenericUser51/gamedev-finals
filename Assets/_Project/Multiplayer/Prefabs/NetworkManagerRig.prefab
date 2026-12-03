@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 5134378509871056569}
   - component: {fileID: 4561941980317189261}
   - component: {fileID: 6228360387754112767}
-  - component: {fileID: 4073761397714556952}
   m_Layer: 0
   m_Name: NetworkManagerRig
   m_TagString: Untagged
@@ -122,18 +121,3 @@ MonoBehaviour:
   m_EditorClassIdentifier: Showrunner.Multiplayer::Showrunner.Multiplayer.MultiplayerSpawnManager
   spawnPoints: []
   sharedSpawnSpacing: 1.6
---- !u!114 &4073761397714556952
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1829829452679995227}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 30bde1f172cfd934c8fda21b1b2a79f5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Showrunner.Multiplayer::Showrunner.Multiplayer.MultiplayerSessionUI
-  address: 127.0.0.1
-  port: 7777
-  toggleKey: 94

@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace Showrunner.Player.Editor
 {
-    /// <summary>
-    /// Tools > Audio > Build Game Audio: fills Resources/GameAudio from the Kenney Interface Sounds (CC0) in
-    /// Assets/_Project/Audio/Kenney, matching clips by file name. Run again after adding sounds.
-    /// </summary>
     public static class GameAudioBuilder
     {
         const string AssetPath = "Assets/_Project/Audio/Resources/GameAudio.asset";

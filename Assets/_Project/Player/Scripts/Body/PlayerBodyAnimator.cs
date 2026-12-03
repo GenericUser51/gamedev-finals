@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -9,22 +8,16 @@ namespace Showrunner.Player
     [DefaultExecutionOrder(MovementOrder.Body)]
     public class PlayerBodyAnimator : MonoBehaviour
     {
-        [Tooltip("Used instead of Model Prefab if it's in the project. The robot can't be shared in the repo, so it may not be.")]
         [SerializeField] GameObject preferredModel;
         [SerializeField] GameObject modelPrefab;
         [SerializeField] RuntimeAnimatorController controller;
         [SerializeField] float eyesBelowCamera = 0.05f;
         [SerializeField] bool hidePlaceholderCapsule = true;
 
-        [Header("First person")]
-        [Tooltip("Shows your own body, without its head, in place of the first-person arms. Others always see all of it.")]
         [SerializeField] bool showBodyInFirstPerson = true;
-        [Tooltip("How far behind the camera the neck sits, so you don't see inside the body.")]
         [SerializeField] float neckBehindCamera = 0.22f;
-        [Tooltip("The furthest the body may move to keep the neck there.")]
         [SerializeField] float maxBodyShift = 0.6f;
         [SerializeField] float maxWallRunShift = 1.5f;
-        [Tooltip("Anything closer to the camera than this is cut away, so keep it small or your shoulders get holes in them.")]
         [SerializeField] float bodyNearClip = 0.03f;
 
         [SerializeField] float maxStrafeTurn = 60f;
@@ -60,32 +53,6 @@ namespace Showrunner.Player
         static readonly int ProgressId = Animator.StringToHash("Progress");
         static readonly int CrouchedId = Animator.StringToHash("Crouched");
 
-        sealed class Hand
-        {
-            public Transform Wrist;
-            public Quaternion WristOffset;
-            public readonly List<(Transform bone, Quaternion rest, Vector3 axis, float amount)> Knuckles =
-                new List<(Transform, Quaternion, Vector3, float)>();
-        }
-
-        static readonly HumanBodyBones[][] LeftFingers =
-        {
-            new[] { HumanBodyBones.LeftThumbProximal, HumanBodyBones.LeftThumbIntermediate, HumanBodyBones.LeftThumbDistal },
-            new[] { HumanBodyBones.LeftIndexProximal, HumanBodyBones.LeftIndexIntermediate, HumanBodyBones.LeftIndexDistal },
-            new[] { HumanBodyBones.LeftMiddleProximal, HumanBodyBones.LeftMiddleIntermediate, HumanBodyBones.LeftMiddleDistal },
-            new[] { HumanBodyBones.LeftRingProximal, HumanBodyBones.LeftRingIntermediate, HumanBodyBones.LeftRingDistal },
-            new[] { HumanBodyBones.LeftLittleProximal, HumanBodyBones.LeftLittleIntermediate, HumanBodyBones.LeftLittleDistal },
-        };
-        static readonly HumanBodyBones[][] RightFingers =
-        {
-            new[] { HumanBodyBones.RightThumbProximal, HumanBodyBones.RightThumbIntermediate, HumanBodyBones.RightThumbDistal },
-            new[] { HumanBodyBones.RightIndexProximal, HumanBodyBones.RightIndexIntermediate, HumanBodyBones.RightIndexDistal },
-            new[] { HumanBodyBones.RightMiddleProximal, HumanBodyBones.RightMiddleIntermediate, HumanBodyBones.RightMiddleDistal },
-            new[] { HumanBodyBones.RightRingProximal, HumanBodyBones.RightRingIntermediate, HumanBodyBones.RightRingDistal },
-            new[] { HumanBodyBones.RightLittleProximal, HumanBodyBones.RightLittleIntermediate, HumanBodyBones.RightLittleDistal },
-        };
-
-        /// <summary>The model this player spawns (used by the main menu's character preview).</summary>
         public GameObject ModelPrefab => preferredModel != null ? preferredModel : modelPrefab;
         public RuntimeAnimatorController AnimatorController => controller;
 
@@ -99,9 +66,9 @@ namespace Showrunner.Player
         PlayerArms arms;
         CinemachineVirtualCameraBase followCamera;
         Transform body, head;
-        Animator anim, shadowAnim;   // in first person the shadow has its own model, as it needs the head
-        Hand[] hands, shadowHands;
-        Renderer[] ownRenderers;     // the body you see in first person, or null if it isn't shown
+        Animator anim, shadowAnim;
+        HandPose[] hands, shadowHands;
+        Renderer[] ownRenderers;
         Vector3 shift;
         float feetHeight, sink;
         bool bodySpawned;
@@ -162,7 +129,7 @@ namespace Showrunner.Player
 
         void SpawnBody()
         {
-            GameObject prefab = preferredModel != null ? preferredModel : modelPrefab;
+            GameObject prefab = ModelPrefab;
             if (bodySpawned || prefab == null || controller == null) return;
             bodySpawned = true;
 
@@ -175,12 +142,12 @@ namespace Showrunner.Player
             anim = SpawnModel(prefab, "Model", IsRemoteProxy ? ShadowCastingMode.On
                 : showOwn ? ShadowCastingMode.Off : ShadowCastingMode.ShadowsOnly);
             head = anim.GetBoneTransform(HumanBodyBones.Head);
-            hands = SetUpHands(anim);
+            hands = HandPose.Build(anim);
             if (showOwn && head != null)
             {
                 ownRenderers = anim.GetComponentsInChildren<Renderer>(true);
                 shadowAnim = SpawnModel(prefab, "ShadowModel", ShadowCastingMode.ShadowsOnly);
-                shadowHands = SetUpHands(shadowAnim);
+                shadowHands = HandPose.Build(shadowAnim);
             }
             FitToEyeHeight(feetY);
 
@@ -325,33 +292,29 @@ namespace Showrunner.Player
             if (ownRenderers != null) PlaceOwnBody();
         }
 
-        void PoseHands(Hand[] set)
+        void PoseHands(HandPose[] set)
         {
             if (set == null) return;
             for (int s = 0; s < set.Length; s++)
             {
                 float grip = HandWeight(s == 0 ? -1f : 1f);
-                PoseHand(set[s], Mathf.Lerp(relaxedCurl, gripCurl, grip), grip, -state.AnchorNormal, gripTilt);
+                set[s]?.Apply(Mathf.Lerp(relaxedCurl, gripCurl, grip), grip, -state.AnchorNormal, gripTilt);
             }
         }
 
-        // Lines the body up with the camera, once the camera has moved.
         void PlaceOwnBody()
         {
             Transform cameraRoot = view != null ? view.CameraRoot : null;
             if (cameraRoot == null) return;
 
-            // The camera turns right over in a roll, so it would look through the body: show the plain arms instead.
             bool show = state.State != MovementStateId.Roll;
             foreach (Renderer r in ownRenderers)
                 if (r != null) r.forceRenderingOff = !show;
             if (arms != null) arms.Hidden = show;
             if (CameraUtility.TryResolve(ref followCamera)) CameraUtility.SetNearClip(followCamera, bodyNearClip);
 
-            // The camera is where the head would be. The shadow's model keeps its head.
             head.localScale = Vector3.one * 0.0001f;
 
-            // Keep the neck just behind the camera. On a wall the feet swing out to it, so the body has further to move.
             Vector3 forward = MovementUtility.Flat(transform.forward).normalized;
             Vector3 offset = MovementUtility.Flat(cameraRoot.position - forward * neckBehindCamera - head.position);
             float limit = state.State == MovementStateId.WallRun ? Mathf.Max(maxBodyShift, maxWallRunShift) : maxBodyShift;
@@ -359,14 +322,12 @@ namespace Showrunner.Player
             shift.y = 0f;
             body.localPosition = new Vector3(shift.x, feetHeight, shift.z);
 
-            // When the camera dips lower than the pose does, lower the body too, or the camera ends up inside the chest.
             sink = Mathf.Max(0f, head.position.y - cameraRoot.position.y);
             body.position += Vector3.down * sink;
         }
 
         public void ApplyIK(Animator a)
         {
-            // Bending your own body towards what you're looking at would push its chest into the camera.
             if (a == anim && ownRenderers != null) a.SetLookAtWeight(0f);
             else ApplyLook(a);
             ApplyHand(a, AvatarIKGoal.LeftHand, -1f);
@@ -422,7 +383,7 @@ namespace Showrunner.Player
             bool planted = state.State == MovementStateId.Ground;
             float speed = MovementUtility.Flat(state.Velocity).magnitude;
             float weight = footPlacement && planted ? 1f - Mathf.Clamp01(speed / footPlacementMaxSpeed) : 0f;
-            float floor = body.position.y + sink;   // where the feet stand, even if the body has been lowered
+            float floor = body.position.y + sink;
             float lowest = 0f;
             PlaceFoot(a, AvatarIKGoal.LeftFoot, weight, floor, ref lowest);
             PlaceFoot(a, AvatarIKGoal.RightFoot, weight, floor, ref lowest);
@@ -446,56 +407,6 @@ namespace Showrunner.Player
             lowest = Mathf.Min(lowest, offset);
             a.SetIKPosition(goal, new Vector3(foot.x, hit.point.y + lift, foot.z));
             a.SetIKRotation(goal, Quaternion.FromToRotation(Vector3.up, hit.normal) * a.GetIKRotation(goal));
-        }
-
-        static Hand[] SetUpHands(Animator a)
-        {
-            Transform root = a.transform;
-            var result = new Hand[2];
-            for (int s = 0; s < 2; s++)
-            {
-                Transform wrist = a.GetBoneTransform(s == 0 ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
-                if (wrist == null) continue;
-                Transform middle = a.GetBoneTransform(s == 0 ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
-                Vector3 fingers = middle != null ? (middle.position - wrist.position).normalized
-                                                 : (wrist.position - wrist.parent.position).normalized;
-                Vector3 back = Vector3.ProjectOnPlane(root.up, fingers).normalized;
-                var hand = new Hand
-                {
-                    Wrist = wrist,
-                    WristOffset = Quaternion.Inverse(Quaternion.LookRotation(fingers, back)) * wrist.rotation,
-                };
-                foreach (HumanBodyBones[] chain in s == 0 ? LeftFingers : RightFingers)
-                {
-                    bool thumb = chain[0] == HumanBodyBones.LeftThumbProximal || chain[0] == HumanBodyBones.RightThumbProximal;
-                    for (int i = 0; i < chain.Length; i++)
-                    {
-                        Transform bone = a.GetBoneTransform(chain[i]);
-                        if (bone == null) continue;
-                        Transform next = i + 1 < chain.Length ? a.GetBoneTransform(chain[i + 1]) : null;
-                        Vector3 dir = next != null ? next.position - bone.position
-                                    : bone.parent != null ? bone.position - bone.parent.position : fingers;
-                        Vector3 axis = Vector3.Cross(dir.normalized, -back);
-                        if (axis.sqrMagnitude < 1e-6f) continue;
-                        hand.Knuckles.Add((bone, bone.localRotation, Quaternion.Inverse(bone.rotation) * axis.normalized, thumb ? 0.45f : 1f));
-                    }
-                }
-                result[s] = hand;
-            }
-            return result;
-        }
-
-        static void PoseHand(Hand hand, float curl, float weight, Vector3 into, float gripTilt)
-        {
-            if (hand == null) return;
-            foreach (var k in hand.Knuckles)
-                k.bone.localRotation = k.rest * Quaternion.AngleAxis(curl * k.amount, k.axis);
-            if (weight <= 0f || into.sqrMagnitude < 0.01f) return;
-            float tilt = gripTilt * Mathf.Deg2Rad;
-            Vector3 fingers = into * Mathf.Cos(tilt) + Vector3.up * Mathf.Sin(tilt);
-            Vector3 back = Vector3.ProjectOnPlane(Vector3.up, fingers).normalized;
-            Quaternion target = Quaternion.LookRotation(fingers, back) * hand.WristOffset;
-            hand.Wrist.rotation = Quaternion.Slerp(hand.Wrist.rotation, target, weight);
         }
     }
 }

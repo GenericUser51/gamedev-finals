@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace Showrunner.Player
 {
-    /// <summary>
-    /// Ambient rooftop sound, generated at start-up: gusting wind over a low, distant city rumble, as a seamless
-    /// 16-second loop. The wind gets a little louder the higher the camera is. Lives across scene loads.
-    /// </summary>
     public class AmbientCity : MonoBehaviour
     {
         const int Rate = 22050;
@@ -50,20 +46,18 @@ namespace Showrunner.Player
             for (int i = 0; i < total; i++)
             {
                 float white = (float)(rng.NextDouble() * 2.0 - 1.0);
-                brown = brown * 0.995f + white * 0.05f;                 // soft, low-heavy noise
-                wind += (white - wind) * 0.06f;                          // band around a few hundred Hz
+                brown = brown * 0.995f + white * 0.05f;
+                wind += (white - wind) * 0.06f;
                 wind2 += (wind - wind2) * 0.12f;
-                rumble += (brown - rumble) * 0.01f;                      // very low city rumble
+                rumble += (brown - rumble) * 0.01f;
                 rumble2 += (rumble - rumble2) * 0.02f;
 
                 float t = (float)i / Rate;
-                // Gusts: sines whose periods divide the loop, so the swell lines up at the seam.
                 float gust = 0.55f + 0.25f * Mathf.Sin(2f * Mathf.PI * t * 1f / Seconds)
                                    + 0.15f * Mathf.Sin(2f * Mathf.PI * t * 3f / Seconds + 1.3f)
                                    + 0.08f * Mathf.Sin(2f * Mathf.PI * t * 7f / Seconds + 0.4f);
                 raw[i] = wind2 * 1.6f * gust + rumble2 * 2.2f + brown * 0.08f;
             }
-            // Crossfade the extra tail into the start so the loop has no click.
             var data = new float[length];
             float peak = 0f;
             for (int i = 0; i < length; i++)

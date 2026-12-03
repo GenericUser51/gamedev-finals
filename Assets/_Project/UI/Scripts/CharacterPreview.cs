@@ -5,10 +5,6 @@ using UnityEngine.UI;
 
 namespace Showrunner.UI
 {
-    /// <summary>
-    /// Turntable preview of the player model for the main menu's Customize panel. Renders the model (placed far
-    /// below the menu) into a RenderTexture shown on a RawImage. Only renders while the RawImage is visible.
-    /// </summary>
     public class CharacterPreview : MonoBehaviour
     {
         const float SpinSpeed = 28f;
@@ -22,7 +18,6 @@ namespace Showrunner.UI
 
         public bool HasModel => model != null;
 
-        /// <summary>Builds the preview. Returns false if no player model could be found (e.g. no network rig).</summary>
         public static CharacterPreview Create(RawImage target, GameObject networkRigPrefab, int width, int height)
         {
             var preview = target.gameObject.AddComponent<CharacterPreview>();
@@ -31,7 +26,6 @@ namespace Showrunner.UI
             return preview;
         }
 
-        /// <summary>Body and secondary colour indices into <see cref="GameSettings.PlayerColors"/> (0 = original).</summary>
         public void SetColors(int body, int accents)
         {
             if (tint == null) return;
@@ -68,7 +62,6 @@ namespace Showrunner.UI
             }
             tint = go.AddComponent<PlayerTint>();
 
-            // Frame the model.
             Bounds bounds = new Bounds(model.position, Vector3.one);
             bool first = true;
             foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
@@ -85,7 +78,7 @@ namespace Showrunner.UI
             cam.fieldOfView = 26f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.1f, 0.085f, 0.08f, 1f);
-            cam.cullingMask = ~(1 << 5); // everything but UI
+            cam.cullingMask = ~(1 << 5);
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 50f;
             float distance = modelHeight * 0.62f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);

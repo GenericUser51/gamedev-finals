@@ -195,7 +195,6 @@ GameObject:
   - component: {fileID: 3524885856394777249}
   - component: {fileID: 3740845711426178261}
   - component: {fileID: 555057806219465046}
-  - component: {fileID: 3910897220219484429}
   m_Layer: 8
   m_Name: Player
   m_TagString: Player
@@ -437,6 +436,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Showrunner.Player::Showrunner.Player.PlayerLook
   mouseSensitivity: 1
   stickSensitivity: 1
+  stickResponseExponent: 1.6
+  stickFullTilt: 300
   invertY: 0
   maxLookUp: 89
   maxLookDown: 89
@@ -482,6 +483,9 @@ MonoBehaviour:
   springDamping: 0.45
   mantleLift: 0.06
   rollFlip: 1
+  stepSmoothRate: 14
+  maxStepSmooth: 0.6
+  slopeAllowance: 1.2
 --- !u!114 &3740845711426178261
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -523,21 +527,3 @@ MonoBehaviour:
   sprintSwing: 0.18
   mantleRelease: 0.75
   vaultRelease: 0.6
---- !u!114 &3910897220219484429
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8616685848737228372}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a813569a12b74884e8f00362e56df972, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Showrunner.Player::Showrunner.Player.PlayerSpeedLines
-  material: {fileID: 2100000, guid: ad8494cdf91d4524b96d2be83c0cf467, type: 2}
-  maxRate: 80
-  innerRadius: 1.4
-  outerRadius: 3.2
-  distance: 12
-  maxAlpha: 0.28

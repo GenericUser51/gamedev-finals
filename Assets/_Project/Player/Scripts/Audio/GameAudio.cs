@@ -2,26 +2,18 @@ using UnityEngine;
 
 namespace Showrunner.Player
 {
-    /// <summary>
-    /// The game's UI and race sounds (Kenney "Interface Sounds", CC0) in one asset, Resources/GameAudio, filled by
-    /// Tools > Audio > Build Game Audio. Plays them as 2D one-shots, and runs the ambient rooftop wind and city hum,
-    /// which is generated in code at start-up (no file needed). There are no movement sounds.
-    /// </summary>
     public class GameAudio : ScriptableObject
     {
-        [Header("Interface")]
         public AudioClip[] uiHover;
         public AudioClip[] uiClick;
         public AudioClip[] uiToggle;
         public AudioClip[] uiSelect;
 
-        [Header("Race")]
         public AudioClip[] checkpoint;
         public AudioClip[] finish;
         public AudioClip[] countdownTick;
         public AudioClip[] countdownGo;
 
-        [Header("Ambience")]
         [Range(0f, 1f)] public float ambienceVolume = 0.35f;
 
         static GameAudio instance;
@@ -48,7 +40,6 @@ namespace Showrunner.Player
         public static AudioClip Pick(AudioClip[] set) =>
             set == null || set.Length == 0 ? null : set[Random.Range(0, set.Length)];
 
-        /// <summary>Plays a random clip from a set, not positioned (UI, race cues).</summary>
         public static void Play2D(AudioClip[] set, float volume = 1f, float pitch = 1f)
         {
             AudioClip clip = Pick(set);

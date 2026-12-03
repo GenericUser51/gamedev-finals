@@ -6,19 +6,6 @@ using UnityEngine;
 
 namespace Showrunner.Player.Editor
 {
-    /// <summary>
-    /// Builds the team's orange robot body from the free "Robot Humanoid low_poly" pack by Quad.Vertex
-    /// (https://assetstore.unity.com/packages/3d/characters/robots/robot-humanoid-low-poly-281743).
-    ///
-    /// The pack's licence doesn't let its files go in this public repo, so each person adds it to their own Asset Store
-    /// account and imports it (it lands in Assets/Quad.Vertex). The first time the editor opens with the pack imported,
-    /// this builds Assets/Quad.Vertex/Generated/RobotBody.prefab from it: each robot part is skinned onto the Quaternius
-    /// mannequin's skeleton (fitted to the robot's proportions) so the player's animations drive it, and RobotColors
-    /// paints it. The prefab always gets the same GUID and root ID, which is what Player and NetworkPlayer's
-    /// Preferred Model point at, so it simply appears; without the pack they fall back to the mannequin.
-    ///
-    /// Menu: Tools → Player → Build Robot Body (rebuilds it). Nothing under Assets/Quad.Vertex is committed.
-    /// </summary>
     public static class RobotBodyBuilder
     {
         const string RobotPrefab = "Assets/Quad.Vertex/Prefab/Robot_green.prefab";
@@ -26,9 +13,8 @@ namespace Showrunner.Player.Editor
         const string OutFolder = RobotColors.GeneratedFolder;
         const string OutPrefab = OutFolder + "/RobotBody.prefab";
         const string OutMeshes = OutFolder + "/RobotBody_Meshes.asset";
-        const float RobotYaw = 0f;   // both face +z (its left_arm is on the mannequin's left)
+        const float RobotYaw = 0f;
 
-        // What the player prefabs' Preferred Model refers to. Keep these fixed.
         const string PrefabGuid = "a1c9ca24a78bf5949946daf28afbfd6e";
         const long RootId = 376238265836212180;
 
@@ -36,7 +22,7 @@ namespace Showrunner.Player.Editor
         public static void Run()
         {
             Build();
-            RobotColors.ApplyIfPresent();   // rebuilt materials start from the original palette; repaint them
+            RobotColors.ApplyIfPresent();
             Pin();
             Debug.Log("RobotBody: built " + OutPrefab + " from the Quad.Vertex pack");
         }
@@ -44,7 +30,6 @@ namespace Showrunner.Player.Editor
         public static bool PackImported => AssetDatabase.LoadAssetAtPath<GameObject>(RobotPrefab) != null;
         public static bool Built => AssetDatabase.LoadAssetAtPath<GameObject>(OutPrefab) != null;
 
-        /// <summary>Gives the built prefab the GUID and root ID the player prefabs already point at.</summary>
         static void Pin()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OutPrefab);
@@ -93,12 +78,10 @@ namespace Showrunner.Player.Editor
             var anim = root.GetComponent<Animator>();
             Transform B(HumanBodyBones b) => anim.GetBoneTransform(b);
 
-            // The mannequin's own mesh goes; its skeleton stays.
             Bounds mannequinBounds = WorldBounds(root.GetComponentsInChildren<Renderer>());
             foreach (SkinnedMeshRenderer s in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 Object.DestroyImmediate(s.gameObject);
 
-            // The robot, facing +z, scaled to the mannequin's height, feet on the ground, centred on it.
             GameObject robot = Object.Instantiate(robotAsset);
             robot.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, RobotYaw, 0f));
             Bounds rb = WorldBounds(robot.GetComponentsInChildren<Renderer>());
@@ -108,7 +91,6 @@ namespace Showrunner.Player.Editor
                                                     mannequinBounds.center.z - rb.center.z);
             float midX = mannequinBounds.center.x;
 
-            // Gather each robot part's vertices in world space.
             var parts = new List<(MeshFilter filter, MeshRenderer renderer, Vector3[] verts)>();
             foreach (MeshFilter mf in robot.GetComponentsInChildren<MeshFilter>(true))
             {
@@ -125,9 +107,6 @@ namespace Showrunner.Player.Editor
             var meshStore = new Mesh { name = "RobotBody_Meshes" };
             AssetDatabase.CreateAsset(meshStore, OutMeshes);
 
-            // Both are in a T-pose, but the robot's shoulders are higher, its arms far longer and its legs a different
-            // length. Each joint is moved onto the robot's, and a new humanoid avatar is built from that skeleton, so
-            // animations retarget to the robot's proportions and every part turns about its own joint.
             float leftSign = Mathf.Sign(B(HumanBodyBones.LeftUpperArm).position.x - midX);
             FitSkeleton(parts, B, midX, leftSign);
             HumanDescription description = anim.avatar.humanDescription;
@@ -139,19 +118,17 @@ namespace Showrunner.Player.Editor
             if (!avatar.isValid || !avatar.isHuman) throw new System.Exception("RobotBody: fitted avatar is not a valid humanoid");
             avatar.name = "RobotBodyAvatar";
             AssetDatabase.AddObjectToAsset(avatar, meshStore);
-            // Assigning an avatar puts the bones back in the old avatar's rest pose, so keep the fitted one and restore it.
             var fitted = new List<(Transform t, Vector3 p, Quaternion r, Vector3 s)>();
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) fitted.Add((t, t.localPosition, t.localRotation, t.localScale));
             anim.avatar = avatar;
             foreach (var (t, p, r, s) in fitted) { t.localPosition = p; t.localRotation = r; t.localScale = s; }
             var materials = new Dictionary<Material, Material>();
 
-            // Bone segments each region may bind to.
             Segment Seg(HumanBodyBones from, HumanBodyBones to, float tipLength = 0.1f)
             {
                 Transform a = B(from), b = to == HumanBodyBones.LastBone ? null : B(to);
-                if (a == null) return default;   // optional bone the rig doesn't have
-                if (b == null) // e.g. no toe or upper chest bone: a short stub along the parent's direction
+                if (a == null) return default;
+                if (b == null)
                 {
                     Vector3 dir = a.parent != null ? (a.position - a.parent.position).normalized : Vector3.up;
                     return new Segment { Bone = a, A = a.position, B = a.position + dir * tipLength };
@@ -174,7 +151,6 @@ namespace Showrunner.Player.Editor
                     Seg(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm, left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand),
                     Seg(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand, left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal),
                 };
-                // Fingers, so the robot's hands can relax and grip: proximal → intermediate → distal → tip.
                 int first = (int)(left ? HumanBodyBones.LeftThumbProximal : HumanBodyBones.RightThumbProximal);
                 for (int f = 0; f < 5; f++)
                 {
@@ -195,7 +171,6 @@ namespace Showrunner.Player.Editor
             all.AddRange(Arm(true)); all.AddRange(Arm(false)); all.AddRange(Leg(true)); all.AddRange(Leg(false));
             all.Add(Seg(HumanBodyBones.Head, HumanBodyBones.LastBone, 0.2f));
 
-            // One skinned mesh per robot part, rigidly weighted (each vertex follows exactly one bone).
             var bones = new List<Transform>();
             foreach (Segment s in all) if (s.Bone != null && !bones.Contains(s.Bone)) bones.Add(s.Bone);
 
@@ -206,7 +181,7 @@ namespace Showrunner.Player.Editor
                 if (n.Contains("head"))
                     Fill(boneOf, bones.IndexOf(B(HumanBodyBones.Head)));
                 else if (n.Contains("armor") || n.Contains("armour"))
-                    Fill(boneOf, bones.IndexOf(Nearest(all, Centroid(p.verts)).Bone));   // keep each plate in one piece
+                    Fill(boneOf, bones.IndexOf(Nearest(all, Centroid(p.verts)).Bone));
                 else
                 {
                     bool isArm = n.Contains("arm");
@@ -241,7 +216,6 @@ namespace Showrunner.Player.Editor
             return result;
         }
 
-        // Copies a part's mesh into the new renderer's space and gives every vertex a single bone.
         static Mesh SkinnedCopy(Mesh src, Transform from, Transform to, int[] boneOf)
         {
             Matrix4x4 m = to.worldToLocalMatrix * from.localToWorldMatrix;
@@ -264,8 +238,6 @@ namespace Showrunner.Player.Editor
             return mesh;
         }
 
-        // Moves the mannequin's joints onto the robot's (both in a T-pose). Joints are placed parent first; moving one
-        // leaves its children where they are, except hands, feet and the head, whose fingers, toes and end bones go along.
         static void FitSkeleton(List<(MeshFilter filter, MeshRenderer renderer, Vector3[] verts)> parts,
                                 System.Func<HumanBodyBones, Transform> B, float midX, float leftSign)
         {
@@ -274,7 +246,6 @@ namespace Showrunner.Player.Editor
                 foreach (var p in parts) if (p.filter.name.ToLowerInvariant() == name) return p.verts;
                 return null;
             }
-            // The mannequin's own joint heights, for its knee/ankle and spine proportions.
             float Y(HumanBodyBones b) => B(b) != null ? B(b).position.y : 0f;
             float mHips = Y(HumanBodyBones.Hips), mUpperLeg = Y(HumanBodyBones.LeftUpperLeg),
                   mKnee = Y(HumanBodyBones.LeftLowerLeg), mFoot = Y(HumanBodyBones.LeftFoot), mNeck = Y(HumanBodyBones.Neck);
@@ -289,7 +260,6 @@ namespace Showrunner.Player.Editor
                 foreach (var (c, p) in kids) c.position = p;
             }
 
-            // Legs: one mesh, split down the middle. Hip joint just under its top; knee and ankle at the mannequin's ratios.
             Vector3[] legs = Part("legs");
             float hipY = mUpperLeg, legZ = 0f;
             if (legs != null)
@@ -309,13 +279,11 @@ namespace Showrunner.Player.Editor
                 }
             }
 
-            // Spine: hips just above the hip joints, neck just under the head, the rest spaced as on the mannequin.
             Vector3[] head = Part("head");
             float headBottom = float.MaxValue; Vector3 headCentre = Vector3.zero;
             if (head != null) { foreach (Vector3 v in head) headBottom = Mathf.Min(headBottom, v.y); headCentre = Centroid(head); }
             float hipsY = hipY + (mHips - mUpperLeg);
             float neckY = head != null ? headBottom - 0.04f : mNeck;
-            // Hips is the skeleton's top bone: move it without its children (placed next).
             Place(HumanBodyBones.Hips, new Vector3(midX, hipsY, legZ));
             foreach (HumanBodyBones b in new[] { HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest })
             {
@@ -328,7 +296,6 @@ namespace Showrunner.Player.Editor
             if (neck != null) Place(HumanBodyBones.Neck, new Vector3(midX, neckY, neck.position.z));
             if (head != null) Place(HumanBodyBones.Head, new Vector3(midX, headBottom + 0.01f, headCentre.z), true);
 
-            // Arms: straight out in the T-pose. Shoulder at the inner end; elbow and wrist part way along.
             foreach (var p in parts)
             {
                 string n = p.filter.name.ToLowerInvariant();
@@ -346,22 +313,20 @@ namespace Showrunner.Player.Editor
                 Place(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm, shoulder + along * (length * 0.44f));
                 Place(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand, shoulder + along * (length * 0.8f), true);
 
-                // Stretch the finger bones out to the robot's (much bigger) hand, so its fingers bend at their own knuckles.
                 Transform wrist = B(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
                 Transform tipBone = B(left ? HumanBodyBones.LeftMiddleDistal : HumanBodyBones.RightMiddleDistal);
                 if (wrist != null && tipBone != null)
                 {
-                    float mannequinHand = Vector3.Distance(wrist.position, tipBone.position) * 1.3f;   // + the last finger bone
+                    float mannequinHand = Vector3.Distance(wrist.position, tipBone.position) * 1.3f;
                     float k = length * 0.2f / Mathf.Max(0.01f, mannequinHand);
                     var below = new List<(Transform bone, Vector3 to)>();
                     foreach (Transform t in wrist.GetComponentsInChildren<Transform>(true))
                         if (t != wrist) below.Add((t, wrist.position + (t.position - wrist.position) * k));
-                    foreach (var (bone, to) in below) bone.position = to;   // parents come first, so children land right
+                    foreach (var (bone, to) in below) bone.position = to;
                 }
             }
         }
 
-        // A URP Lit copy of a built-in Standard material (this project renders with URP), saved beside the robot body.
         static Material UrpCopy(Material source, Dictionary<Material, Material> cache)
         {
             if (source == null) return null;
@@ -417,7 +382,6 @@ namespace Showrunner.Player.Editor
         }
     }
 
-    /// <summary>Builds the robot body the first time the editor opens with the Quad.Vertex pack imported.</summary>
     [InitializeOnLoad]
     static class RobotBodyAutoSetup
     {

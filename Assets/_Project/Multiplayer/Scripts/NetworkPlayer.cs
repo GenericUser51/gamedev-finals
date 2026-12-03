@@ -12,8 +12,8 @@ namespace Showrunner.Multiplayer
     public class NetworkPlayer : NetworkBehaviour
     {
         public static NetworkPlayer LocalPlayer { get; private set; }
+        public static bool IsMenuOpen { get; set; }
 
-        /// <summary>Every spawned player (local and remote). Used for race placement.</summary>
         public static readonly List<NetworkPlayer> All = new List<NetworkPlayer>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -21,7 +21,6 @@ namespace Showrunner.Multiplayer
 
         [SerializeField] string localPlayerTag = "Player";
 
-        // ---- Race progress, written by the owner and readable by everyone (see Showrunner.UI.RaceStandings).
         readonly NetworkVariable<int> raceCheckpoint = new NetworkVariable<int>(-1,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<float> raceDistance = new NetworkVariable<float>(0f,
@@ -29,17 +28,12 @@ namespace Showrunner.Multiplayer
         readonly NetworkVariable<float> raceFinishTime = new NetworkVariable<float>(-1f,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
-        /// <summary>Furthest checkpoint index reached (-1 = none).</summary>
         public int RaceCheckpoint => raceCheckpoint.Value;
-        /// <summary>Distance (m) to the next checkpoint.</summary>
         public float RaceDistance => raceDistance.Value;
-        /// <summary>Finish time in seconds, or -1 if not finished.</summary>
         public float RaceFinishTime => raceFinishTime.Value;
         public bool RaceFinished => raceFinishTime.Value >= 0f;
-        // ---- Player name, set by the owner on spawn from LocalName (entered in the Multiplayer menu).
-        public const int MaxNameLength = 14; // fits FixedString32Bytes even with 2-byte characters
+        public const int MaxNameLength = 14;
 
-        /// <summary>Name the local player will use; set by the UI before hosting/joining.</summary>
         public static string LocalName { get; set; } = "";
 
         readonly NetworkVariable<Unity.Collections.FixedString32Bytes> playerName =
@@ -55,14 +49,11 @@ namespace Showrunner.Multiplayer
             }
         }
 
-        // ---- Body colour, set by the owner on spawn from LocalColor (picked in the main menu). Alpha 0 = model's own colours.
-        /// <summary>Colour the local player will use; set by the UI before hosting/joining.</summary>
         public static Color32 LocalColor { get; set; } = new Color32(0, 0, 0, 0);
 
         readonly NetworkVariable<Color32> playerColor = new NetworkVariable<Color32>(new Color32(0, 0, 0, 0),
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
-        /// <summary>Secondary colour (accents and lights); set by the UI before hosting/joining. Alpha 0 = model's own.</summary>
         public static Color32 LocalAccentColor { get; set; } = new Color32(0, 0, 0, 0);
 
         readonly NetworkVariable<Color32> playerAccentColor = new NetworkVariable<Color32>(new Color32(0, 0, 0, 0),
@@ -89,7 +80,6 @@ namespace Showrunner.Multiplayer
             return n.Length > MaxNameLength ? n.Substring(0, MaxNameLength) : n;
         }
 
-        /// <summary>Owner only: publish this player's race progress to everyone.</summary>
         public void PublishRaceProgress(int checkpoint, float distance, float finishTime)
         {
             if (!IsSpawned || !IsOwner) return;
@@ -143,7 +133,7 @@ namespace Showrunner.Multiplayer
                 if (localName.Length > 0)
                 {
                     try { playerName.Value = new Unity.Collections.FixedString32Bytes(localName); }
-                    catch (System.Exception) { /* too many bytes (e.g. emoji): keep default "PLAYER N" */ }
+                    catch (System.Exception) { }
                 }
                 gameObject.tag = localPlayerTag;
                 SetOwnerComponentsEnabled(true);
@@ -151,7 +141,7 @@ namespace Showrunner.Multiplayer
 
                 MoveToSpawn();
                 BindSceneCamera();
-                SetInputFocus(!MultiplayerSessionUI.IsMenuOpen);
+                SetInputFocus(!IsMenuOpen);
             }
             else
             {

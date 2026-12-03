@@ -44,11 +44,8 @@ namespace Showrunner.Player
         [SerializeField] float mantleLift = 0.06f;
         [SerializeField] bool rollFlip = true;
 
-        [Tooltip("How fast the eye catches up after stepping up/down a curb or stair (1/s). 0 disables step smoothing.")]
         [Min(0f)] [SerializeField] float stepSmoothRate = 14f;
-        [Tooltip("Largest height jump treated as a step; anything bigger (teleport, respawn) snaps.")]
         [Min(0f)] [SerializeField] float maxStepSmooth = 0.6f;
-        [Tooltip("Steepest ground slope (rise per metre) followed directly instead of smoothed.")]
         [Min(0f)] [SerializeField] float slopeAllowance = 1.2f;
 
         public Transform CameraRoot => cameraRoot;
@@ -174,7 +171,6 @@ namespace Showrunner.Player
             float mantleY = pose.State == MovementStateId.Mantle ? mantleLift * Mathf.Sin(Mathf.PI * pose.Progress) : 0f;
             float roll = rollFlip && pose.State == MovementStateId.Roll ? 360f * MovementUtility.SmootherStep(pose.Progress) : 0f;
 
-            // Sub-step the springs so a frame hitch can't push the explicit integrator unstable.
             int springSteps = Mathf.CeilToInt(dt / MaxSpringStep);
             float springDt = dt / springSteps;
             for (int i = 0; i < springSteps; i++)
@@ -191,9 +187,6 @@ namespace Showrunner.Player
             cameraRoot.localRotation = Quaternion.Euler(pitch, 0f, lean);
         }
 
-        // The CharacterController pops up curbs/stairs (stepOffset) and snaps down to the ground
-        // in a single tick. Absorb the part of each grounded height change that a walkable slope
-        // can't explain, then let the eye ease back so steps read as a smooth glide, not a jolt.
         void UpdateStepSmoothing(in PlayerPose pose, float speed, float dt)
         {
             Transform parent = cameraRoot.parent;

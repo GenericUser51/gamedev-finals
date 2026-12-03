@@ -8,9 +8,7 @@ namespace Showrunner.Player
     {
         [Min(0f)] [SerializeField] float mouseSensitivity = 1f;
         [Min(0f)] [SerializeField] float stickSensitivity = 1f;
-        [Tooltip("Stick response curve: 1 = linear; higher gives finer control near centre while keeping full speed at full tilt.")]
         [Range(1f, 3f)] [SerializeField] float stickResponseExponent = 1.6f;
-        [Tooltip("Look value at full stick tilt (matches the ScaleVector2 processor on the Look binding).")]
         [Min(0f)] [SerializeField] float stickFullTilt = 300f;
         [SerializeField] bool invertY;
         [Range(0f, 90f)] [SerializeField] float maxLookUp = 89f;
@@ -24,7 +22,6 @@ namespace Showrunner.Player
             set => mouseSensitivity = Mathf.Max(0f, value);
         }
 
-        /// <summary>Mouse/stick up looks down (set from Settings).</summary>
         public bool InvertY
         {
             get => invertY;
@@ -48,7 +45,6 @@ namespace Showrunner.Player
             Pitch = Mathf.Clamp(pitch, -maxLookUp, maxLookDown);
         }
 
-        // Radial curve so diagonals keep their direction; full tilt is unchanged.
         static Vector2 ApplyStickCurve(Vector2 v, float exponent, float fullTilt)
         {
             float magnitude = v.magnitude;

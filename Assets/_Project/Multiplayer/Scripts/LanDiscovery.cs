@@ -11,7 +11,6 @@ using UnityEngine.SceneManagement;
 
 namespace Showrunner.Multiplayer
 {
-    /// <summary>A game found on the local network by <see cref="LanServerBrowser"/>.</summary>
     public class LanServer
     {
         public string Id;
@@ -23,11 +22,6 @@ namespace Showrunner.Multiplayer
         public float LastSeen;
     }
 
-    /// <summary>
-    /// LAN server discovery over UDP. Clients broadcast a small query on <see cref="DiscoveryPort"/>; every running
-    /// host / dedicated server answers with its name, game port, player count and scene. No relay or internet needed.
-    /// The responder starts by itself whenever a NetworkManager is running as server.
-    /// </summary>
     public static class LanDiscovery
     {
         public const int DiscoveryPort = 47777;
@@ -35,7 +29,6 @@ namespace Showrunner.Multiplayer
         internal const string ReplyTag = "RTOPS_HERE_1";
         const int SioUdpConnReset = -1744830452;
 
-        /// <summary>Name shown in other players' server browsers. Set by the UI before hosting.</summary>
         public static string ServerName { get; set; } = "";
 
         static LanDiscoveryResponder responder;
@@ -62,15 +55,13 @@ namespace Showrunner.Multiplayer
             return s.Replace('|', '/').Replace('\n', ' ').Replace('\r', ' ');
         }
 
-        /// <summary>Windows: stop ICMP "port unreachable" from breaking later Receive calls.</summary>
         internal static void IgnoreConnReset(UdpClient udp)
         {
             try { udp.Client.IOControl(SioUdpConnReset, new byte[] { 0 }, null); }
-            catch (Exception) { /* not Windows */ }
+            catch (Exception) { }
         }
     }
 
-    /// <summary>Answers server-browser queries while this process is a host or dedicated server.</summary>
     public class LanDiscoveryResponder : MonoBehaviour
     {
         UdpClient udp;
@@ -105,7 +96,7 @@ namespace Showrunner.Multiplayer
                     byte[] reply = Encoding.UTF8.GetBytes(BuildReply(nm));
                     udp.Send(reply, reply.Length, from);
                 }
-                catch (SocketException) { /* one bad packet; keep listening */ }
+                catch (SocketException) { }
                 catch (Exception e)
                 {
                     Debug.LogWarning($"LAN discovery stopped: {e.Message}");
@@ -159,10 +150,6 @@ namespace Showrunner.Multiplayer
         void OnDestroy() => Close();
     }
 
-    /// <summary>
-    /// Client side of LAN discovery. Call <see cref="Scan"/> to broadcast a query and <see cref="Poll"/> every frame
-    /// to collect answers. Games that stop answering drop out of <see cref="Servers"/> after a few seconds.
-    /// </summary>
     public sealed class LanServerBrowser : IDisposable
     {
         public const float Timeout = 4.5f;
@@ -182,11 +169,10 @@ namespace Showrunner.Multiplayer
             foreach (IPAddress target in BroadcastTargets())
             {
                 try { udp.Send(query, query.Length, new IPEndPoint(target, LanDiscovery.DiscoveryPort)); }
-                catch (Exception) { /* interface not usable */ }
+                catch (Exception) { }
             }
         }
 
-        /// <summary>Reads replies and expires old entries. Returns true if the list changed.</summary>
         public bool Poll()
         {
             bool changed = false;
@@ -222,7 +208,6 @@ namespace Showrunner.Multiplayer
             bool added = server == null;
             if (added)
             {
-                // Same host may answer on several interfaces; the first address that answered is kept.
                 server = new LanServer { Id = p[1], Address = from.ToString() };
                 Servers.Add(server);
             }
@@ -281,7 +266,7 @@ namespace Showrunner.Multiplayer
                     }
                 }
             }
-            catch (Exception) { /* interface listing unsupported: plain broadcast still goes out */ }
+            catch (Exception) { }
             return list;
         }
     }

@@ -3,10 +3,6 @@ using Showrunner.Multiplayer;
 
 namespace Showrunner.UI
 {
-    /// <summary>
-    /// Ranks all spawned players: finished players first (fastest time wins), then most checkpoints reached,
-    /// then closest to their next checkpoint.
-    /// </summary>
     public static class RaceStandings
     {
         static readonly List<NetworkPlayer> sorted = new List<NetworkPlayer>();
@@ -20,7 +16,6 @@ namespace Showrunner.UI
             return sorted;
         }
 
-        /// <summary>1-based place of <paramref name="player"/>, or 0 if not racing.</summary>
         public static int PlaceOf(NetworkPlayer player)
         {
             var list = Compute();
@@ -46,7 +41,6 @@ namespace Showrunner.UI
             return a.OwnerClientId.CompareTo(b.OwnerClientId);
         }
 
-        /// <summary>1 -> "1ST", 2 -> "2ND", 3 -> "3RD", 11 -> "11TH" ...</summary>
         public static string Ordinal(int n)
         {
             int mod100 = n % 100;

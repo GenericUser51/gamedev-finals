@@ -5,19 +5,12 @@ using UnityEngine;
 
 namespace Showrunner.Level.Editor
 {
-    /// <summary>
-    /// Tools > Level > Build City Backdrop: rings the playable city with copies of its own buildings so it reads as
-    /// part of a bigger city. Three rows across the surrounding streets, each further, larger and taller than the
-    /// last, fading into the sky's haze. Visual only: no colliders or scripts, no shadows, never culled by LOD.
-    /// The result is the scene object "City_Backdrop"; running the tool again replaces it (same seed, same city).
-    /// </summary>
     public static class CityBackdropBuilder
     {
         const string RootName = "City_Backdrop";
         const int Seed = 2026;
         const float GroundY = -25f;
 
-        // distance past the playable area's edge, and the uniform scale range, per row
         static readonly (float inset, float minScale, float maxScale)[] Rows =
         {
             (30f, 1.0f, 1.15f),
@@ -35,7 +28,6 @@ namespace Showrunner.Level.Editor
             var old = GameObject.Find(RootName);
             if (old != null) Object.DestroyImmediate(old);
 
-            // The playable area: every building that's part of the course or the city.
             Bounds area = default; bool first = true;
             foreach (GameObject root in scene.GetRootGameObjects())
             {
@@ -47,7 +39,6 @@ namespace Showrunner.Level.Editor
                 }
             }
 
-            // Footprints of the city's buildings (visual parts only), to pick from.
             var kinds = new List<(GameObject go, Bounds local)>();
             foreach (Transform c in source.transform)
             {
@@ -71,12 +62,10 @@ namespace Showrunner.Level.Editor
             Debug.Log($"City backdrop: {placed} buildings around {area.min:F0} - {area.max:F0}.");
         }
 
-        /// <summary>Walks the four sides of a rectangle <paramref name="inset"/> metres outside the area, packing buildings.</summary>
         static int BuildRow(Transform parent, List<(GameObject go, Bounds local)> kinds, Bounds area, float inset,
                             float minScale, float maxScale, System.Random rng)
         {
             float x0 = area.min.x - inset, x1 = area.max.x + inset, z0 = area.min.z - inset, z1 = area.max.z + inset;
-            // Each side: start, direction along it, outward normal, length. Corners are left to the next side.
             var sides = new (Vector3 start, Vector3 along, Vector3 outward, float length)[]
             {
                 (new Vector3(x0, 0, z0), Vector3.right, Vector3.back, x1 - x0),
@@ -93,7 +82,6 @@ namespace Showrunner.Level.Editor
                     var kind = kinds[rng.Next(kinds.Count)];
                     float scale = Mathf.Lerp(minScale, maxScale, (float)rng.NextDouble());
                     int quarter = rng.Next(4);
-                    // Footprint along the side and depth outward, after a 0/90/180/270 turn.
                     Vector3 size = kind.local.size * scale;
                     bool turned = quarter % 2 == 1;
                     float width = turned ? size.z : size.x, depth = turned ? size.x : size.z;
@@ -102,7 +90,7 @@ namespace Showrunner.Level.Editor
                     Vector3 centre = side.start + side.along * (t + width * 0.5f) + side.outward * (depth * 0.5f + (float)rng.NextDouble() * 3f);
                     Place(parent, kind.go, kind.local, centre, quarter * 90f + YawOf(side.along), scale);
                     count++;
-                    t += width + 1.5f + (float)rng.NextDouble() * 4f;   // narrow streets and alleys between
+                    t += width + 1.5f + (float)rng.NextDouble() * 4f;
                 }
             }
             return count;
@@ -117,7 +105,6 @@ namespace Showrunner.Level.Editor
             Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
             copy.transform.localScale = Vector3.one * scale;
             copy.transform.rotation = rot;
-            // Put the footprint's centre on the spot and the base on the ground.
             Vector3 offset = rot * new Vector3(local.center.x, 0f, local.center.z) * scale;
             copy.transform.position = new Vector3(centre.x - offset.x, GroundY - local.min.y * scale, centre.z - offset.z);
 
@@ -132,7 +119,7 @@ namespace Showrunner.Level.Editor
             {
                 LOD[] lods = g.GetLODs();
                 if (lods.Length == 0) continue;
-                lods[lods.Length - 1].screenRelativeTransitionHeight = 0f;   // never cull the far version
+                lods[lods.Length - 1].screenRelativeTransitionHeight = 0f;
                 g.SetLODs(lods);
             }
             foreach (Transform t in copy.GetComponentsInChildren<Transform>(true))

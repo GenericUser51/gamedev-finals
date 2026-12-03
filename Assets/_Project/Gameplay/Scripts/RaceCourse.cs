@@ -4,19 +4,9 @@ using UnityEngine;
 
 namespace Showrunner.Gameplay
 {
-    /// <summary>
-    /// The race route and the LOCAL player's progress along it. Used for multiplayer placement (1st / 2nd / 3rd).
-    ///
-    /// Route order = hierarchy order of the Checkpoint objects (Rooftops: children of "Checkpoints",
-    /// CP_BLD_06 first ... CP_BLD_24_Finish last). Reorder them in the Hierarchy to change the route.
-    /// The finish is the checkpoint whose name contains "Finish" (or the last one).
-    ///
-    /// Progress = highest checkpoint index reached (skipping ahead counts) + distance to the next checkpoint.
-    /// </summary>
     [DisallowMultipleComponent]
     public class RaceCourse : MonoBehaviour
     {
-        [Tooltip("Stop the RunStopwatch when the local player reaches the finish checkpoint.")]
         [SerializeField] bool stopStopwatchAtFinish = true;
 
         static RaceCourse current;
@@ -31,16 +21,13 @@ namespace Showrunner.Gameplay
             }
         }
 
-        /// <summary>Raised when the local player reaches the finish. Argument = finish time (seconds).</summary>
         public event Action<float> LocalFinished;
 
         readonly List<Checkpoint> route = new List<Checkpoint>();
         int finishIndex = -1;
 
-        public IReadOnlyList<Checkpoint> Route { get { EnsureRoute(); return route; } }
         public int CheckpointCount { get { EnsureRoute(); return route.Count; } }
 
-        /// <summary>Index of the furthest checkpoint the local player has reached (-1 = none yet).</summary>
         public int ReachedIndex { get; private set; } = -1;
         public bool Finished { get; private set; }
         public float FinishTime { get; private set; } = -1f;
@@ -68,10 +55,9 @@ namespace Showrunner.Gameplay
             ReachedIndex = -1;
             Finished = false;
             FinishTime = -1f;
-            route.Clear(); // re-read in case the scene changed
+            route.Clear();
         }
 
-        /// <summary>Distance from <paramref name="position"/> to the next checkpoint on the route (0 when finished).</summary>
         public float DistanceToNext(Vector3 position)
         {
             EnsureRoute();
@@ -108,7 +94,6 @@ namespace Showrunner.Gameplay
                 if (route[i].name.IndexOf("Finish", StringComparison.OrdinalIgnoreCase) >= 0) finishIndex = i;
         }
 
-        // Orders transforms the way they appear in the Hierarchy window.
         static int CompareHierarchy(Transform a, Transform b)
         {
             List<int> pa = SiblingPath(a), pb = SiblingPath(b);

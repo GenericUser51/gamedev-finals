@@ -5,11 +5,6 @@ using UnityEngine.UI;
 
 namespace Showrunner.UI
 {
-    /// <summary>
-    /// Draws a name, distance and a downward arrow above every OTHER networked player.
-    /// Lives on the HUD (screen space), positioned over each player's head right before the canvas renders,
-    /// so it never lags behind the camera. Each player gets a colour based on their client id.
-    /// </summary>
     public class PlayerNameplates : MonoBehaviour
     {
         class Plate
@@ -22,22 +17,20 @@ namespace Showrunner.UI
             public float nextHeadSearch;
         }
 
-        /// <summary>Distance from the head bone (base of the skull) to the top of the head, in metres.</summary>
         const float HeadTop = 0.2f;
 
         static readonly Color[] Palette =
         {
-            new Color(1f, 0.55f, 0.12f),   // orange
-            new Color(0.30f, 0.85f, 1f),   // cyan
-            new Color(0.55f, 1f, 0.35f),   // lime
-            new Color(1f, 0.42f, 0.78f),   // pink
-            new Color(1f, 0.90f, 0.30f),   // yellow
-            new Color(0.72f, 0.56f, 1f),   // violet
-            new Color(1f, 0.36f, 0.32f),   // red
-            new Color(0.92f, 0.95f, 1f),   // white
+            new Color(1f, 0.55f, 0.12f),
+            new Color(0.30f, 0.85f, 1f),
+            new Color(0.55f, 1f, 0.35f),
+            new Color(1f, 0.42f, 0.78f),
+            new Color(1f, 0.90f, 0.30f),
+            new Color(0.72f, 0.56f, 1f),
+            new Color(1f, 0.36f, 0.32f),
+            new Color(0.92f, 0.95f, 1f),
         };
 
-        /// <summary>Metres above the top of the player's head where the arrow tip sits. Lower = closer to the head.</summary>
         public static float HeightOffset = 0.03f;
 
         public static Color ColorFor(ulong clientId) => Palette[(int)(clientId % (ulong)Palette.Length)];
@@ -68,7 +61,6 @@ namespace Showrunner.UI
             if (area == null) return;
             Camera cam = Camera.main;
 
-            // Drop plates for players that left.
             stale.Clear();
             foreach (var pair in plates)
                 if (pair.Key == null || !pair.Key.IsSpawned) stale.Add(pair.Key);
@@ -80,7 +72,7 @@ namespace Showrunner.UI
 
             foreach (var player in NetworkPlayer.All)
             {
-                if (player == null || !player.IsSpawned || player.IsOwner) continue; // not over yourself
+                if (player == null || !player.IsSpawned || player.IsOwner) continue;
                 if (!plates.TryGetValue(player, out Plate plate))
                 {
                     plate = BuildPlate();
@@ -98,7 +90,6 @@ namespace Showrunner.UI
                 return;
             }
 
-            // Prefer the animated head bone (follows crouch/slide/roll); fall back to the collider height.
             if (plate.headBone == null && Time.unscaledTime >= plate.nextHeadSearch)
             {
                 plate.nextHeadSearch = Time.unscaledTime + 1f;
@@ -110,7 +101,7 @@ namespace Showrunner.UI
             Vector3 screen = cam.WorldToScreenPoint(head);
             if (screen.z <= 0.1f)
             {
-                plate.group.alpha = 0f; // behind the camera
+                plate.group.alpha = 0f;
                 return;
             }
 
@@ -150,7 +141,7 @@ namespace Showrunner.UI
         {
             var root = UIFactory.Create("Plate", area);
             root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.5f);
-            root.pivot = new Vector2(0.5f, 0f); // bottom (arrow tip) sits on the head
+            root.pivot = new Vector2(0.5f, 0f);
             root.sizeDelta = new Vector2(260f, 80f);
             var group = root.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
@@ -180,7 +171,6 @@ namespace Showrunner.UI
             o.effectDistance = new Vector2(1.5f, -1.5f);
         }
 
-        // Downward-pointing triangle with soft edges.
         Texture2D ArrowTexture()
         {
             if (arrowTexture != null) return arrowTexture;
@@ -195,12 +185,12 @@ namespace Showrunner.UI
             float cx = (w - 1) * 0.5f;
             for (int y = 0; y < h; y++)
             {
-                float half = (y / (float)(h - 1)) * (w * 0.5f); // 0 at the tip (bottom), widest at the top
+                float half = (y / (float)(h - 1)) * (w * 0.5f);
                 for (int x = 0; x < w; x++)
                 {
-                    float edge = half - Mathf.Abs(x - cx);           // >0 inside
-                    float a = Mathf.Clamp01(edge + 0.5f);            // 1px anti-aliasing
-                    bool border = edge < 2.5f || y > h - 4;          // dark rim for contrast
+                    float edge = half - Mathf.Abs(x - cx);
+                    float a = Mathf.Clamp01(edge + 0.5f);
+                    bool border = edge < 2.5f || y > h - 4;
                     byte v = (byte)(border ? 40 : 255);
                     px[y * w + x] = new Color32(v, v, v, (byte)(a * 255));
                 }

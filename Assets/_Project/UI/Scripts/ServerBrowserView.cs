@@ -6,10 +6,6 @@ using UnityEngine.UI;
 
 namespace Showrunner.UI
 {
-    /// <summary>
-    /// "LAN GAMES" list used by the main menu and the in-game multiplayer lobby. Scans the local network
-    /// while visible (see <see cref="LanServerBrowser"/>) and joins a game with one click.
-    /// </summary>
     public class ServerBrowserView : MonoBehaviour
     {
         const float RowHeight = 50f;
@@ -30,7 +26,7 @@ namespace Showrunner.UI
             view.onJoin = onJoin;
             view.maxRows = Mathf.Max(1, maxRows);
             view.Build(rt);
-            if (view.isActiveAndEnabled) view.Restart(); // OnEnable ran before Build
+            if (view.isActiveAndEnabled) view.Restart();
             return view;
         }
 
@@ -42,7 +38,6 @@ namespace Showrunner.UI
             browser = null;
         }
 
-        /// <summary>Forget the current list and scan again.</summary>
         public void Restart()
         {
             if (list == null) return;

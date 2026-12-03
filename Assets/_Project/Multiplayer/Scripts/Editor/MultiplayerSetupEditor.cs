@@ -156,7 +156,6 @@ namespace Showrunner.Multiplayer.Editor
                 var transport = root.AddComponent<UnityTransport>();
                 var nm = root.AddComponent<NetworkManager>();
                 root.AddComponent<MultiplayerSpawnManager>();
-                root.AddComponent<MultiplayerSessionUI>();
 
                 nm.NetworkConfig = new NetworkConfig
                 {

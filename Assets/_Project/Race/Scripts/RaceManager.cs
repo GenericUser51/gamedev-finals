@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Showrunner.Player;
-using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -9,36 +8,12 @@ using SceneCheckpoint = Showrunner.Gameplay.Checkpoint;
 
 namespace Showrunner.Race
 {
-    public enum RacePhase
-    {
-        /// <summary>On the start grid, counting down.</summary>
-        Countdown,
-        Racing,
-        /// <summary>This player is over the line; others may still be racing.</summary>
-        Finished,
-        /// <summary>Everyone's done (or out of time): the results are up until the next track starts.</summary>
-        Results,
-    }
-
-    /// <summary>
-    /// Runs races in any scene the track library lists. Nothing has to be added to the scene: this starts itself,
-    /// builds the current track's barriers and beacons, and removes them when the track changes.
-    ///
-    /// The host (or the only player, offline) picks the tracks: a new one after every race, and never one that's been
-    /// raced since every track was last played. In multiplayer the host tells everyone which track and when it starts,
-    /// collects finish times and sends out the results.
-    /// </summary>
     [DefaultExecutionOrder(100)]
-    public class RaceManager : MonoBehaviour
+    public partial class RaceManager : MonoBehaviour
     {
-        const string StateMessage = "Showrunner.Race.State";
-        const string FinishMessage = "Showrunner.Race.Finish";
-        const string ResultsMessage = "Showrunner.Race.Results";
-
         public struct Result
         {
             public ulong clientId;
-            /// <summary>Seconds, or below zero if they didn't finish.</summary>
             public float time;
         }
 
@@ -47,7 +22,7 @@ namespace Showrunner.Race
         static readonly int PlayerPositionId = Shader.PropertyToID("_RacePlayerPosition");
 
         RaceTrackLibrary library;
-        RaceCourse course;
+        RaceTrackInstance course;
         PlayerMovement player;
 
         int trackIndex = -1, raceId, nextCheckpoint;
@@ -71,7 +46,6 @@ namespace Showrunner.Race
         public int CheckpointCount => Track != null ? Track.checkpoints.Count : 0;
         public IReadOnlyList<Result> Results => results;
         public bool HasTrack => course != null;
-        /// <summary>Only the host (or the only player) chooses tracks.</summary>
         public bool CanChooseTrack => !networked || NetworkManager.Singleton.IsServer;
         public ulong LocalId => networked ? NetworkManager.Singleton.LocalClientId : 0;
         public double Now => networked ? NetworkManager.Singleton.ServerTime.Time : Time.timeAsDouble;
@@ -80,7 +54,6 @@ namespace Showrunner.Race
         public float FinishWaitLeft => firstFinish < 0 ? -1f : (float)(firstFinish + library.finishWaitSeconds - Now);
         public bool LocalFinished => phase == RacePhase.Finished || (phase == RacePhase.Results && finishTime > 0f);
 
-        /// <summary>The time to show: running while racing, then this player's finish time.</summary>
         public float Elapsed => phase switch
         {
             RacePhase.Countdown => 0f,
@@ -91,7 +64,6 @@ namespace Showrunner.Race
         public bool IsPlayed(int index) => played.Contains(index);
         public bool CanPick(int index) => index != trackIndex && !played.Contains(index);
 
-        /// <summary>How far the next checkpoint is, along the ground; -1 if there isn't one.</summary>
         public float DistanceToNext
         {
             get
@@ -107,8 +79,6 @@ namespace Showrunner.Race
             Track != null && nextCheckpoint < CheckpointCount ? Track.checkpoints[nextCheckpoint].position : (Vector3?)null;
 
         public Transform LocalPlayer => player != null ? player.transform : null;
-
-        // ----------------------------------------------------------------------------------------- starting up
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -139,7 +109,6 @@ namespace Showrunner.Race
 
         void Start()
         {
-            // The scene's own checkpoints would move the respawn point off the track.
             foreach (SceneCheckpoint c in FindObjectsByType<SceneCheckpoint>(FindObjectsInactive.Include))
                 foreach (Collider col in c.GetComponents<Collider>())
                     if (col.enabled)
@@ -169,8 +138,6 @@ namespace Showrunner.Race
             return nm != null && nm.IsListening && nm.CustomMessagingManager != null;
         }
 
-        // ----------------------------------------------------------------------------------------- every frame
-
         void Update()
         {
             bool nowNetworked = IsNetworked();
@@ -179,13 +146,11 @@ namespace Showrunner.Race
                 Unregister();
                 networked = nowNetworked;
                 if (networked) Register();
-                // Hosting, or back to playing alone: start this track again. Joining: wait for the host's track.
                 if (CanChooseTrack) Begin(trackIndex >= 0 ? trackIndex : Pick(), newTrack: trackIndex < 0);
                 else ClearCourse();
             }
 
             FindPlayer();
-            // The barriers only really show close to the player.
             Shader.SetGlobalVector(PlayerPositionId, player != null ? (Vector4)player.transform.position + new Vector4(0f, 0f, 0f, 1f) : Vector4.zero);
             if (course == null) return;
             CountdownSounds();
@@ -238,7 +203,6 @@ namespace Showrunner.Race
             player = null;
             foreach (PlayerMovement m in FindObjectsByType<PlayerMovement>(FindObjectsInactive.Exclude))
             {
-                // Other people's players have their movement turned off.
                 if (!m.enabled) continue;
                 player = m;
                 if (m.CompareTag("Player")) break;
@@ -249,17 +213,16 @@ namespace Showrunner.Race
         void HoldOnGrid()
         {
             if (player == null) return;
-            // Settling onto the roof is fine; walking or jumping off the spot isn't.
             Vector3 offset = player.transform.position - gridSpot;
             if (new Vector2(offset.x, offset.z).sqrMagnitude > 0.08f * 0.08f || offset.y > 0.3f || offset.y < -0.5f)
-                player.Teleport(gridSpot, player.transform.rotation);     // keeps where they're looking
+                player.Teleport(gridSpot, player.transform.rotation);
         }
 
         void CheckCheckpoint()
         {
             RaceTrack.Checkpoint c = Track.checkpoints[nextCheckpoint];
             Vector3 d = player.transform.position - c.position;
-            float top = c.ceiling > 0f ? Mathf.Min(4.5f, c.ceiling - 0.5f) : 4.5f;   // indoors: not from upstairs
+            float top = c.ceiling > 0f ? Mathf.Min(4.5f, c.ceiling - 0.5f) : 4.5f;
             if (d.y < -1.5f || d.y > top || new Vector2(d.x, d.z).sqrMagnitude > c.radius * c.radius) return;
 
             SceneCheckpoint.SetCurrent(c.position + Vector3.up * 0.05f, Quaternion.Euler(0f, c.yaw, 0f));
@@ -280,13 +243,8 @@ namespace Showrunner.Race
             else SendFinish(finishTime);
         }
 
-        // ----------------------------------------------------------------------------------------- tracks
-
-        /// <summary>The tracks go in order: the first one to start with, then the one after the track just raced,
-        /// back to the first after the last.</summary>
         int Pick() => trackIndex < 0 ? 0 : (trackIndex + 1) % library.tracks.Count;
 
-        /// <summary>Starts a track the host chose from the list.</summary>
         public bool Choose(int index)
         {
             if (!CanChooseTrack || index < 0 || index >= library.tracks.Count || !CanPick(index)) return false;
@@ -319,7 +277,7 @@ namespace Showrunner.Race
             finishers.Clear();
             results.Clear();
 
-            course = RaceCourse.Build(library.tracks[index], library);
+            course = RaceTrackInstance.Build(library.tracks[index], library);
             course.ShowNext(0);
             phase = Now < startTime ? RacePhase.Countdown : RacePhase.Racing;
             course.ShowStartGrid(phase == RacePhase.Countdown);
@@ -343,8 +301,6 @@ namespace Showrunner.Race
             course = null;
         }
 
-        // ----------------------------------------------------------------------------------------- finishing
-
         void RecordFinish(ulong clientId, float time)
         {
             if (finishers.ContainsKey(clientId)) return;
@@ -360,7 +316,7 @@ namespace Showrunner.Race
             int racers = 0;
             foreach (ulong id in nm.ConnectedClientsIds)
             {
-                if (id == NetworkManager.ServerClientId && !nm.IsHost) continue;     // a dedicated server doesn't race
+                if (id == NetworkManager.ServerClientId && !nm.IsHost) continue;
                 racers++;
                 if (!finishers.ContainsKey(id)) return false;
             }
@@ -392,107 +348,6 @@ namespace Showrunner.Race
             resultsEnd = end;
             phase = RacePhase.Results;
             if (course != null) course.ShowNext(-1);
-        }
-
-        // ----------------------------------------------------------------------------------------- multiplayer
-
-        void Register()
-        {
-            NetworkManager nm = NetworkManager.Singleton;
-            CustomMessagingManager messages = nm.CustomMessagingManager;
-            messages.RegisterNamedMessageHandler(StateMessage, OnState);
-            messages.RegisterNamedMessageHandler(FinishMessage, OnFinish);
-            messages.RegisterNamedMessageHandler(ResultsMessage, OnResults);
-            nm.OnClientConnectedCallback += OnClientConnected;
-            registeredWith = nm;
-        }
-
-        void Unregister()
-        {
-            if (registeredWith == null) return;
-            CustomMessagingManager messages = registeredWith.CustomMessagingManager;
-            if (messages != null)
-            {
-                messages.UnregisterNamedMessageHandler(StateMessage);
-                messages.UnregisterNamedMessageHandler(FinishMessage);
-                messages.UnregisterNamedMessageHandler(ResultsMessage);
-            }
-            registeredWith.OnClientConnectedCallback -= OnClientConnected;
-            registeredWith = null;
-        }
-
-        void OnClientConnected(ulong clientId)
-        {
-            NetworkManager nm = NetworkManager.Singleton;
-            if (nm.IsServer && clientId != NetworkManager.ServerClientId && trackIndex >= 0) SendState(clientId);
-        }
-
-        void SendState(ulong? to)
-        {
-            NetworkManager nm = NetworkManager.Singleton;
-            if (!nm.IsServer) return;
-            using var writer = new FastBufferWriter(32, Allocator.Temp);
-            writer.WriteValueSafe(trackIndex);
-            writer.WriteValueSafe(raceId);
-            writer.WriteValueSafe(startTime);
-            if (to.HasValue) nm.CustomMessagingManager.SendNamedMessage(StateMessage, to.Value, writer);
-            else nm.CustomMessagingManager.SendNamedMessageToAll(StateMessage, writer);
-        }
-
-        void OnState(ulong sender, FastBufferReader reader)
-        {
-            if (NetworkManager.Singleton.IsServer) return;
-            reader.ReadValueSafe(out int index);
-            reader.ReadValueSafe(out int id);
-            reader.ReadValueSafe(out double start);
-            if (index >= 0 && index < library.tracks.Count) Apply(index, id, start);
-        }
-
-        void SendFinish(float time)
-        {
-            using var writer = new FastBufferWriter(16, Allocator.Temp);
-            writer.WriteValueSafe(raceId);
-            writer.WriteValueSafe(time);
-            NetworkManager.Singleton.CustomMessagingManager.SendNamedMessage(FinishMessage, NetworkManager.ServerClientId, writer);
-        }
-
-        void OnFinish(ulong sender, FastBufferReader reader)
-        {
-            if (!NetworkManager.Singleton.IsServer) return;
-            reader.ReadValueSafe(out int id);
-            reader.ReadValueSafe(out float time);
-            if (id == raceId && phase != RacePhase.Results) RecordFinish(sender, time);
-        }
-
-        void SendResults()
-        {
-            NetworkManager nm = NetworkManager.Singleton;
-            using var writer = new FastBufferWriter(32 + results.Count * 12, Allocator.Temp);
-            writer.WriteValueSafe(raceId);
-            writer.WriteValueSafe(resultsEnd);
-            writer.WriteValueSafe(results.Count);
-            foreach (Result r in results)
-            {
-                writer.WriteValueSafe(r.clientId);
-                writer.WriteValueSafe(r.time);
-            }
-            nm.CustomMessagingManager.SendNamedMessageToAll(ResultsMessage, writer);
-        }
-
-        void OnResults(ulong sender, FastBufferReader reader)
-        {
-            if (NetworkManager.Singleton.IsServer) return;
-            reader.ReadValueSafe(out int id);
-            reader.ReadValueSafe(out double end);
-            reader.ReadValueSafe(out int count);
-            var list = new List<Result>(count);
-            for (int i = 0; i < count; i++)
-            {
-                reader.ReadValueSafe(out ulong clientId);
-                reader.ReadValueSafe(out float time);
-                list.Add(new Result { clientId = clientId, time = time });
-            }
-            ShowResults(id, end, list);
         }
     }
 }

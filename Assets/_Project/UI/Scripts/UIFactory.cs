@@ -7,10 +7,6 @@ using UnityEngine.UI;
 
 namespace Showrunner.UI
 {
-    /// <summary>
-    /// The UI's shared look (colours, type scale, fonts) and helpers for building uGUI hierarchies from code.
-    /// Every screen is built through these so menus, HUD and race UI stay consistent.
-    /// </summary>
     public static class UIFactory
     {
         public static readonly Color Accent = new Color(1f, 0.47f, 0.12f, 1f);
@@ -274,7 +270,7 @@ namespace Showrunner.UI
 
             button.onClick.AddListener(Showrunner.Player.GameAudio.UiClick);
             if (onClick != null) button.onClick.AddListener(onClick);
-            bg.gameObject.AddComponent<MenuButtonFx>();
+            bg.gameObject.AddComponent<HoverSelect>().playSound = true;
             bg.Height(height);
             return button;
         }

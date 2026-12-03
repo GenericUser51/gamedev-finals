@@ -4,11 +4,7 @@ using UnityEngine.Rendering;
 
 namespace Showrunner.Race
 {
-    /// <summary>
-    /// What a track puts into the world while it's being raced: the barriers, a beacon over the next checkpoint and
-    /// markers on the start grid. It's all made when the track starts and destroyed with this object.
-    /// </summary>
-    public class RaceCourse : MonoBehaviour
+    public class RaceTrackInstance : MonoBehaviour
     {
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int FadeId = Shader.PropertyToID("_Fade");
@@ -21,10 +17,10 @@ namespace Showrunner.Race
 
         public RaceTrack Track => track;
 
-        public static RaceCourse Build(RaceTrack track, RaceTrackLibrary library)
+        public static RaceTrackInstance Build(RaceTrack track, RaceTrackLibrary library)
         {
             var root = new GameObject($"Race Track: {track.trackName} (runtime)");
-            var course = root.AddComponent<RaceCourse>();
+            var course = root.AddComponent<RaceTrackInstance>();
             course.track = track;
             course.library = library;
             course.block = new MaterialPropertyBlock();
@@ -45,7 +41,7 @@ namespace Showrunner.Race
                 wall.transform.SetParent(parent, false);
                 wall.transform.SetPositionAndRotation(b.center, Quaternion.identity);
                 wall.transform.localScale = b.size;
-                wall.AddComponent<Showrunner.Player.NoWallRun>();    // solid, but nothing to wall-run along
+                wall.AddComponent<Showrunner.Player.NoWallRun>();
                 var renderer = wall.GetComponent<MeshRenderer>();
                 renderer.sharedMaterial = library.barrierMaterial;
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -78,10 +74,6 @@ namespace Showrunner.Race
             }
         }
 
-        /// <summary>
-        /// How tall the beam is. Indoors it starts on the floor and has to come out through the roof, so it's as tall
-        /// as the building above it plus the usual height.
-        /// </summary>
         float BeamHeight(RaceTrack.Checkpoint c)
         {
             if (c.ceiling <= 0f) return library.beaconHeight;
@@ -125,7 +117,6 @@ namespace Showrunner.Race
             return go;
         }
 
-        /// <summary>Lights the beacon over the checkpoint players are heading for; -1 turns them all off.</summary>
         public void ShowNext(int index)
         {
             for (int i = 0; i < beacons.Count; i++)
