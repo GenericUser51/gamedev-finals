@@ -58,8 +58,8 @@ namespace Showrunner.UI
         public const string PrefPlayerColor2 = "Showrunner.UI.PlayerColor2";
 
         /// <summary>The robot's own colours, shown on the ORIGINAL swatches.</summary>
-        public static readonly Color OriginalBody = new Color32(0xD4, 0x59, 0x2A, 0xFF);
-        public static readonly Color OriginalAccent = new Color32(0x6E, 0xC3, 0xE6, 0xFF);
+        public static readonly Color OriginalBody = new Color32(0xE6, 0xE2, 0xDA, 0xFF);
+        public static readonly Color OriginalAccent = new Color32(0xF2, 0x6A, 0x1B, 0xFF);
 
         /// <summary>Secondary colour (the robot's light-blue accents and lights), from the same list. 0 = original.</summary>
         public static int PlayerColor2Index

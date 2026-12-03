@@ -18,17 +18,18 @@ namespace Showrunner.Player.Editor
         const string AssetPath = GeneratedFolder + "/RobotColors.asset";
         const string PalettePath = GeneratedFolder + "/RobotPalette.png";
 
-        // The team's robot: orange shell, dark brown-black frame, worn grey trim, light-blue lights.
         [Tooltip("Main body panels (green on the original).")]
-        public Color body = new Color32(0xD4, 0x59, 0x2A, 0xFF);
+        public Color body = new Color32(0xE6, 0xE2, 0xDA, 0xFF);
         [Tooltip("Accents and lights (gold on the original).")]
-        public Color accents = new Color32(0x6E, 0xC3, 0xE6, 0xFF);
+        public Color accents = new Color32(0xF2, 0x6A, 0x1B, 0xFF);
         [Tooltip("Trim (light grey on the original).")]
-        public Color trim = new Color32(0x8E, 0x92, 0x96, 0xFF);
+        public Color trim = new Color32(0x8E, 0x94, 0x9A, 0xFF);
         [Tooltip("Joints and inner panels (dark grey on the original).")]
-        public Color panels = new Color32(0x3A, 0x2E, 0x28, 0xFF);
+        public Color panels = new Color32(0x45, 0x4A, 0x50, 0xFF);
         [Tooltip("Deepest parts (black on the original).")]
-        public Color dark = new Color32(0x1E, 0x19, 0x15, 0xFF);
+        public Color dark = new Color32(0x1A, 0x1C, 0x1F, 0xFF);
+        [Range(0f, 1f)] public float metallic = 0.15f;
+        [Range(0f, 1f)] public float smoothness = 0.3f;
 
         [MenuItem("Tools/Player/Robot Colors")]
         static void Select() => Selection.activeObject = GetOrCreate();
@@ -76,6 +77,15 @@ namespace Showrunner.Player.Editor
             File.WriteAllBytes(PalettePath, tex.EncodeToPNG());
             DestroyImmediate(tex);
             AssetDatabase.ImportAsset(PalettePath, ImportAssetOptions.ForceUpdate);
+            if (AssetImporter.GetAtPath(PalettePath) is TextureImporter importer)
+            {
+                importer.filterMode = FilterMode.Point;
+                importer.mipmapEnabled = false;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.sRGBTexture = true;
+                importer.SaveAndReimport();
+            }
             var palette = AssetDatabase.LoadAssetAtPath<Texture2D>(PalettePath);
 
             foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { GeneratedFolder }))
@@ -84,6 +94,9 @@ namespace Showrunner.Player.Editor
                 if (mat == null || !mat.HasProperty("_BaseMap")) continue;
                 mat.SetTexture("_BaseMap", palette);
                 mat.SetColor("_BaseColor", Color.white);
+                mat.SetFloat("_Metallic", metallic);
+                mat.SetFloat("_Smoothness", smoothness);
+                mat.SetFloat("_EnvironmentReflections", 1f);
                 EditorUtility.SetDirty(mat);
             }
             AssetDatabase.SaveAssets();
