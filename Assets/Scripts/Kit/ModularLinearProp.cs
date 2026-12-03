@@ -80,15 +80,35 @@ namespace RisingTide.Kit
         /// <summary>Rebuilds all posts, panels, and colliders to match <see cref="length"/>.</summary>
         public void Rebuild()
         {
-            Transform old = transform.Find(GeneratedRootName);
-            if (old != null)
+            // Remove every earlier generated root, not just the first: a second copy sits exactly on top of the
+            // first and z-fights with it.
+            for (int i = transform.childCount - 1; i >= 0; i--)
             {
+                Transform old = transform.GetChild(i);
+                if (old.name != GeneratedRootName) continue;
+#if UNITY_EDITOR
+                if (!Application.isPlaying && PrefabUtility.IsPartOfPrefabInstance(old.gameObject)
+                    && !PrefabUtility.IsAddedGameObjectOverride(old.gameObject))
+                {
+                    // The segments belong to the prefab asset, so they can't be deleted from this instance, and
+                    // building a second set beside them would overlap. Rebuild the prefab asset instead.
+                    Debug.LogWarning($"{name}: its generated segments come from the prefab, so they were not rebuilt here. " +
+                                     "Change the length on the prefab, or unpack this instance.", this);
+                    return;
+                }
+#endif
                 if (Application.isPlaying) Destroy(old.gameObject);
                 else DestroyImmediate(old.gameObject);
             }
 
             var genRoot = new GameObject(GeneratedRootName);
             genRoot.transform.SetParent(transform, false);
+            if (genRoot.transform.parent != transform)
+            {
+                // Parenting was refused (e.g. mid prefab merge): don't leave loose geometry at the scene root.
+                Discard(genRoot);
+                return;
+            }
 
             float clampedLen = Mathf.Max(0.5f, length);
             float maxSeg = Mathf.Max(0.5f, maxSegmentLength);
@@ -335,9 +355,8 @@ namespace RisingTide.Kit
             }
             foreach (float cz in new[] { -0.10f, 0.10f })
             {
-                var pipe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                pipe.name = $"Conduit_{cz:0.0}";
-                pipe.transform.SetParent(root, false);
+                var pipe = Spawn(PrimitiveType.Cylinder, root, $"Conduit_{cz:0.0}");
+                if (pipe == null) continue;
                 pipe.transform.localPosition = new Vector3(0f, 0.20f, cz);
                 pipe.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
                 pipe.transform.localScale = new Vector3(0.07f, totalLen * 0.5f, 0.07f);
@@ -370,9 +389,8 @@ namespace RisingTide.Kit
                 CreateBox(root, $"Clamp_{i}", new Vector3(px, 0.15f, 0f), new Vector3(0.14f, 0.30f, 0.28f), secondaryMaterial);
                 CreateStrut(root, $"OutriggerArm_{i}", new Vector3(px, 0.25f, 0f), new Vector3(px, height, -1.85f), 0.07f, secondaryMaterial);
             }
-            var net = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            net.name = "CatchNetMesh";
-            net.transform.SetParent(root, false);
+            var net = Spawn(PrimitiveType.Cube, root, "CatchNetMesh");
+            if (net == null) return;
             net.transform.localPosition = new Vector3(0f, 0.25f + (height - 0.25f) * 0.5f, -0.92f);
             net.transform.localRotation = Quaternion.Euler(-40f, 0f, 0f);
             net.transform.localScale = new Vector3(totalLen, 0.04f, 2.4f);
@@ -469,11 +487,28 @@ namespace RisingTide.Kit
             }
         }
 
-        static void CreateBox(Transform parent, string name, Vector3 localPos, Vector3 size, Material mat, bool withCollider = true)
+        /// <summary>Creates a primitive under <paramref name="parent"/>; returns null (and leaves nothing behind)
+        /// if it can't be parented, so a failed rebuild never strands pieces at the scene root.</summary>
+        static GameObject Spawn(PrimitiveType type, Transform parent, string name)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var go = GameObject.CreatePrimitive(type);
             go.name = name;
             go.transform.SetParent(parent, false);
+            if (go.transform.parent == parent) return go;
+            Discard(go);
+            return null;
+        }
+
+        static void Discard(GameObject go)
+        {
+            if (Application.isPlaying) Destroy(go);
+            else DestroyImmediate(go);
+        }
+
+        static void CreateBox(Transform parent, string name, Vector3 localPos, Vector3 size, Material mat, bool withCollider = true)
+        {
+            var go = Spawn(PrimitiveType.Cube, parent, name);
+            if (go == null) return;
             go.transform.localPosition = localPos;
             go.transform.localScale = size;
             if (mat != null) go.GetComponent<Renderer>().sharedMaterial = mat;
@@ -490,9 +525,8 @@ namespace RisingTide.Kit
 
         static void CreateCylinder(Transform parent, string name, Vector3 localPos, float radius, float h, Material mat)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            go.name = name;
-            go.transform.SetParent(parent, false);
+            var go = Spawn(PrimitiveType.Cylinder, parent, name);
+            if (go == null) return;
             go.transform.localPosition = localPos;
             go.transform.localScale = new Vector3(radius * 2f, h * 0.5f, radius * 2f);
             if (mat != null) go.GetComponent<Renderer>().sharedMaterial = mat;
@@ -501,9 +535,8 @@ namespace RisingTide.Kit
         static void CreateStrut(Transform parent, string name, Vector3 from, Vector3 to, float thickness, Material mat)
         {
             Vector3 span = to - from;
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.transform.SetParent(parent, false);
+            var go = Spawn(PrimitiveType.Cube, parent, name);
+            if (go == null) return;
             go.transform.localPosition = (from + to) * 0.5f;
             go.transform.localRotation = Quaternion.LookRotation(span.normalized, Vector3.up);
             go.transform.localScale = new Vector3(thickness, thickness, span.magnitude);
