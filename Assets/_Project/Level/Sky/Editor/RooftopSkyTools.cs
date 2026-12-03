@@ -30,7 +30,7 @@ namespace Showrunner.Level.Editor
 
             Light sun = RenderSettings.sun;
             if (sun == null)
-                foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                foreach (var l in Object.FindObjectsByType<Light>())
                     if (l.type == LightType.Directional) { sun = l; break; }
             if (sun != null)
             {

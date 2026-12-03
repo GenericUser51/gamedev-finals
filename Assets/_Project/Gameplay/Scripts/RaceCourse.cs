@@ -100,7 +100,7 @@ namespace Showrunner.Gameplay
         void EnsureRoute()
         {
             if (route.Count > 0) return;
-            route.AddRange(FindObjectsByType<Checkpoint>(FindObjectsInactive.Exclude, FindObjectsSortMode.None));
+            route.AddRange(FindObjectsByType<Checkpoint>(FindObjectsInactive.Exclude));
             route.Sort((a, b) => CompareHierarchy(a.transform, b.transform));
 
             finishIndex = route.Count - 1;
