@@ -38,12 +38,14 @@ Material:
     m_Ints: []
     m_Floats:
     - _BumpStrength: 1
-    - _RoofBumpStrength: 0.4
-    - _RoofDetailStrength: 1
-    - _RoofMacroStrength: 0.4
+    - _RoofBumpStrength: 0.060000002
+    - _RoofDetailStrength: 0.4
+    - _RoofMacroStrength: 0.28
     - _RoofMacroTile: 37
     - _RoofTile: 6
     - _Saturation: 1
+    - _WindowGlow: 1.6
+    - _WindowGlowInSun: 0.25
     m_Colors:
     - _ShadowTint: {r: 0.5, g: 0.52, b: 0.66, a: 1}
   m_BuildTextureStacks: []
