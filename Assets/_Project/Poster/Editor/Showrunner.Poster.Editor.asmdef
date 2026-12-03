@@ -1,0 +1,23 @@
+{
+  "name": "Showrunner.Poster.Editor",
+  "rootNamespace": "Showrunner.Poster.Editor",
+  "references": [
+    "Showrunner.Poster",
+    "Showrunner.Player",
+    "Showrunner.UI",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
