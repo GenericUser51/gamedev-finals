@@ -18,6 +18,8 @@ Shader "Showrunner/Building"
         _RoofBumpStrength("Roof Bump Strength", Range(0, 2)) = 0.4
         _RoofMacroTile("Roof Large-Scale Tile Size (m)", Float) = 37
         _RoofMacroStrength("Roof Large-Scale Variation", Range(0, 1)) = 0.4
+        _WindowGlow("Lit Window Glow", Range(0, 4)) = 1.6
+        _WindowGlowInSun("Lit Window Glow In Sunlight", Range(0, 1)) = 0.25
     }
 
     SubShader
@@ -37,6 +39,8 @@ Shader "Showrunner/Building"
             half _RoofBumpStrength;
             float _RoofMacroTile;
             half _RoofMacroStrength;
+            half _WindowGlow;
+            half _WindowGlowInSun;
         CBUFFER_END
         ENDHLSL
 
@@ -62,6 +66,7 @@ Shader "Showrunner/Building"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -156,9 +161,19 @@ Shader "Showrunner/Building"
                 lighting.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 lighting.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 lighting.fogCoord = InitializeInputDataFog(float4(input.positionWS, 1), input.uvFog.z);
-                lighting.bakedGI = SampleSH(lighting.normalWS);
+                #if defined(PROBE_VOLUMES_L1) || defined(PROBE_VOLUMES_L2)
+                    lighting.bakedGI = SampleProbeVolumePixel(half3(0, 0, 0), GetAbsolutePositionWS(input.positionWS), lighting.normalWS, lighting.viewDirectionWS, input.positionCS.xy);
+                #else
+                    lighting.bakedGI = SampleSH(lighting.normalWS);
+                #endif
                 lighting.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 lighting.shadowMask = half4(1, 1, 1, 1);
+
+                Light sun = GetMainLight(lighting.shadowCoord);
+                half sunlit = saturate(dot(lighting.normalWS, sun.direction)) * sun.shadowAttenuation;
+                half glass = smoothstep(0.4, 0.55, surface.b);
+                half warm = saturate((input.color.r - input.color.b - 0.35) * 4.0);
+                data.emission = paint * glass * warm * _WindowGlow * lerp(1.0, _WindowGlowInSun, sunlit);
 
                 half4 color = UniversalFragmentPBR(lighting, data);
                 color.rgb = MixFog(color.rgb, lighting.fogCoord);
@@ -270,6 +285,48 @@ Shader "Showrunner/Building"
             }
 
             half4 Fragment(Varyings input) : SV_Target { return half4(normalize(input.normalWS), 0); }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "Meta"
+            Tags { "LightMode" = "Meta" }
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex Vertex
+            #pragma fragment Fragment
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                half4 color : COLOR;
+                float2 uv1 : TEXCOORD1;
+                float2 uv2 : TEXCOORD2;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                half3 tint : TEXCOORD0;
+            };
+
+            Varyings Vertex(Attributes input)
+            {
+                Varyings output;
+                output.positionCS = UnityMetaVertexPosition(input.positionOS.xyz, input.uv1, input.uv2);
+                output.tint = SRGBToLinear(input.color.rgb);
+                return output;
+            }
+
+            half4 Fragment(Varyings input) : SV_Target
+            {
+                MetaInput meta = (MetaInput)0;
+                meta.Albedo = input.tint * 0.7;
+                return UnityMetaFragment(meta);
+            }
             ENDHLSL
         }
     }

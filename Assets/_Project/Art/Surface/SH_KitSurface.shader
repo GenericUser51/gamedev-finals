@@ -58,6 +58,7 @@ Shader "Showrunner/KitSurface"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -136,7 +137,11 @@ Shader "Showrunner/KitSurface"
                 lighting.viewDirectionWS = GetWorldSpaceNormalizeViewDir(p);
                 lighting.shadowCoord = TransformWorldToShadowCoord(p);
                 lighting.fogCoord = InitializeInputDataFog(float4(p, 1), input.fogFactor);
-                lighting.bakedGI = SampleSH(normal);
+                #if defined(PROBE_VOLUMES_L1) || defined(PROBE_VOLUMES_L2)
+                    lighting.bakedGI = SampleProbeVolumePixel(half3(0, 0, 0), GetAbsolutePositionWS(p), normal, lighting.viewDirectionWS, input.positionCS.xy);
+                #else
+                    lighting.bakedGI = SampleSH(normal);
+                #endif
                 lighting.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 lighting.shadowMask = half4(1, 1, 1, 1);
 
@@ -250,6 +255,38 @@ Shader "Showrunner/KitSurface"
             }
 
             half4 Fragment(Varyings input) : SV_Target { return half4(normalize(input.normalWS), 0); }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "Meta"
+            Tags { "LightMode" = "Meta" }
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex Vertex
+            #pragma fragment Fragment
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float2 uv1 : TEXCOORD1;
+                float2 uv2 : TEXCOORD2;
+            };
+
+            float4 Vertex(Attributes input) : SV_POSITION
+            {
+                return UnityMetaVertexPosition(input.positionOS.xyz, input.uv1, input.uv2);
+            }
+
+            half4 Fragment() : SV_Target
+            {
+                MetaInput meta = (MetaInput)0;
+                meta.Albedo = _BaseColor.rgb;
+                return UnityMetaFragment(meta);
+            }
             ENDHLSL
         }
     }

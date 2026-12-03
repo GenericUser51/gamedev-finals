@@ -195,6 +195,7 @@ GameObject:
   - component: {fileID: 3524885856394777249}
   - component: {fileID: 3740845711426178261}
   - component: {fileID: 555057806219465046}
+  - component: {fileID: 3910897220219484429}
   m_Layer: 8
   m_Name: Player
   m_TagString: Player
@@ -380,6 +381,9 @@ MonoBehaviour:
   hidePlaceholderCapsule: 1
   showBodyInFirstPerson: 1
   neckBehindCamera: 0.22
+  maxBodyShift: 0.6
+  maxWallRunShift: 1.5
+  bodyNearClip: 0.03
   maxStrafeTurn: 60
   turnSmoothTime: 0.1
   maxWallRunTilt: 50
@@ -455,22 +459,21 @@ MonoBehaviour:
   stepVariation: 0.25
   walkStepRate: 1.8
   sprintStepRate: 2.8
-  fullBobSpeed: 12
   headDrift: 0.012
   bobFadeTime: 0.15
   walkStrafeLean: 0.75
   sprintStrafeLean: 3
-  sprintLeanSpeed: 9
   sprintTurnLean: 1
   maxTurnLean: 3
   slideLean: 6
   slideSteerLean: 3
-  slideLeanFullSpeed: 8
   wallRunLean: 12
   leanSmoothTime: 0.12
   landingDip: 0.011
   maxLandingDip: 0.15
   minLandingSpeed: 3
+  landingPitch: 0.22
+  maxLandingPitch: 3
   jumpPitch: 1.5
   vaultDip: 0.06
   vaultPitch: 9
@@ -495,8 +498,6 @@ MonoBehaviour:
   horizontalFov: 95
   speedKick: 12
   smoothTime: 0.25
-  startFovSpeed: 8
-  fullFovSpeed: 20
 --- !u!114 &555057806219465046
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -520,6 +521,23 @@ MonoBehaviour:
   followRate: 14
   gripRate: 30
   sprintSwing: 0.18
-  sprintSwingSpeed: 9
   mantleRelease: 0.75
   vaultRelease: 0.6
+--- !u!114 &3910897220219484429
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8616685848737228372}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a813569a12b74884e8f00362e56df972, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Showrunner.Player::Showrunner.Player.PlayerSpeedLines
+  material: {fileID: 2100000, guid: ad8494cdf91d4524b96d2be83c0cf467, type: 2}
+  maxRate: 80
+  innerRadius: 1.4
+  outerRadius: 3.2
+  distance: 12
+  maxAlpha: 0.28

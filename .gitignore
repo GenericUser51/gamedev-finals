@@ -43,3 +43,7 @@ Thumbs.db
 # Tools > Player > Build Robot Body makes the orange robot from it.
 /[Aa]ssets/Quad.Vertex/
 /[Aa]ssets/Quad.Vertex.meta
+
+# Adaptive Probe Volume support data (editor-only debug/touch-up data, regenerated on bake)
+*.CellSupportData.bytes
+*.CellSupportData.bytes.meta

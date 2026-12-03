@@ -31,6 +31,8 @@ namespace Showrunner.Player
         [SerializeField] float landingDip = 0.011f;
         [SerializeField] float maxLandingDip = 0.15f;
         [SerializeField] float minLandingSpeed = 3f;
+        [SerializeField] float landingPitch = 0.22f;
+        [SerializeField] float maxLandingPitch = 3f;
         [SerializeField] float jumpPitch = 1.5f;
         [SerializeField] float vaultDip = 0.06f;
         [SerializeField] float vaultPitch = 9f;
@@ -105,7 +107,10 @@ namespace Showrunner.Player
         void OnLanded(float impact, LandingKind kind)
         {
             if (kind != LandingKind.Roll && impact >= minLandingSpeed)
+            {
                 Dip(Mathf.Min(impact * landingDip, maxLandingDip));
+                KickPitch(Mathf.Min((impact - minLandingSpeed) * landingPitch, maxLandingPitch));
+            }
         }
 
         void OnStateChanged(MovementStateId from, MovementStateId to)
