@@ -62,7 +62,7 @@ namespace Showrunner.UI
             arrow = arrowImage.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -30f), new Vector2(60f, 60f));
             distanceText = UIFactory.MakeText(arrowRoot, "", UIFactory.SizeHeading, UIFactory.TextColor, TextAnchor.UpperCenter, FontStyle.Bold).Shadowed();
             distanceText.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(240f, 34f));
-            riseText = UIFactory.MakeText(arrowRoot, "", UIFactory.SizeLabel, UIFactory.Cyan, TextAnchor.UpperCenter, FontStyle.Bold).Shadowed();
+            riseText = UIFactory.MakeText(arrowRoot, "", UIFactory.SizeLabel, UIFactory.FaintText, TextAnchor.UpperCenter, FontStyle.Bold).Shadowed();
             riseText.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -98f), new Vector2(240f, 26f));
 
             bannerText = UIFactory.MakeText(root, "", 150, UIFactory.Gold, TextAnchor.MiddleCenter, FontStyle.Bold).Shadowed(4f, 0.5f);
