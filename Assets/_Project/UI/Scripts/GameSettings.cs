@@ -85,7 +85,7 @@ namespace Showrunner.UI
         }
 
         public const float DefaultSensitivity = 1f;
-        public const float DefaultFov = 90f;
+        public const float DefaultFov = 95f;
         public const float DefaultVolume = 1f;
 
         public static float Sensitivity

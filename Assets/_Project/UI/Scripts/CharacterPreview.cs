@@ -84,7 +84,7 @@ namespace Showrunner.UI
             cam = camGo.AddComponent<Camera>();
             cam.fieldOfView = 26f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.075f, 0.085f, 0.11f, 1f);
+            cam.backgroundColor = new Color(0.1f, 0.085f, 0.08f, 1f);
             cam.cullingMask = ~(1 << 5); // everything but UI
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 50f;

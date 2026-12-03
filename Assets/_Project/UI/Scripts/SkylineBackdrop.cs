@@ -4,12 +4,10 @@ using UnityEngine.UI;
 
 namespace Showrunner.UI
 {
-    public enum MenuTheme { Morning, Night }
-
     /// <summary>
-    /// Animated menu background (Morning or Night theme): sky gradient, sun, clouds or stars, and three parallax layers of procedurally generated
-    /// pixel-art skyline (lit windows, antennas, water tanks). Each layer is a single tiling texture scrolled via
-    /// RawImage.uvRect, so it costs almost nothing to animate.
+    /// Animated late-afternoon menu background: warm sky gradient, low sun, drifting clouds and three hazy parallax
+    /// layers of procedurally generated pixel-art skyline (lit windows, antennas, water tanks). Each layer is a single
+    /// tiling texture scrolled via RawImage.uvRect, so it costs almost nothing to animate.
     /// </summary>
     public class SkylineBackdrop : MonoBehaviour
     {
@@ -26,103 +24,64 @@ namespace Showrunner.UI
         readonly List<Layer> layers = new List<Layer>();
         readonly List<Texture2D> textures = new List<Texture2D>();
 
-        public static SkylineBackdrop Create(Transform parent, int seed, MenuTheme theme)
+        public static SkylineBackdrop Create(Transform parent, int seed)
         {
             var rt = UIFactory.Create("Backdrop", parent).Stretch();
             var backdrop = rt.gameObject.AddComponent<SkylineBackdrop>();
             backdrop.seed = seed;
-            backdrop.Build(theme);
+            backdrop.Build();
             return backdrop;
         }
 
         int seed;
-        public MenuTheme Theme { get; private set; }
 
-        /// <summary>Rebuilds the backdrop with another time of day (same city layout).</summary>
-        public void SetTheme(MenuTheme theme)
+        void Build()
         {
-            if (theme == Theme && layers.Count > 0) return;
-            for (int i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);
-            foreach (var t in textures) if (t != null) Destroy(t);
-            textures.Clear();
-            layers.Clear();
-            Build(theme);
-        }
-
-        void Build(MenuTheme theme)
-        {
-            Theme = theme;
             var rnd = new System.Random(seed);
             var self = (RectTransform)transform;
-            bool night = theme == MenuTheme.Night;
 
-            // Sky
-            var sky = AddRaw(self, "Sky", night
-                ? VerticalGradient(new[]
-                {
-                    (0.00f, new Color(0.98f, 0.55f, 0.24f)),
-                    (0.18f, new Color(0.86f, 0.34f, 0.30f)),
-                    (0.42f, new Color(0.36f, 0.16f, 0.32f)),
-                    (0.75f, new Color(0.10f, 0.08f, 0.20f)),
-                    (1.00f, new Color(0.03f, 0.04f, 0.10f)),
-                })
-                : VerticalGradient(new[]
-                {
-                    (0.00f, new Color(1.00f, 0.90f, 0.74f)),
-                    (0.16f, new Color(0.80f, 0.90f, 0.98f)),
-                    (0.50f, new Color(0.47f, 0.70f, 0.95f)),
-                    (1.00f, new Color(0.24f, 0.48f, 0.86f)),
-                }));
+            var sky = AddRaw(self, "Sky", VerticalGradient(new[]
+            {
+                (0.00f, new Color(1.00f, 0.80f, 0.56f)),
+                (0.22f, new Color(0.98f, 0.66f, 0.46f)),
+                (0.48f, new Color(0.78f, 0.52f, 0.50f)),
+                (0.75f, new Color(0.45f, 0.38f, 0.50f)),
+                (1.00f, new Color(0.22f, 0.22f, 0.36f)),
+            }));
             sky.rectTransform.Stretch();
 
-            if (night)
-            {
-                // Stars (upper sky)
-                var stars = AddRaw(self, "Stars", StarTexture(rnd, 512, 256, 70));
-                stars.rectTransform.anchorMin = new Vector2(0f, 0.5f);
-                stars.rectTransform.anchorMax = Vector2.one;
-                stars.rectTransform.offsetMin = stars.rectTransform.offsetMax = Vector2.zero;
-                stars.color = new Color(1f, 1f, 1f, 0.7f);
-            }
-
-            // Sun: low and orange at dusk, high and pale in the morning
-            Vector2 sunPos = night ? new Vector2(0f, 330f) : new Vector2(0f, 760f);
+            Vector2 sunPos = new Vector2(0f, 420f);
             var glow = AddRaw(self, "SunGlow", SoftDisc(128, 0.15f));
-            glow.color = night ? new Color(1f, 0.55f, 0.3f, 0.35f) : new Color(1f, 0.97f, 0.85f, 0.45f);
-            glow.rectTransform.Place(new Vector2(0.7f, 0f), new Vector2(0.5f, 0.5f), sunPos, new Vector2(1100f, 1100f));
+            glow.color = new Color(1f, 0.72f, 0.42f, 0.55f);
+            glow.rectTransform.Place(new Vector2(0.72f, 0f), new Vector2(0.5f, 0.5f), sunPos, new Vector2(1400f, 1400f));
             var sun = AddRaw(self, "Sun", SoftDisc(128));
-            sun.color = night ? new Color(1f, 0.78f, 0.45f, 0.95f) : new Color(1f, 0.98f, 0.88f, 1f);
-            sun.rectTransform.Place(new Vector2(0.7f, 0f), new Vector2(0.5f, 0.5f), sunPos,
-                night ? new Vector2(460f, 460f) : new Vector2(240f, 240f));
+            sun.color = new Color(1f, 0.9f, 0.68f, 1f);
+            sun.rectTransform.Place(new Vector2(0.72f, 0f), new Vector2(0.5f, 0.5f), sunPos, new Vector2(300f, 300f));
 
-            if (!night)
-            {
-                AddClouds(self, rnd, 820f, 0.75f, 8f);
-                AddClouds(self, rnd, 600f, 0.9f, 14f);
-            }
+            AddClouds(self, rnd, 930f, 0.45f, 6f);
+            AddClouds(self, rnd, 800f, 0.6f, 11f);
 
-            // Skyline layers: far -> near. Morning windows are pale glass reflections instead of lights.
-            if (night)
-            {
-                AddLayer(self, rnd, 300, new Color32(78, 44, 78, 255), 120, 280, 0.05f, new Color32(255, 170, 120, 255), 6f);
-                AddLayer(self, rnd, 260, new Color32(40, 26, 52, 255), 70, 230, 0.10f, new Color32(255, 196, 120, 255), 16f);
-                AddLayer(self, rnd, 210, new Color32(14, 12, 22, 255), 40, 180, 0.16f, new Color32(255, 214, 140, 255), 34f);
-            }
-            else
-            {
-                AddLayer(self, rnd, 300, new Color32(150, 176, 210, 255), 120, 280, 0.30f, new Color32(205, 225, 245, 255), 6f);
-                AddLayer(self, rnd, 260, new Color32(96, 120, 160, 255), 70, 230, 0.35f, new Color32(175, 205, 240, 255), 16f);
-                AddLayer(self, rnd, 210, new Color32(52, 62, 86, 255), 40, 180, 0.40f, new Color32(140, 175, 215, 255), 34f);
-            }
+            AddLayer(self, rnd, 300, new Color32(214, 150, 132, 255), 120, 280, 0.06f, new Color32(255, 214, 170, 255), 6f);
+            AddLayer(self, rnd, 260, new Color32(140, 92, 98, 255), 70, 230, 0.12f, new Color32(255, 196, 130, 255), 16f);
+            AddLayer(self, rnd, 210, new Color32(52, 36, 44, 255), 40, 180, 0.2f, new Color32(255, 186, 104, 255), 34f);
 
-            // Rooftop ledge in the foreground
-            var ledge = UIFactory.MakeImage(self, "Ledge",
-                night ? new Color(0.02f, 0.02f, 0.03f, 1f) : new Color(0.16f, 0.17f, 0.2f, 1f)).rectTransform;
+            var haze = AddRaw(self, "Haze", VerticalGradient(new[]
+            {
+                (0.00f, new Color(1f, 0.78f, 0.55f, 0.35f)),
+                (1.00f, new Color(1f, 0.78f, 0.55f, 0f)),
+            }));
+            haze.rectTransform.anchorMin = Vector2.zero;
+            haze.rectTransform.anchorMax = new Vector2(1f, 0f);
+            haze.rectTransform.pivot = new Vector2(0.5f, 0f);
+            haze.rectTransform.sizeDelta = new Vector2(0f, 420f);
+            haze.rectTransform.anchoredPosition = new Vector2(0f, 40f);
+
+            var ledge = UIFactory.MakeImage(self, "Ledge", new Color(0.07f, 0.055f, 0.055f, 1f)).rectTransform;
             ledge.anchorMin = Vector2.zero;
             ledge.anchorMax = new Vector2(1f, 0f);
             ledge.pivot = new Vector2(0.5f, 0f);
             ledge.sizeDelta = new Vector2(0f, 56f);
-            var lip = UIFactory.MakeImage(ledge, "Lip", new Color(1f, 0.55f, 0.12f, night ? 0.55f : 0.8f)).rectTransform;
+            var lip = UIFactory.MakeImage(ledge, "Lip", new Color(1f, 0.47f, 0.12f, 0.85f)).rectTransform;
             lip.anchorMin = new Vector2(0f, 1f);
             lip.anchorMax = Vector2.one;
             lip.pivot = new Vector2(0.5f, 1f);
@@ -133,7 +92,7 @@ namespace Showrunner.UI
         {
             const int w = 640, h = 90;
             var raw = AddRaw(parent, "Clouds", CloudTexture(rnd, w, h));
-            raw.color = new Color(1f, 1f, 1f, alpha);
+            raw.color = new Color(1f, 0.88f, 0.78f, alpha);
             var rt = raw.rectTransform;
             rt.anchorMin = new Vector2(0f, 0f);
             rt.anchorMax = new Vector2(1f, 0f);
@@ -233,21 +192,6 @@ namespace Showrunner.UI
                 float a = 1f - Mathf.SmoothStep(hardness, 1f, d);
                 if (hardness < 0.5f) a = Mathf.Pow(Mathf.Clamp01(1f - d), 2f);
                 px[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(a));
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            return tex;
-        }
-
-        Texture2D StarTexture(System.Random rnd, int w, int h, int count)
-        {
-            var tex = NewTexture(w, h, FilterMode.Point, TextureWrapMode.Clamp);
-            var px = new Color32[w * h];
-            for (int i = 0; i < count; i++)
-            {
-                int x = rnd.Next(w), y = rnd.Next(h / 5, h);
-                byte a = (byte)rnd.Next(60, 255);
-                px[y * w + x] = new Color32(255, 255, 255, a);
             }
             tex.SetPixels32(px);
             tex.Apply();

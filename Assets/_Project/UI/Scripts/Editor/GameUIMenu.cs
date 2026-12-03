@@ -23,7 +23,7 @@ namespace Showrunner.UI.Editor
             Undo.RegisterCreatedObjectUndo(go, "Add Game UI");
             Selection.activeGameObject = go;
             EditorSceneManager.MarkSceneDirty(go.scene);
-            Debug.Log("Added GameUI. Press Play to see the main menu, HUD and pause menu.", go);
+            Debug.Log("Added GameUI. Press Play to see the HUD and pause menu.", go);
         }
     }
 }

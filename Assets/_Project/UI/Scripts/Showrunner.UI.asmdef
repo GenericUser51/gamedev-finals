@@ -5,6 +5,7 @@
     "Showrunner.Player",
     "Showrunner.Gameplay",
     "Showrunner.Multiplayer",
+    "Showrunner.Race",
     "Unity.Netcode.Runtime",
     "Unity.Networking.Transport",
     "Unity.InputSystem",

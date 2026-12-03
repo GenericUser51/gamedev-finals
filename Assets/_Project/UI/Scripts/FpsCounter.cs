@@ -1,15 +1,16 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Showrunner.UI
 {
-    /// <summary>Small frame-rate readout in the top-right corner (Settings → Show FPS). Lives across scene loads.</summary>
+    /// <summary>Small frame-rate readout in the bottom-right corner (Settings → Show FPS). Lives across scene loads.</summary>
     public class FpsCounter : MonoBehaviour
     {
         static FpsCounter instance;
 
-        float elapsed, shown;
+        float elapsed;
         int frames;
-        GUIStyle style;
+        Text label;
 
         public static void SetVisible(bool visible)
         {
@@ -18,6 +19,7 @@ namespace Showrunner.UI
                 var go = new GameObject("FpsCounter");
                 DontDestroyOnLoad(go);
                 instance = go.AddComponent<FpsCounter>();
+                instance.Build();
             }
             else if (!visible && instance != null)
             {
@@ -29,27 +31,24 @@ namespace Showrunner.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => instance = null;
 
+        void Build()
+        {
+            var canvas = UIFactory.CreateCanvas("FpsCanvas", transform, 500);
+            Destroy(canvas.GetComponent<GraphicRaycaster>());
+            label = UIFactory.MakeText(canvas, "", UIFactory.SizeLabel, UIFactory.TextColor, TextAnchor.LowerRight, FontStyle.Bold).Shadowed(1.5f);
+            label.rectTransform.Place(new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-24f, 20f), new Vector2(200f, 26f));
+        }
+
         void Update()
         {
             frames++;
             elapsed += Time.unscaledDeltaTime;
             if (elapsed < 0.5f) return;
-            shown = frames / elapsed;
+            float fps = frames / elapsed;
             frames = 0;
             elapsed = 0f;
-        }
-
-        void OnGUI()
-        {
-            float scale = Mathf.Max(0.6f, Screen.height / 1080f);
-            style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, fontStyle = FontStyle.Bold };
-            style.fontSize = Mathf.RoundToInt(18 * scale);
-            style.normal.textColor = shown >= 55f ? new Color(0.6f, 1f, 0.6f) : shown >= 30f ? new Color(1f, 0.85f, 0.4f) : new Color(1f, 0.45f, 0.4f);
-            var rect = new Rect(Screen.width - 160f * scale, 8f * scale, 150f * scale, 30f * scale);
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.Label(new Rect(rect.x + 1.5f, rect.y + 1.5f, rect.width, rect.height), $"{shown:0} FPS", style);
-            GUI.color = Color.white;
-            GUI.Label(rect, $"{shown:0} FPS", style);
+            label.text = $"{fps:0} FPS";
+            label.color = fps >= 55f ? new Color(0.6f, 1f, 0.6f) : fps >= 30f ? UIFactory.Gold : UIFactory.Danger;
         }
     }
 }

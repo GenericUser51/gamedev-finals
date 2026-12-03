@@ -125,7 +125,6 @@ namespace Showrunner.Race
             if (lib == null || !lib.UsedIn(scene.name) || lib.tracks.Count == 0) return;
             var go = new GameObject("Race Manager (runtime)");
             go.AddComponent<RaceManager>().library = lib;
-            go.AddComponent<RaceHud>();
         }
 
         void Awake()
@@ -189,6 +188,7 @@ namespace Showrunner.Race
             // The barriers only really show close to the player.
             Shader.SetGlobalVector(PlayerPositionId, player != null ? (Vector4)player.transform.position + new Vector4(0f, 0f, 0f, 1f) : Vector4.zero);
             if (course == null) return;
+            CountdownSounds();
 
             switch (phase)
             {
@@ -217,6 +217,19 @@ namespace Showrunner.Race
 
             if (CanChooseTrack && (phase == RacePhase.Racing || phase == RacePhase.Finished) && EveryoneDone())
                 EndRace();
+        }
+
+        int lastCount = int.MinValue;
+        void CountdownSounds()
+        {
+            GameAudio sounds = GameAudio.Instance;
+            if (sounds == null) return;
+            int count = phase == RacePhase.Countdown ? Mathf.CeilToInt(CountdownLeft)
+                      : phase == RacePhase.Racing && -CountdownLeft < 0.5f ? 0 : int.MinValue;
+            if (count == lastCount) return;
+            if (count > 0 && count <= 3) GameAudio.Play2D(sounds.countdownTick, 0.6f);
+            else if (count == 0 && lastCount > 0) GameAudio.Play2D(sounds.countdownGo, 0.75f);
+            lastCount = count;
         }
 
         void FindPlayer()

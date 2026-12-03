@@ -102,18 +102,18 @@ namespace Showrunner.UI
             Button b = UIFactory.MakeButton(list, s.Name, () => onJoin?.Invoke(s), false, RowHeight);
 
             Text title = b.GetComponentInChildren<Text>();
-            title.fontSize = 20;
+            title.fontSize = UIFactory.SizeBody;
             title.alignment = TextAnchor.UpperLeft;
             title.rectTransform.offsetMin = new Vector2(20f, 0f);
-            title.rectTransform.offsetMax = new Vector2(-150f, -5f);
+            title.rectTransform.offsetMax = new Vector2(-150f, -4f);
 
-            Text sub = UIFactory.MakeText(b.transform, $"{s.Address}:{s.Port}   ·   {s.Scene.ToUpperInvariant()}", 14,
+            Text sub = UIFactory.MakeText(b.transform, $"{s.Address}:{s.Port}   ·   {s.Scene.ToUpperInvariant()}", UIFactory.SizeSmall,
                 UIFactory.MutedText, TextAnchor.LowerLeft);
             sub.rectTransform.Stretch();
-            sub.rectTransform.offsetMin = new Vector2(20f, 5f);
+            sub.rectTransform.offsetMin = new Vector2(20f, 4f);
             sub.rectTransform.offsetMax = new Vector2(-150f, 0f);
 
-            Text right = UIFactory.MakeText(b.transform, $"{s.Players} PLAYER{(s.Players == 1 ? "" : "S")}   JOIN ›", 16,
+            Text right = UIFactory.MakeText(b.transform, $"{s.Players} PLAYER{(s.Players == 1 ? "" : "S")}   JOIN ›", UIFactory.SizeLabel,
                 UIFactory.Accent, TextAnchor.MiddleRight, FontStyle.Bold);
             right.rectTransform.Stretch();
             right.rectTransform.offsetMax = new Vector2(-16f, 0f);
@@ -126,21 +126,23 @@ namespace Showrunner.UI
 
             var header = UIFactory.Create("Header", rt);
             header.Height(26f);
-            var label = UIFactory.MakeText(header, "LAN GAMES", 16, UIFactory.MutedText, TextAnchor.LowerLeft, FontStyle.Bold);
+            var label = UIFactory.MakeText(header, "LAN GAMES", UIFactory.SizeLabel, UIFactory.MutedText, TextAnchor.LowerLeft, FontStyle.Bold);
             label.rectTransform.Stretch();
 
-            var refreshBg = UIFactory.MakeImage(header, "Refresh", new Color(1f, 1f, 1f, 0f), raycast: true);
-            refreshBg.rectTransform.Place(new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(120f, 26f));
+            var refreshBg = UIFactory.MakeImage(header, "Refresh", Color.white, raycast: true);
+            refreshBg.rectTransform.Place(new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(110f, 26f));
             var refresh = refreshBg.gameObject.AddComponent<Button>();
             refresh.targetGraphic = refreshBg;
+            refresh.onClick.AddListener(Showrunner.Player.GameAudio.UiClick);
             refresh.onClick.AddListener(Restart);
-            var refreshText = UIFactory.MakeText(refreshBg.transform, "REFRESH", 15, UIFactory.Accent, TextAnchor.LowerRight, FontStyle.Bold);
+            refreshBg.gameObject.AddComponent<HoverSelect>();
+            var refreshText = UIFactory.MakeText(refreshBg.transform, "REFRESH", UIFactory.SizeLabel, UIFactory.Accent, TextAnchor.MiddleRight, FontStyle.Bold);
             refreshText.rectTransform.Stretch();
+            refreshText.rectTransform.offsetMax = new Vector2(-6f, 0f);
             var colors = refresh.colors;
             colors.normalColor = new Color(1f, 1f, 1f, 0f);
-            colors.highlightedColor = new Color(1f, 1f, 1f, 0.08f);
-            colors.pressedColor = new Color(1f, 1f, 1f, 0.15f);
-            colors.selectedColor = colors.normalColor;
+            colors.highlightedColor = colors.selectedColor = new Color(1f, 1f, 1f, 0.1f);
+            colors.pressedColor = new Color(1f, 1f, 1f, 0.18f);
             colors.colorMultiplier = 1f;
             refresh.colors = colors;
 
@@ -149,7 +151,7 @@ namespace Showrunner.UI
             list = box.rectTransform;
             UIFactory.VerticalLayout(box.gameObject, 4f, new RectOffset(4, 4, 4, 4));
 
-            statusText = UIFactory.MakeText(box.transform, "", 17, UIFactory.MutedText, TextAnchor.MiddleCenter, FontStyle.Bold);
+            statusText = UIFactory.MakeText(box.transform, "", UIFactory.SizeLabel, UIFactory.MutedText, TextAnchor.MiddleCenter, FontStyle.Bold);
             statusText.horizontalOverflow = HorizontalWrapMode.Wrap;
             statusText.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             statusText.rectTransform.Stretch(8f);
