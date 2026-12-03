@@ -7,6 +7,7 @@ namespace Showrunner.Player
     public class PlayerCamera : MonoBehaviour
     {
         const float ImpulseToPeak = 1.74f;
+        const float MaxSpringStep = 1f / 120f;
 
         [SerializeField] Transform cameraRoot;
 
@@ -43,6 +44,13 @@ namespace Showrunner.Player
         [SerializeField] float mantleLift = 0.06f;
         [SerializeField] bool rollFlip = true;
 
+        [Tooltip("How fast the eye catches up after stepping up/down a curb or stair (1/s). 0 disables step smoothing.")]
+        [Min(0f)] [SerializeField] float stepSmoothRate = 14f;
+        [Tooltip("Largest height jump treated as a step; anything bigger (teleport, respawn) snaps.")]
+        [Min(0f)] [SerializeField] float maxStepSmooth = 0.6f;
+        [Tooltip("Steepest ground slope (rise per metre) followed directly instead of smoothed.")]
+        [Min(0f)] [SerializeField] float slopeAllowance = 1.2f;
+
         public Transform CameraRoot => cameraRoot;
         public float StandingEyeHeight => standingEyeHeight;
         public float StepPhase => stepPhase;
@@ -71,6 +79,8 @@ namespace Showrunner.Player
         float bobWeight, bobWeightVelocity;
         float lean, leanVelocity, turnRate, lastYaw;
         Spring dip, pitchKick;
+        float stepSmooth, lastBaseY;
+        bool stepTracking;
 
         void Awake()
         {
@@ -97,6 +107,8 @@ namespace Showrunner.Player
             movement.StateChanged -= OnStateChanged;
             dip = pitchKick = default;
             bobWeight = bobWeightVelocity = lean = leanVelocity = 0f;
+            stepSmooth = 0f;
+            stepTracking = false;
             if (cameraRoot == null) return;
             cameraRoot.localPosition = Vector3.up * standingEyeHeight;
             cameraRoot.localRotation = Quaternion.identity;
@@ -162,13 +174,55 @@ namespace Showrunner.Player
             float mantleY = pose.State == MovementStateId.Mantle ? mantleLift * Mathf.Sin(Mathf.PI * pose.Progress) : 0f;
             float roll = rollFlip && pose.State == MovementStateId.Roll ? 360f * MovementUtility.SmootherStep(pose.Progress) : 0f;
 
-            dip.Step(springFrequency, springDamping, dt);
-            pitchKick.Step(springFrequency, springDamping, dt);
+            // Sub-step the springs so a frame hitch can't push the explicit integrator unstable.
+            int springSteps = Mathf.CeilToInt(dt / MaxSpringStep);
+            float springDt = dt / springSteps;
+            for (int i = 0; i < springSteps; i++)
+            {
+                dip.Step(springFrequency, springDamping, springDt);
+                pitchKick.Step(springFrequency, springDamping, springDt);
+            }
+
+            UpdateStepSmoothing(pose, speed, dt);
 
             float eyeHeight = standingEyeHeight - (standingHeight - body.height);
-            cameraRoot.localPosition = new Vector3(stepX, eyeHeight + stepY + mantleY + dip.Value, 0f);
+            cameraRoot.localPosition = new Vector3(stepX, eyeHeight + stepY + mantleY + dip.Value + stepSmooth, 0f);
             float pitch = (look != null ? look.Pitch : 0f) + pitchKick.Value + roll;
             cameraRoot.localRotation = Quaternion.Euler(pitch, 0f, lean);
+        }
+
+        // The CharacterController pops up curbs/stairs (stepOffset) and snaps down to the ground
+        // in a single tick. Absorb the part of each grounded height change that a walkable slope
+        // can't explain, then let the eye ease back so steps read as a smooth glide, not a jolt.
+        void UpdateStepSmoothing(in PlayerPose pose, float speed, float dt)
+        {
+            Transform parent = cameraRoot.parent;
+            float baseY = parent != null ? parent.position.y : transform.position.y;
+            bool grounded = pose.Grounded &&
+                            (pose.State == MovementStateId.Ground || pose.State == MovementStateId.Slide);
+
+            if (stepSmoothRate <= 0f)
+            {
+                stepSmooth = 0f;
+            }
+            else if (grounded && stepTracking)
+            {
+                float rise = baseY - lastBaseY;
+                if (Mathf.Abs(rise) > maxStepSmooth)
+                {
+                    stepSmooth = 0f;
+                }
+                else
+                {
+                    float excess = Mathf.Abs(rise) - (speed * dt * slopeAllowance + 0.002f);
+                    if (excess > 0f) stepSmooth -= Mathf.Sign(rise) * excess;
+                }
+            }
+
+            stepSmooth = Mathf.Clamp(stepSmooth, -maxStepSmooth, maxStepSmooth);
+            stepSmooth *= Mathf.Exp(-stepSmoothRate * dt);
+            lastBaseY = baseY;
+            stepTracking = grounded;
         }
 
         void AdvanceSteps(float stepsPerSecond, float dt)
