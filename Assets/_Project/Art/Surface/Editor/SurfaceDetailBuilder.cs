@@ -11,6 +11,9 @@ namespace Showrunner.Art.Editor
         const string ShaderName = "Showrunner/KitSurface";
         const int Size = 512;
         const string BuildingMaterial = "Assets/_Project/Level/Kit/Materials/M_Building.mat";
+        const float DetailAmount = 0.4f;
+        const float BumpAmount = 0.15f;
+        const float MacroAmount = 0.7f;
 
         delegate void Sampler(float u, float v, out float albedo, out float height, out float smooth);
 
@@ -86,9 +89,9 @@ namespace Showrunner.Art.Editor
                 mat.SetTexture("_SideDetail", textures[s.Side]);
                 mat.SetFloat("_TopTile", s.TopTile);
                 mat.SetFloat("_SideTile", s.SideTile);
-                mat.SetFloat("_DetailStrength", s.Strength);
-                mat.SetFloat("_BumpStrength", s.Bump);
-                mat.SetFloat("_MacroStrength", s.Macro);
+                mat.SetFloat("_DetailStrength", s.Strength * DetailAmount);
+                mat.SetFloat("_BumpStrength", s.Bump * BumpAmount);
+                mat.SetFloat("_MacroStrength", s.Macro * MacroAmount);
                 mat.enableInstancing = true;
                 EditorUtility.SetDirty(mat);
                 converted++;
@@ -97,6 +100,9 @@ namespace Showrunner.Art.Editor
             if (building != null && building.HasProperty("_RoofDetail"))
             {
                 building.SetTexture("_RoofDetail", textures["Roof"]);
+                building.SetFloat("_RoofDetailStrength", DetailAmount);
+                building.SetFloat("_RoofBumpStrength", 0.4f * BumpAmount);
+                building.SetFloat("_RoofMacroStrength", 0.4f * MacroAmount);
                 EditorUtility.SetDirty(building);
                 converted++;
             }

@@ -109,21 +109,21 @@ Material:
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
-    - _BumpStrength: 1
+    - _BumpStrength: 0.15
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
-    - _DetailStrength: 1
+    - _DetailStrength: 0.4
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EnvironmentReflections: 1
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
-    - _MacroStrength: 0.45
+    - _MacroStrength: 0.315
     - _MacroTile: 37
     - _Metallic: 0
     - _OcclusionStrength: 1
@@ -144,7 +144,7 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.32999986, g: 0.33999985, b: 0.32999986, a: 1}
+    - _BaseColor: {r: 0.32999983, g: 0.33999982, b: 0.32999983, a: 1}
     - _Color: {r: 0.32999998, g: 0.33999997, b: 0.32999998, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
